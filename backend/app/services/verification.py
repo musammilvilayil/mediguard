@@ -1,47 +1,205 @@
-"""Runs one verification from uploaded bytes to a saved result.
-
-Built so far: receive, prepare, quality check, save. Phases 3 and 4 add detection, text
-reading, visual analysis, matching and the decision policy. Until then there is no
-evidence to judge, so the only honest answer is UNABLE_TO_VERIFY.
-"""
+"""Runs one verification, from uploaded bytes to a saved result."""
 
 import json
+import logging
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
 
+import cv2
+import numpy as np
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.database.models import User, Verification, VerificationDetail, VerificationStatus
+from app.database.models import User, Verification, VerificationDetail
+from app.errors import ApiError
+from app.services import classifier, detection, matching, ocr
+from app.services.classifier import ClassifierResult
+from app.services.decision import Decision, decide
+from app.services.detection import DetectionResult
+from app.services.matching import MatchResult
+from app.services.ocr import OcrResult
 from app.services.quality import QualityReport, assess_quality
 from app.services.storage import delete_image, save_image
-from app.services.uploads import prepare_upload
+from app.services.uploads import PreparedImage, prepare_upload
 
-ANALYSIS_VERSION = 1
-NOT_AVAILABLE = "not_available"
-NO_VERDICT = "This says nothing about the medicine."
+logger = logging.getLogger("mediguard")
+ANALYSIS_VERSION = 2
+# Reading a photo uses every processor core, and the models are not safe to share between
+# threads, so photos are checked one at a time.
+_turn = threading.Lock()
+_MAX_STORED_LINES, _MAX_LINE_LENGTH = 60, 120
+
+
+@dataclass
+class Evidence:
+    quality: QualityReport
+    detection: DetectionResult | None = None
+    text: OcrResult | None = None
+    match: MatchResult | None = None
+    cnn: ClassifierResult = classifier.UNAVAILABLE
 
 
 def run_verification(db: Session, user: User, data: bytes, settings: Settings) -> Verification:
-    image = prepare_upload(data, settings)
-    quality = assess_quality(
-        image.pixels, settings, original_size=(image.original_width, image.original_height)
+    timings: dict[str, int] = {}
+    # Ends the transaction that loaded the user, so waiting uploads do not hold connections.
+    db.commit()
+    with _one_at_a_time(settings):
+        with _timed("prepare", timings):
+            image = prepare_upload(data, settings)
+        evidence = _gather_evidence(db, image, settings, timings)
+    decision = decide(
+        evidence.quality,
+        evidence.detection,
+        evidence.match,
+        evidence.cnn,
+        settings,
+        datetime.now(UTC).date(),
     )
-    analysis = {
-        "version": ANALYSIS_VERSION,
-        "explanation": _explain(quality),
-        "steps": {
-            "quality": "passed" if quality.usable else "failed",
-            "detection": NOT_AVAILABLE,
-            "ocr": NOT_AVAILABLE,
-            "cnn": NOT_AVAILABLE,
-            "matching": NOT_AVAILABLE,
-        },
-        "quality": quality.to_dict(),
-    }
+    return _save(db, user, image, evidence, decision, timings, settings)
+
+
+def warm_up(settings: Settings) -> None:
+    """Loads the models, which takes several seconds, so the first visitor does not wait."""
+    blank = np.full((320, 320, 3), 200, np.uint8)
+    try:
+        with _turn:
+            detection.detect_package(blank, settings)
+            ocr.read_package(blank, settings)
+            classifier.classify(blank, settings)
+        logger.info("Models are loaded.")
+    except Exception as exc:
+        logger.error("Loading the models failed: %s", type(exc).__name__)
+
+
+@contextmanager
+def _one_at_a_time(settings: Settings) -> Iterator[None]:
+    if not _turn.acquire(timeout=settings.processing_wait_seconds):
+        raise ApiError(
+            503,
+            "busy",
+            "Many photos are being checked right now. Try again in a minute.",
+            retryable=True,
+        )
+    try:
+        yield
+    finally:
+        _turn.release()
+
+
+@contextmanager
+def _timed(step: str, timings: dict[str, int]) -> Iterator[None]:
+    started = time.perf_counter()
+    yield
+    timings[step] = round((time.perf_counter() - started) * 1000)
+
+
+def _gather_evidence(
+    db: Session, image: PreparedImage, settings: Settings, timings: dict[str, int]
+) -> Evidence:
+    """A model that is not installed is skipped. A model that breaks stops the check."""
+    step = "quality"
+    try:
+        pixels = image.pixels
+        with _timed(step, timings):
+            size = (image.original_width, image.original_height)
+            evidence = Evidence(assess_quality(pixels, settings, original_size=size))
+        if not evidence.quality.usable:
+            return evidence
+
+        step = "detection"
+        with _timed(step, timings):
+            evidence.detection = detection.detect_package(pixels, settings)
+        if evidence.detection.rules_out_a_package:
+            return evidence
+
+        step = "ocr"
+        with _timed(step, timings):
+            evidence.text = _read_text(pixels, evidence.detection, settings)
+        step = "cnn"
+        with _timed(step, timings):
+            evidence.cnn = classifier.classify(_package_view(pixels, evidence.detection), settings)
+        step = "matching"
+        with _timed(step, timings):
+            evidence.match = matching.match_package(db, evidence.text, settings)
+    except SQLAlchemyError:
+        raise  # answered as a database problem
+    except Exception as exc:
+        logger.exception("The %s step failed: %s", step, type(exc).__name__)
+        raise ApiError(
+            503,
+            "analysis_unavailable",
+            "The photo could not be analysed because part of the service failed. "
+            "Nothing was verified. Try again in a moment.",
+            retryable=True,
+        ) from None
+    return evidence
+
+
+def _package_view(pixels: np.ndarray, found: DetectionResult) -> np.ndarray:
+    if found.package is None:
+        return pixels
+    height, width = pixels.shape[:2]
+    return found.package.padded(0.04, width, height).crop(pixels)
+
+
+def _read_text(pixels: np.ndarray, found: DetectionResult, settings: Settings) -> OcrResult:
+    """Reads the whole photo, then looks closer only if something important is missing.
+
+    The closer look is the package area, enlarged and with more contrast, which helps with
+    small or faint batch strips.
+    """
+    first = ocr.read_package(pixels, settings)
+    if first.batch_number and first.expiry_date:
+        return first
+    second = ocr.read_package(_enhance(_package_view(pixels, found)), settings)
+    return replace(
+        first,
+        lines=first.lines or second.lines,
+        batch_number=first.batch_number or second.batch_number,
+        manufacturing_date=first.manufacturing_date or second.manufacturing_date,
+        expiry_date=first.expiry_date or second.expiry_date,
+    )
+
+
+def _enhance(pixels: np.ndarray) -> np.ndarray:
+    gray = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
+    scale = min(2.0, 2400 / max(gray.shape))
+    if scale > 1:
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    clearer = cv2.createCLAHE(clipLimit=3, tileGridSize=(8, 8)).apply(gray)
+    return cv2.cvtColor(clearer, cv2.COLOR_GRAY2RGB)
+
+
+def _save(
+    db: Session,
+    user: User,
+    image: PreparedImage,
+    evidence: Evidence,
+    decision: Decision,
+    timings: dict[str, int],
+    settings: Settings,
+) -> Verification:
+    text, match, cnn = evidence.text, evidence.match, evidence.cnn
     verification = Verification(
         user_id=user.user_id,
+        batch_id=match.batch.batch_id if match and match.batch else None,
         image_path=save_image(image, settings),
-        verification_status=VerificationStatus.UNABLE_TO_VERIFY,
-        details=VerificationDetail(yolo_detected=False, ai_analysis=json.dumps(analysis)),
+        verification_status=decision.status,
+        details=VerificationDetail(
+            ocr_medicine_name=match.name_read[:150] if match and match.name_read else None,
+            ocr_batch_number=text.batch_number.raw[:100] if text and text.batch_number else None,
+            ocr_manufacturing_date=_date(text, "manufacturing_date"),
+            ocr_expiry_date=_date(text, "expiry_date"),
+            yolo_detected=bool(evidence.detection and evidence.detection.yolo_detected),
+            cnn_score=cnn.score,
+            database_match=_database_match(match),
+            ai_analysis=json.dumps(_analysis(evidence, decision, timings, settings)),
+        ),
     )
     try:
         db.add(verification)
@@ -54,14 +212,53 @@ def run_verification(db: Session, user: User, data: bytes, settings: Settings) -
     return verification
 
 
-def _explain(quality: QualityReport) -> str:
-    if not quality.usable:
-        problems = " ".join(i.message for i in quality.issues if i.severity == "blocking")
-        return (
-            f"{problems} Nothing on the package was checked. This says nothing about the medicine."
-        )
-    return (
-        "The photo is clear enough to check, but package detection, text reading and record "
-        "matching are not available yet, so nothing was compared. "
-        "This says nothing about the medicine."
-    )
+def _date(text: OcrResult | None, name: str):
+    found = getattr(text, name) if text else None
+    return found.value if found else None
+
+
+def _database_match(match: MatchResult | None) -> bool | None:
+    """True: batch found and nothing differs. False: something differs. None: not known."""
+    if match is None:
+        return None
+    if match.conflicts:
+        return False
+    return True if match.batch else None
+
+
+def _analysis(
+    evidence: Evidence, decision: Decision, timings: dict[str, int], settings: Settings
+) -> dict:
+    found, text, match, cnn = evidence.detection, evidence.text, evidence.match, evidence.cnn
+    read = text.to_dict() if text else None
+    if read:
+        read["lines"] = [
+            {**line, "text": line["text"][:_MAX_LINE_LENGTH]}
+            for line in read["lines"][:_MAX_STORED_LINES]
+        ]
+    skipped = "skipped"
+    return {
+        "version": ANALYSIS_VERSION,
+        "reason": decision.reason,
+        "explanation": decision.explanation,
+        "warnings": list(decision.warnings),
+        "steps": {
+            "quality": "passed" if evidence.quality.usable else "failed",
+            "detection": _detection_step(found) if found else skipped,
+            "ocr": ("done" if text.lines else "no_text") if text else skipped,
+            "cnn": skipped if match is None else ("done" if cnn.available else "not_available"),
+            "matching": "done" if match else skipped,
+        },
+        "quality": evidence.quality.to_dict(),
+        "fields": [asdict(field) for field in match.fields] if match else [],
+        "detection": asdict(found) if found else None,
+        "ocr": {"engine": settings.ocr_engine, **read} if read else None,
+        "cnn": asdict(cnn),
+        "timings_ms": timings,
+    }
+
+
+def _detection_step(found: DetectionResult) -> str:
+    if found.method == "custom":
+        return "found" if found.package else "nothing_found"
+    return "not_available"  # the trained package model is missing; a fallback was used

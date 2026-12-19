@@ -3,12 +3,19 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    YOLO_AUTOINSTALL=false \
+    YOLO_CONFIG_DIR=/tmp
 
 WORKDIR /srv/backend
 
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# CPU builds: the default Linux packages add several GB of GPU libraries.
+RUN pip install --no-cache-dir torch==2.16.0 torchvision==0.29.2 \
+    --index-url https://download.pytorch.org/whl/cpu
+COPY backend/requirements.txt backend/requirements-ai.txt ./
+# ultralytics asks for opencv-python, which needs a display. The headless build is used instead.
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-ai.txt \
+    && pip install --no-cache-dir --no-deps ultralytics==8.4.249
 
 COPY backend/ /srv/backend/
 COPY database/ /srv/database/

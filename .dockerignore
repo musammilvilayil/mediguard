@@ -8,6 +8,8 @@
 **/node_modules
 **/dist
 backend/storage
+backend/model_weights
+backend/training
 datasets
 docs
 tests

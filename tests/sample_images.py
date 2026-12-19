@@ -9,7 +9,16 @@ from PIL import Image
 COLOURS = [(38, 92, 138), (150, 52, 60), (46, 110, 84), (236, 238, 240), (90, 70, 130)]
 
 
-def package_photo(seed: int = 0, width: int = 1600, height: int = 1200) -> np.ndarray:
+def package_photo(
+    seed: int = 0,
+    width: int = 1600,
+    height: int = 1200,
+    *,
+    name: str = "Samplomol 500",
+    subtitle: str = "Paracetamol Tablets",
+    batch: str = "BATCH SMP2401A",
+    dates: str = "MFG 03/2025  EXP 02/2028",
+) -> np.ndarray:
     """An RGB photo of one box on a table, with uneven light and slight camera noise."""
     rng = np.random.default_rng(seed)
     table = np.array(rng.integers(95, 185, 3), dtype=np.float32)
@@ -22,10 +31,10 @@ def package_photo(seed: int = 0, width: int = 1600, height: int = 1200) -> np.nd
     cv2.rectangle(photo, (left, top), (right, bottom), box, -1)
     unit = width / 1600
     lines = [
-        ("Samplomol 500", 3.0, 7),
-        ("Paracetamol Tablets", 1.5, 3),
-        ("BATCH SMP2401A", 1.3, 3),
-        ("MFG 03/2025  EXP 02/2028", 1.3, 3),
+        (name, 3.0, 7),
+        (subtitle, 1.5, 3),
+        (batch, 1.3, 3),
+        (dates, 1.3, 3),
     ]
     y = top
     for line, scale, weight in lines:

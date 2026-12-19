@@ -1,0 +1,314 @@
+"""Reads text from a photo and picks out the name, batch number and dates.
+
+The engine is chosen with OCR_ENGINE. Each engine is one function returning text lines, so
+another can be added without touching the parsing.
+"""
+
+import calendar
+import logging
+import re
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import date
+from functools import lru_cache
+
+import numpy as np
+
+from app.config import Settings
+
+logger = logging.getLogger("mediguard")
+
+
+@dataclass(frozen=True)
+class TextLine:
+    text: str
+    confidence: float
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    @property
+    def height(self) -> float:
+        return self.bottom - self.top
+
+    @property
+    def middle(self) -> float:
+        return (self.top + self.bottom) / 2
+
+
+@dataclass(frozen=True)
+class Field:
+    """A value as printed, and as understood."""
+
+    raw: str
+    value: str
+    confidence: float
+
+
+@dataclass(frozen=True)
+class DateField:
+    raw: str
+    value: date
+    confidence: float
+    # Most packages print only month and year. Comparisons then ignore the day.
+    month_only: bool
+
+
+@dataclass(frozen=True)
+class OcrResult:
+    lines: tuple[TextLine, ...]
+    batch_number: Field | None
+    manufacturing_date: DateField | None
+    expiry_date: DateField | None
+
+    @property
+    def name_candidates(self) -> tuple[TextLine, ...]:
+        """Lines that could be the medicine name, largest print first."""
+        return tuple(
+            sorted(
+                (line for line in self.lines if _could_be_a_name(line.text)),
+                key=lambda line: line.height,
+                reverse=True,
+            )
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "lines": [
+                {"text": line.text, "confidence": round(line.confidence, 3)} for line in self.lines
+            ],
+            **{
+                name: (asdict(value) | {"value": str(value.value)}) if value else None
+                for name, value in (
+                    ("batch_number", self.batch_number),
+                    ("manufacturing_date", self.manufacturing_date),
+                    ("expiry_date", self.expiry_date),
+                )
+            },
+        }
+
+
+# --- Engines -----------------------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def _rapidocr():
+    from rapidocr import RapidOCR
+
+    return RapidOCR(params={"Global.log_level": "error"})
+
+
+def _read_with_rapidocr(pixels: np.ndarray) -> list[TextLine]:
+    result = _rapidocr()(pixels[:, :, ::-1])
+    if result.boxes is None or result.txts is None:
+        return []
+    return [
+        _line(text, score, box)
+        for box, text, score in zip(result.boxes, result.txts, result.scores, strict=True)
+    ]
+
+
+@lru_cache(maxsize=1)
+def _easyocr():
+    import easyocr
+
+    return easyocr.Reader(["en"], gpu=False, verbose=False)
+
+
+def _read_with_easyocr(pixels: np.ndarray) -> list[TextLine]:
+    return [_line(text, score, box) for box, text, score in _easyocr().readtext(pixels)]
+
+
+def _read_with_tesseract(pixels: np.ndarray) -> list[TextLine]:
+    import pytesseract
+
+    data = pytesseract.image_to_data(pixels, output_type=pytesseract.Output.DICT)
+    lines: dict[tuple, list[int]] = {}
+    for i, text in enumerate(data["text"]):
+        if text.strip() and float(data["conf"][i]) >= 0:
+            key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+            lines.setdefault(key, []).append(i)
+    return [
+        TextLine(
+            text=" ".join(data["text"][i] for i in words),
+            confidence=sum(float(data["conf"][i]) for i in words) / len(words) / 100,
+            left=min(data["left"][i] for i in words),
+            top=min(data["top"][i] for i in words),
+            right=max(data["left"][i] + data["width"][i] for i in words),
+            bottom=max(data["top"][i] + data["height"][i] for i in words),
+        )
+        for words in lines.values()
+    ]
+
+
+ENGINES: dict[str, Callable[[np.ndarray], list[TextLine]]] = {
+    "rapidocr": _read_with_rapidocr,
+    "easyocr": _read_with_easyocr,
+    "tesseract": _read_with_tesseract,
+}
+
+
+def _line(text: str, score: float, box) -> TextLine:
+    xs, ys = [float(point[0]) for point in box], [float(point[1]) for point in box]
+    return TextLine(str(text).strip(), float(score), min(xs), min(ys), max(xs), max(ys))
+
+
+def read_package(pixels: np.ndarray, settings: Settings) -> OcrResult:
+    return parse_fields(ENGINES[settings.ocr_engine](pixels))
+
+
+# --- Picking out the fields ---------------------------------------------------
+
+_BATCH_LABEL = re.compile(
+    r"(?<![A-Z])(?:BATCH|BTCH|LOTTO|LOT|B\s*[./]\s*N(?:O|0)?|BN)(?![A-Z]{2})"
+    r"\s*(?:N(?:O|0|UMBER|UM)?\b)?\s*[.:#\-]*\s*",
+    re.IGNORECASE,
+)
+_MADE_LABEL = re.compile(
+    r"(?<![A-Z])(?:MFG|MFD|MANUFACTURED|MANUFACTURING|MANUF|PROD|PRODUCED)"
+    r"(?:\s*\.?\s*(?:DATE|DT|ON))?\s*[.:\-]*\s*",
+    re.IGNORECASE,
+)
+_EXPIRY_LABEL = re.compile(
+    r"(?<![A-Z])(?:EXPIRY|EXPIRES|EXPIRATION|EXP|USE\s*(?:BEFORE|BY)|BEST\s*BEFORE|SCADENZA|SCAD)"
+    r"(?:\s*\.?\s*(?:DATE|DT|ON))?\s*[.:\-]*\s*",
+    re.IGNORECASE,
+)
+_ANY_LABEL = re.compile(
+    "|".join(p.pattern for p in (_BATCH_LABEL, _MADE_LABEL, _EXPIRY_LABEL)), re.IGNORECASE
+)
+
+_MONTHS = {name.upper(): number for number, name in enumerate(calendar.month_abbr) if name}
+_SEPARATOR = r"\s*[/.\- ]\s*"
+_DATE_PATTERNS = (
+    # 2028-02-29
+    ("ymd", re.compile(rf"(?<!\d)(20\d\d){_SEPARATOR}(\d{{1,2}}){_SEPARATOR}(\d{{1,2}})(?!\d)")),
+    # 29/02/2028, 29/02/28
+    (
+        "dmy",
+        re.compile(rf"(?<!\d)(\d{{1,2}}){_SEPARATOR}(\d{{1,2}}){_SEPARATOR}(20\d\d|\d\d)(?!\d)"),
+    ),
+    # 29 FEB 2028
+    (
+        "dby",
+        re.compile(r"(?<!\d)(\d{1,2})[\s/.\-]*([A-Z]{3})[A-Z]*[\s/.\-]*(20\d\d|\d\d)(?!\d)", re.I),
+    ),
+    # 2028-02
+    ("ym", re.compile(rf"(?<!\d)(20\d\d){_SEPARATOR}(\d{{1,2}})(?!\d)")),
+    # 02/2028, 02/28
+    ("my", re.compile(rf"(?<!\d)(\d{{1,2}}){_SEPARATOR}(20\d\d|\d\d)(?!\d)")),
+    # FEB 2028, FEB.28
+    ("by", re.compile(r"(?<![A-Z])([A-Z]{3})[A-Z]*[\s/.\-]*(20\d\d|\d\d)(?!\d)", re.I)),
+)
+# Letters that text reading commonly returns in place of digits.
+_AS_DIGITS = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1"})
+
+
+def parse_date(text: str, *, end_of_month: bool) -> tuple[str, date, bool] | None:
+    """(text as printed, date, month_only), or None.
+
+    "02/2028" means the whole month. An expiry date is then its last day and a
+    manufacturing date its first. Day comes before month, as printed in India and Europe.
+    """
+    fixed = re.sub(
+        r"(?<=[\d/.\-])[OoIl|](?=[\d/.\-]|$)|(?<![A-Za-z])[OoIl|](?=\d)",
+        lambda m: m.group().translate(_AS_DIGITS),
+        text,
+    )
+    for kind, pattern in _DATE_PATTERNS:
+        for match in pattern.finditer(fixed):
+            parts = dict(zip(kind, match.groups(), strict=True))
+            month = _MONTHS.get(parts["b"].upper(), 0) if "b" in parts else int(parts["m"])
+            year = int(parts["y"])
+            year += 2000 if year < 100 else 0
+            if not (1 <= month <= 12 and 2000 <= year <= 2060):
+                continue
+            last = calendar.monthrange(year, month)[1]
+            day = int(parts["d"]) if "d" in parts else (last if end_of_month else 1)
+            if 1 <= day <= last:
+                return match.group().strip(), date(year, month, day), "d" not in parts
+    return None
+
+
+def parse_fields(lines: list[TextLine]) -> OcrResult:
+    ordered = sorted(lines, key=lambda line: (line.middle, line.left))
+    made = _find_date(ordered, _MADE_LABEL, end_of_month=False)
+    expires = _find_date(ordered, _EXPIRY_LABEL, end_of_month=True)
+    return OcrResult(tuple(ordered), _find_batch(ordered), made, expires)
+
+
+def _values_for(lines: list[TextLine], label: re.Pattern):
+    """Text that could belong to a label, nearest first, with how sure the reading was.
+
+    The value is after the label on the same line, or on the line to its right or below.
+    """
+    for line in lines:
+        for match in label.finditer(line.text):
+            rest = line.text[match.end() :]
+            following = _ANY_LABEL.search(rest)
+            own = rest[: following.start()] if following else rest
+            if own.strip():
+                yield own, line.confidence
+            elif following is None:
+                for neighbour in _neighbours(line, lines):
+                    if not _ANY_LABEL.match(neighbour.text):
+                        yield neighbour.text, min(line.confidence, neighbour.confidence)
+
+
+def _neighbours(line: TextLine, lines: list[TextLine]) -> list[TextLine]:
+    right = [
+        other
+        for other in lines
+        if other is not line
+        and abs(other.middle - line.middle) < 0.6 * line.height
+        and 0 <= other.left - line.right < 8 * line.height
+    ]
+    below = [
+        other
+        for other in lines
+        if 0 < other.top - line.top < 2.5 * line.height
+        and other.left < line.right
+        and other.right > line.left
+        and other not in right
+    ]
+    return sorted(right, key=lambda o: o.left)[:1] + sorted(below, key=lambda o: o.top)[:1]
+
+
+def _find_date(lines: list[TextLine], label: re.Pattern, *, end_of_month: bool) -> DateField | None:
+    for text, confidence in _values_for(lines, label):
+        found = parse_date(text, end_of_month=end_of_month)
+        if found:
+            raw, value, month_only = found
+            return DateField(raw, value, confidence, month_only)
+    return None
+
+
+def _find_batch(lines: list[TextLine]) -> Field | None:
+    for text, confidence in _values_for(lines, _BATCH_LABEL):
+        match = re.match(r"[\s.:#\-]*([A-Z0-9][A-Z0-9/\-]{2,24})", text, re.IGNORECASE)
+        # A batch number always has a digit. This skips words such as "BATCH SIZE".
+        if match and re.search(r"\d", match.group(1)):
+            raw = match.group(1).rstrip("-/")
+            return Field(raw, normalize_batch(raw), confidence)
+    return None
+
+
+def normalize_batch(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
+_NOT_A_NAME = re.compile(
+    r"\b(?:STORE|KEEP|DOSAGE|WARNING|SCHEDULE|PRESCRIPTION|MARKETED|MANUFACTURED BY|PHARMA|"
+    r"LABORATOR\w*|LTD|LIMITED|INC|WWW|M\.?R\.?P)\b",
+    re.IGNORECASE,
+)
+# Often printed on the same line as the name, but not part of it.
+DESCRIPTIONS = re.compile(
+    r"\b(?:TABLETS?|TABS?|CAPSULES?|CAPS?|IP|BP|USP|MG|MCG|ML)\b", re.IGNORECASE
+)
+
+
+def _could_be_a_name(text: str) -> bool:
+    letters = sum(character.isalpha() for character in DESCRIPTIONS.sub("", text))
+    return letters >= 3 and not _ANY_LABEL.match(text) and not _NOT_A_NAME.search(text)

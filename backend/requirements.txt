@@ -11,5 +11,6 @@ pydantic-settings==2.16.4
 PyJWT==2.15.1
 PyMySQL==1.2.4
 python-multipart==0.0.37
+RapidFuzz==4.0.1
 SQLAlchemy==2.1.10
 uvicorn[standard]==0.58.0

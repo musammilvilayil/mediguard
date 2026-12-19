@@ -10,6 +10,7 @@ from sqlalchemy import URL, make_url
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = BACKEND_DIR.parent
+MODEL_DIR = BACKEND_DIR / "model_weights"
 
 
 class Settings(BaseSettings):
@@ -53,12 +54,35 @@ class Settings(BaseSettings):
     quality_min_contrast: float = 18.0
     quality_max_glare_ratio: float = 0.05
 
+    # Models. A missing file is fine: the check continues without it and says so.
+    yolo_weights: Path = MODEL_DIR / "package_yolov8n.pt"
+    yolo_generic_weights: Path = MODEL_DIR / "yolov8n.pt"
+    yolo_min_confidence: float = Field(default=0.35, ge=0, le=1)
+    cnn_arch: Literal["efficientnet_b0", "resnet50"] = "efficientnet_b0"
+    cnn_weights: Path | None = None
+    ocr_engine: Literal["rapidocr", "easyocr", "tesseract"] = "rapidocr"
+
+    # How long an upload waits for its turn before it is asked to try again.
+    processing_wait_seconds: float = Field(default=30, ge=0)
+
+    # Decision rules
+    # Text read with less confidence than this is never used as evidence.
+    ocr_min_confidence: float = Field(default=0.80, ge=0, le=1)
+    # 0 to 100. How close a name must be to a recorded one to be called a partial match.
+    match_partial_score: float = Field(default=85, ge=0, le=100)
+    # A CNN score at or above this stops a package from being called APPEARS_GENUINE.
+    cnn_max_score: float = Field(default=0.50, ge=0, le=1)
+
     @field_validator("jwt_secret")
     @classmethod
     def _secret_is_long_enough(cls, value: SecretStr) -> SecretStr:
         if len(value.get_secret_value()) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters. Run: npm run setup")
         return value
+
+    @property
+    def cnn_weights_path(self) -> Path:
+        return self.cnn_weights or MODEL_DIR / f"{self.cnn_arch}.pt"
 
     def _url(self, user: str, password: SecretStr) -> URL:
         if self.database_url is not None:

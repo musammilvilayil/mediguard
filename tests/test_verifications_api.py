@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-PHOTO = s.package_photo(0)
+PHOTO = s.package_photo(0, 1000, 750)  # small, to keep the tests quick
 CLEAR = s.to_bytes(PHOTO)
 BLURRY = s.to_bytes(s.blurred(PHOTO))
 
@@ -34,22 +34,15 @@ def _set_status(status: VerificationStatus) -> None:
         session.scalar(select(Verification)).verification_status = status
 
 
-def test_clear_photo_is_saved_but_not_called_verified(client):
+def test_photo_without_any_text_is_saved_as_unable_to_verify(client):
     response = _upload(client, headers_for(client))
     body = response.json()
     assert response.status_code == 201
     assert body["verification_status"] == "UNABLE_TO_VERIFY"
     assert body["quality"]["usable"] is True
-    assert body["steps"] == {
-        "quality": "passed",
-        "detection": "not_available",
-        "ocr": "not_available",
-        "cnn": "not_available",
-        "matching": "not_available",
-    }
-    assert "not available yet" in body["explanation"]
+    assert "could not be read" in body["explanation"]
     assert body["disclaimer"]
-    assert body["cnn_score"] is None
+    assert body["is_owner"] is True
     assert body["database_match"] is None
     assert _rows(Verification) == _rows(VerificationDetail) == len(_stored()) == 1
 

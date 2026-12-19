@@ -14,13 +14,13 @@ const isWindows = process.platform === "win32";
 const venv = process.env.MEDIGUARD_VENV ?? join(homedir(), ".mediguard", "venv");
 const python = join(venv, isWindows ? "Scripts/python.exe" : "bin/python");
 
-function run(command, args, options = {}) {
+function run(command, args, { mayFail = false, ...options } = {}) {
   const result = spawnSync(command, args, { cwd: root, stdio: "inherit", ...options });
   if (result.error) {
     console.error(`Could not run ${command}: ${result.error.message}`);
     process.exit(1);
   }
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0 && !mayFail) process.exit(result.status ?? 1);
 }
 
 function runPython(args, options) {
@@ -50,7 +50,12 @@ const tasks = {
   setup() {
     createEnvFile();
     if (!existsSync(python)) run(isWindows ? "python" : "python3", ["-m", "venv", venv]);
-    runPython(["-m", "pip", "install", "--disable-pip-version-check", "-r", "backend/requirements-dev.txt"]);
+    const pip = ["-m", "pip", "install", "--disable-pip-version-check"];
+    runPython([...pip, "torch==2.16.0", "torchvision==0.29.2", "--index-url", "https://download.pytorch.org/whl/cpu"]);
+    runPython([...pip, "-r", "backend/requirements-dev.txt", "-r", "backend/requirements-ai.txt"]);
+    // It asks for opencv-python, which clashes with the headless OpenCV used here.
+    runPython([...pip, "--no-deps", "ultralytics==8.4.249"]);
+    runPython(["scripts/fetch_weights.py"], { mayFail: true });
     // npm is a .cmd file on Windows and cannot be started directly, so run its script with Node.
     run(process.execPath, [process.env.npm_execpath, "--prefix", "frontend", "ci"]);
   },

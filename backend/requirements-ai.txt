@@ -1,0 +1,8 @@
+# Models. The API imports these only when a check runs, so the unit tests work without them.
+# Installed separately, see the Dockerfile and scripts/tasks.mjs:
+#   torch and torchvision   from the CPU index; the default Linux builds add several GB for GPUs
+#   ultralytics             with --no-deps; it asks for opencv-python, which clashes with the
+#                           headless OpenCV used here
+onnxruntime==1.32.0
+psutil==7.2.2
+rapidocr==3.10.1

@@ -12,13 +12,18 @@ from app.config import get_settings
 from app.database.connection import get_engine
 from app.database.models import Base
 from app.main import create_app
+from app.services import ocr
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture(autouse=True)
 def _fresh_state(tmp_path, monkeypatch):
-    """Every test gets its own empty database and its own upload folder."""
+    """Every test gets its own empty database and upload folder, and no models."""
     monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "uploads"))
+    # No test may load a real model. The text reader sees a blank package unless told otherwise.
+    for name in ("YOLO_WEIGHTS", "YOLO_GENERIC_WEIGHTS", "CNN_WEIGHTS"):
+        monkeypatch.setenv(name, str(tmp_path / f"no-{name.lower()}.pt"))
+    monkeypatch.setitem(ocr.ENGINES, "rapidocr", lambda _pixels: [])
     get_settings.cache_clear()
     get_engine.cache_clear()
     Base.metadata.create_all(get_engine())

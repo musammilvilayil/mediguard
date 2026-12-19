@@ -1,3 +1,8 @@
+import logging
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -5,13 +10,25 @@ from app.config import get_settings
 from app.errors import register_error_handlers
 from app.middleware import BodySizeLimit
 from app.routes import admin, auth, health, verifications
+from app.services.verification import warm_up
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if settings.app_env != "test":
+        threading.Thread(target=warm_up, args=(settings,), daemon=True).start()
+    yield
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    logging.basicConfig(format="%(levelname)s %(name)s %(message)s")
+    logging.getLogger("mediguard").setLevel(logging.INFO)
     app = FastAPI(
         title="MediGuard API",
         version="0.1.0",
+        lifespan=_lifespan,
         description=(
             "Preliminary screening of medicine package photos. "
             "Results are not laboratory confirmation."
