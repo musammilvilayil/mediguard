@@ -1,0 +1,16 @@
+{
+  "name": "mediguard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/tasks.mjs setup",
+    "dev": "docker compose up --build",
+    "dev:backend": "node scripts/tasks.mjs backend",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test": "node scripts/tasks.mjs test",
+    "test:mysql": "node scripts/tasks.mjs test-mysql",
+    "lint": "node scripts/tasks.mjs lint",
+    "train": "node scripts/tasks.mjs train",
+    "build": "npm --prefix frontend run build"
+  }
+}

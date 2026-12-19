@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend", "tests"]
+addopts = "-ra --strict-markers"
+markers = ["mysql: needs the MySQL container from docker compose"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert, throwaway passwords, and SQL built from names they made up themselves.
+"tests/*" = ["S101", "S105", "S106", "S608"]

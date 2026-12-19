@@ -1,0 +1,30 @@
+import os
+
+# Set before app.config is imported, so tests never read the developer's .env values.
+os.environ.update(
+    APP_ENV="test",
+    DATABASE_URL="sqlite+pysqlite:///:memory:",
+    JWT_SECRET="test-only-secret-that-is-long-enough-0123456789",
+)
+
+import pytest
+from app.config import get_settings
+from app.database.connection import get_engine
+from app.main import create_app
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture(autouse=True)
+def _fresh_state(tmp_path, monkeypatch):
+    """Every test gets its own empty database and its own upload folder."""
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "uploads"))
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+    yield
+    get_engine().dispose()
+
+
+@pytest.fixture
+def client():
+    with TestClient(create_app(), raise_server_exceptions=False) as test_client:
+        yield test_client
