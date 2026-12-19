@@ -61,14 +61,14 @@ const tasks = {
     );
   },
   test() {
-    runPython(["-m", "pytest", "-m", "not mysql", ...process.argv.slice(3)]);
+    runPython(["-m", "pytest", "-n", "4", "-m", "not mysql", ...process.argv.slice(3)]);
   },
   "test-mysql"() {
     runPython(["-m", "pytest", "-m", "mysql", ...process.argv.slice(3)]);
   },
   lint() {
-    runPython(["-m", "ruff", "check", "backend", "tests"]);
-    runPython(["-m", "ruff", "format", "--check", "backend", "tests"]);
+    runPython(["-m", "ruff", "check", "backend", "tests", "scripts"]);
+    runPython(["-m", "ruff", "format", "--check", "backend", "tests", "scripts"]);
   },
   train() {
     console.error("Model training is Phase 7 and is not built yet. No model has been trained.");

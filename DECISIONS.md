@@ -37,3 +37,25 @@ Choices made while building, and why. Newest phase last.
   batches under real brand names could be mistaken for facts about real medicines.
 - **Demo passwords are only in README.md.** The seed script holds their hashes, and a test checks that the two
   agree. Demo accounts are never created when `APP_ENV=production`.
+
+## Phase 2: uploads, storage, quality checks
+
+- **An upload is saved as `UNABLE_TO_VERIFY` until Phase 4.** Nothing compares the package yet, so any other
+  status would be false. The response lists each missing step as `not_available`.
+- **The stored photo is a new file made from the pixels.** GPS position, other metadata and anything hidden
+  after the image are dropped. JPEG is saved again at quality 95 without colour reduction.
+- **Photos are shrunk to 4096 pixels on the longer side**, more than a 12-megapixel phone photo. This
+  limits memory use.
+- **File type is decided from the content.** The file name and declared type are ignored. Files with
+  several pictures, which some phones save as `.jpg`, are accepted.
+- **Oversized requests are refused before their body is read**, and requests that do not state a size are
+  refused too.
+- **Sharpness is a contrast-corrected Laplacian variance.** The plain version refused sharp photos taken in
+  dim light. See [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+- **Glare is a warning, not a refusal.** The batch number may still be readable, and Phase 3 will show
+  whether it is.
+- **Who can open a check and its photo:** the owner, any admin, and pharmacists and healthcare professionals
+  when the result is `SUSPICIOUS`. Everyone else gets the same "not found" as for an id that does not exist.
+- **All four roles can upload**, so an admin can demonstrate the system too.
+- **`ai_analysis` holds JSON** with a version number: the explanation, the outcome of each step and the
+  quality figures. The six tables have no other column for them.

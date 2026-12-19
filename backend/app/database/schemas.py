@@ -1,11 +1,11 @@
 """Request and response shapes."""
 
-from datetime import UTC, datetime
-from typing import Annotated
+from datetime import UTC, date, datetime
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
-from app.database.models import Role
+from app.database.models import Role, VerificationStatus
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -55,3 +55,45 @@ class TokenResponse(BaseModel):
 class UserList(BaseModel):
     total: int
     items: list[UserOut]
+
+
+DISCLAIMER = (
+    "Preliminary screening only, not laboratory confirmation. Ask a pharmacist, the manufacturer "
+    "or your medicines regulator, and do not change your medication because of this result."
+)
+
+
+class QualityIssueOut(BaseModel):
+    code: str
+    severity: Literal["blocking", "warning"]
+    message: str
+    tip: str
+
+
+class QualityOut(BaseModel):
+    usable: bool
+    width: int
+    height: int
+    sharpness: float
+    brightness: float
+    contrast: float
+    glare_ratio: float
+    issues: list[QualityIssueOut]
+
+
+class VerificationOut(BaseModel):
+    verification_id: int
+    verification_status: VerificationStatus
+    verification_date: UtcDatetime
+    image_url: str
+    explanation: str
+    disclaimer: str = DISCLAIMER
+    steps: dict[str, str] = Field(description="What happened in each step of the check")
+    quality: QualityOut
+    ocr_medicine_name: str | None
+    ocr_batch_number: str | None
+    ocr_manufacturing_date: date | None
+    ocr_expiry_date: date | None
+    yolo_detected: bool
+    cnn_score: float | None
+    database_match: bool | None

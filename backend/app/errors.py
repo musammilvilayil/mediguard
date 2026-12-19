@@ -30,7 +30,7 @@ class ApiError(Exception):
         self.headers = headers
 
 
-def _response(
+def error_response(
     status_code: int, code: str, detail: str, *, retryable: bool = False, headers=None, **extra
 ) -> JSONResponse:
     body = {"detail": detail, "code": code, "retryable": retryable, **extra}
@@ -38,13 +38,13 @@ def _response(
 
 
 async def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
-    return _response(
+    return error_response(
         exc.status_code, exc.code, exc.detail, retryable=exc.retryable, headers=exc.headers
     )
 
 
 async def _http_error(_request: Request, exc: HTTPException) -> JSONResponse:
-    return _response(
+    return error_response(
         exc.status_code, f"http_{exc.status_code}", str(exc.detail), headers=exc.headers
     )
 
@@ -56,7 +56,7 @@ async def _validation_error(_request: Request, exc: RequestValidationError) -> J
         {"field": ".".join(str(part) for part in error["loc"][1:]), "message": error["msg"]}
         for error in exc.errors()
     ]
-    return _response(
+    return error_response(
         422, "invalid_input", "Some of the information sent is not valid.", fields=fields
     )
 
@@ -64,7 +64,7 @@ async def _validation_error(_request: Request, exc: RequestValidationError) -> J
 async def _database_error(request: Request, exc: Exception) -> JSONResponse:
     # The exception text can contain query values, so only its type is logged.
     logger.error("Database unavailable on %s: %s", request.url.path, type(exc).__name__)
-    return _response(
+    return error_response(
         503,
         "database_unavailable",
         "The service could not reach its database. Nothing was verified. Try again in a moment.",
@@ -74,7 +74,7 @@ async def _database_error(request: Request, exc: Exception) -> JSONResponse:
 
 async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     logger.error("Unexpected %s on %s", type(exc).__name__, request.url.path)
-    return _response(
+    return error_response(
         500,
         "internal_error",
         "Something went wrong on our side. Nothing was verified. Try again in a moment.",

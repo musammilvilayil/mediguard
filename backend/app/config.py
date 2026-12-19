@@ -42,11 +42,13 @@ class Settings(BaseSettings):
     storage_dir: Path = BACKEND_DIR / "storage" / "uploads"
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     max_image_pixels: int = Field(default=50_000_000, gt=0)
+    # Larger photos are shrunk to this before they are checked and stored.
+    max_image_side: int = Field(default=4096, gt=0)
 
     # Image quality. How these were chosen: docs/QUALITY_THRESHOLDS.md
     quality_min_short_side: int = 480
-    quality_min_sharpness: float = 60.0
-    quality_min_brightness: float = 45.0
+    quality_min_sharpness: float = 0.09
+    quality_min_brightness: float = 30.0
     quality_max_brightness: float = 225.0
     quality_min_contrast: float = 18.0
     quality_max_glare_ratio: float = 0.05
