@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
@@ -23,6 +23,7 @@ from app.database.schemas import VerificationList, VerificationOut
 from app.errors import ApiError
 from app.services.access import DETAIL_ROLES, find_permitted, visible_verifications
 from app.services.classifier import SCORE_MEANING
+from app.services.export import to_csv, to_pdf
 from app.services.storage import MEDIA_TYPES, find_image
 from app.services.verification import run_verification
 
@@ -106,6 +107,26 @@ def history(
         "total": total,
         "items": [_brief(item) | {"flagged": item.verification_id in flagged} for item in found],
     }
+
+
+@router.get("/export", response_class=Response)
+def export_history(
+    user: CurrentUser, db: Db, filters: Filter, format: Literal["csv", "pdf"] = "csv"
+) -> Response:
+    """The same checks as /history, as a file. The newest 5,000 at most."""
+    query = filters.apply(user).order_by(Verification.verification_id.desc()).limit(5000)
+    items = db.scalars(query).all()
+    content, kind = (
+        (to_csv(items), "text/csv") if format == "csv" else (to_pdf(items), "application/pdf")
+    )
+    return Response(
+        content,
+        media_type=kind,
+        headers={
+            "Content-Disposition": f'attachment; filename="mediguard-history.{format}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @router.get("/{verification_id}", response_model=VerificationOut)

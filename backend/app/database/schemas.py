@@ -3,7 +3,15 @@
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.database.models import ReviewStatus, Role, VerificationStatus
 
@@ -137,3 +145,150 @@ class VerificationOut(VerificationBrief):
     analysis: dict | None = Field(
         default=None, description="Only for healthcare professionals and admins"
     )
+
+
+# --- Reports -----------------------------------------------------------------------
+
+LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+class ReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    verification_id: int
+    report_reason: Annotated[LongText, Field(min_length=5)]
+
+
+class MyReport(ReportBrief):
+    verification_id: int
+
+
+class MyReportList(BaseModel):
+    total: int
+    items: list[MyReport]
+
+
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_status: Literal[ReviewStatus.UNDER_REVIEW, ReviewStatus.RESOLVED, ReviewStatus.DISMISSED]
+    admin_remarks: LongText | None = None
+
+
+class AdminReport(MyReport):
+    verification_status: VerificationStatus
+    ocr_medicine_name: str | None
+    ocr_batch_number: str | None
+    reporter_name: str
+    reporter_role: Role
+    reviewed_by: int | None
+    reviewer_name: str | None
+
+
+class AdminReportList(BaseModel):
+    total: int
+    items: list[AdminReport]
+
+
+# --- Admin -------------------------------------------------------------------------
+
+
+class RoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+
+
+def _text(length: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=length)
+
+
+class MedicineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    medicine_name: Annotated[str, _text(150)]
+    manufacturer: Annotated[str, _text(150)]
+    generic_name: Annotated[str, _text(150)] | None = None
+    dosage_form: Annotated[str, _text(50)] | None = None
+    strength: Annotated[str, _text(50)] | None = None
+
+
+class MedicineOut(BaseModel):
+    medicine_id: int
+    medicine_name: str
+    generic_name: str | None
+    manufacturer: str
+    dosage_form: str | None
+    strength: str | None
+    batch_count: int
+
+
+class MedicineList(BaseModel):
+    total: int
+    items: list[MedicineOut]
+
+
+class BatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    batch_number: Annotated[str, _text(100), StringConstraints(pattern=r"[A-Za-z0-9]")]
+    manufacturing_date: date | None = None
+    expiry_date: date | None = None
+    reference_code: Annotated[str, _text(150)] | None = None
+
+    @model_validator(mode="after")
+    def _dates_in_order(self) -> "BatchRequest":
+        made, expires = self.manufacturing_date, self.expiry_date
+        if made and expires and expires < made:
+            raise ValueError("The expiry date is before the manufacturing date.")
+        return self
+
+
+class BatchOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    batch_id: int
+    medicine_id: int
+    batch_number: str
+    manufacturing_date: date | None
+    expiry_date: date | None
+    reference_code: str | None
+
+
+# --- Statistics ----------------------------------------------------------------------
+
+
+class DailyCount(BaseModel):
+    day: date
+    APPEARS_GENUINE: int
+    SUSPICIOUS: int
+    UNABLE_TO_VERIFY: int
+
+
+class MedicineCount(BaseModel):
+    medicine_name: str
+    count: int
+
+
+class VerificationStats(BaseModel):
+    days: int
+    total: int
+    by_status: dict[VerificationStatus, int]
+    daily: list[DailyCount]
+    top_suspicious: list[MedicineCount]
+
+
+class Activity(BaseModel):
+    kind: Literal["check", "report", "review", "registration"]
+    at: UtcDatetime
+    by: str
+    subject: int | None = Field(description="The check's number, if there is one")
+
+
+class AdminStats(BaseModel):
+    verifications: VerificationStats
+    users_by_role: dict[Role, int]
+    reports_by_status: dict[ReviewStatus, int]
+    medicines: int
+    batches: int
+    activity: list[Activity]
