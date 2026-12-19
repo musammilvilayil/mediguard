@@ -10,6 +10,7 @@ os.environ.update(
 import pytest
 from app.config import get_settings
 from app.database.connection import get_engine
+from app.database.models import Base
 from app.main import create_app
 from fastapi.testclient import TestClient
 
@@ -20,6 +21,7 @@ def _fresh_state(tmp_path, monkeypatch):
     monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "uploads"))
     get_settings.cache_clear()
     get_engine.cache_clear()
+    Base.metadata.create_all(get_engine())
     yield
     get_engine().dispose()
 

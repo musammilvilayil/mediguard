@@ -1,0 +1,169 @@
+"""Runs on the MySQL container: docker compose up -d mysql, then npm run test:mysql.
+
+Uses two temporary databases and drops them afterwards. mediguard_db is never changed.
+"""
+
+import uuid
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from app.config import BACKEND_DIR, REPO_DIR, get_settings
+from app.database.connection import build_engine
+from dotenv import dotenv_values
+from sqlalchemy import URL, text
+from sqlalchemy.exc import DatabaseError, IntegrityError
+
+pytestmark = pytest.mark.mysql
+
+TABLES = {
+    "users",
+    "medicines",
+    "medicine_batches",
+    "verifications",
+    "verification_details",
+    "flagged_reports",
+}
+# What must be the same in schema.sql and the migration. Constraint names are left out
+# because MySQL generates them.
+STRUCTURE = {
+    "columns": """
+        SELECT table_name, column_name, column_type, is_nullable, column_default, extra,
+               column_key, collation_name
+        FROM information_schema.columns WHERE table_schema = :db""",
+    "indexes": """
+        SELECT table_name, non_unique, seq_in_index, column_name, index_name
+        FROM information_schema.statistics WHERE table_schema = :db""",
+    "foreign keys": """
+        SELECT table_name, column_name, referenced_table_name, referenced_column_name
+        FROM information_schema.key_column_usage
+        WHERE table_schema = :db AND referenced_table_name IS NOT NULL""",
+    "checks": """
+        SELECT check_clause FROM information_schema.check_constraints
+        WHERE constraint_schema = :db""",
+    "engines": """
+        SELECT table_name, engine FROM information_schema.tables WHERE table_schema = :db""",
+}
+
+
+def _url(user: str, password_name: str, database: str | None = None) -> URL:
+    env = dotenv_values(REPO_DIR / ".env")
+    return URL.create(
+        "mysql+pymysql",
+        username=user,
+        password=env[password_name],
+        host="127.0.0.1",
+        port=int(env.get("MYSQL_PORT") or 3307),
+        database=database,
+    )
+
+
+def _structure(connection, database: str) -> dict[str, set]:
+    return {
+        name: {tuple(row) for row in connection.execute(text(query), {"db": database})}
+        for name, query in STRUCTURE.items()
+    }
+
+
+@pytest.fixture(scope="module")
+def root():
+    engine = build_engine(_url("root", "MYSQL_ROOT_PASSWORD"))
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        yield connection
+    engine.dispose()
+
+
+@pytest.fixture(scope="module")
+def databases(root):
+    """`by_sql` is created from schema.sql and `by_alembic` by the migration."""
+    suffix = uuid.uuid4().hex[:8]
+    names = {
+        key: f"mediguard_test_{key}_{suffix}" for key in ("by_sql", "by_alembic", "alembic_meta")
+    }
+    try:
+        for name in names.values():
+            root.exec_driver_sql(
+                f"CREATE DATABASE {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+            )
+        yield names
+    finally:
+        for name in names.values():
+            root.exec_driver_sql(f"DROP DATABASE IF EXISTS {name}")
+
+
+@pytest.fixture
+def alembic_config(databases, monkeypatch):
+    url = _url("root", "MYSQL_ROOT_PASSWORD", databases["by_alembic"])
+    monkeypatch.setenv("DATABASE_URL", url.render_as_string(hide_password=False))
+    monkeypatch.setenv("MYSQL_META_DATABASE", databases["alembic_meta"])
+    get_settings.cache_clear()
+    return Config(BACKEND_DIR / "alembic.ini")
+
+
+def test_migration_creates_exactly_six_tables(root, databases, alembic_config):
+    command.upgrade(alembic_config, "head")
+    tables = root.exec_driver_sql(f"SHOW TABLES FROM {databases['by_alembic']}").scalars()
+    assert set(tables) == TABLES
+
+
+def test_schema_sql_matches_the_migration(root, databases, alembic_config):
+    command.upgrade(alembic_config, "head")
+    sql = (
+        (REPO_DIR / "database" / "schema.sql")
+        .read_text("utf-8")
+        .replace("mediguard_db", databases["by_sql"])
+    )
+    body = "\n".join(line for line in sql.splitlines() if not line.startswith("--"))
+    for statement in filter(None, map(str.strip, body.split(";"))):
+        root.exec_driver_sql(statement)
+
+    by_sql = _structure(root, databases["by_sql"])
+    by_alembic = _structure(root, databases["by_alembic"])
+    assert len(by_sql["foreign keys"]) == 7
+    assert len(by_sql["checks"]) == 1
+    assert {engine for _, engine in by_sql["engines"]} == {"InnoDB"}
+    for part in STRUCTURE:
+        assert by_sql[part] == by_alembic[part], part
+
+
+def test_models_match_the_migration(alembic_config):
+    command.upgrade(alembic_config, "head")
+    command.check(alembic_config)  # raises if the models would need another migration
+
+
+def test_mysql_enforces_the_constraints(root, databases, alembic_config):
+    command.upgrade(alembic_config, "head")
+    db = databases["by_alembic"]
+    root.exec_driver_sql(
+        f"INSERT INTO {db}.medicines (medicine_id, medicine_name, manufacturer) VALUES (1,'x','y')"
+    )
+    batches = f"INSERT INTO {db}.medicine_batches"
+    with pytest.raises(DatabaseError, match="Check constraint"):
+        root.exec_driver_sql(
+            f"{batches} (medicine_id, batch_number, manufacturing_date, expiry_date)"
+            " VALUES (1, 'B1', '2028-01-01', '2026-01-01')"
+        )
+    with pytest.raises(IntegrityError, match="foreign key"):
+        root.exec_driver_sql(f"{batches} (medicine_id, batch_number) VALUES (999, 'B1')")
+    with pytest.raises(DatabaseError, match="role"):
+        root.exec_driver_sql(
+            f"INSERT INTO {db}.users (full_name, email, password_hash, role)"
+            " VALUES ('x', 'x@test.example', 'x', 'SUPERUSER')"
+        )
+
+
+def test_migration_can_be_undone(root, databases, alembic_config):
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")
+    assert not root.exec_driver_sql(f"SHOW TABLES FROM {databases['by_alembic']}").all()
+
+
+def test_the_api_account_cannot_change_the_schema():
+    engine = build_engine(_url("mediguard_app", "MYSQL_APP_PASSWORD", "mediguard_db"))
+    with engine.connect() as connection:
+        grants = list(connection.exec_driver_sql("SHOW GRANTS").scalars())
+    engine.dispose()
+    assert grants == [
+        "GRANT USAGE ON *.* TO `mediguard_app`@`%`",
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON `mediguard_db`.* TO `mediguard_app`@`%`",
+    ]

@@ -1,0 +1,68 @@
+import re
+from pathlib import Path
+
+import pytest
+from app.config import get_settings
+from app.database.connection import get_engine
+from app.database.models import Medicine, MedicineBatch, Role, User
+from app.database.seed import seed
+from helpers import sign_in
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+README = Path(__file__).resolve().parents[1] / "README.md"
+DEMO_ACCOUNTS = re.findall(
+    r"^\| [\w ]+ \| `(\S+@mediguard\.example)` \| `(\S+)` \|$", README.read_text("utf-8"), re.M
+)
+
+
+def _count(model) -> int:
+    with Session(get_engine()) as session:
+        return session.scalar(select(func.count()).select_from(model))
+
+
+def test_sample_data_is_complete_and_labelled():
+    seed(get_engine())
+    assert _count(Medicine) >= 15
+    assert _count(MedicineBatch) >= 40
+    with Session(get_engine()) as session:
+        assert all(m.manufacturer.startswith("SAMPLE ") for m in session.scalars(select(Medicine)))
+        assert all(
+            b.reference_code.startswith("SAMPLE-") for b in session.scalars(select(MedicineBatch))
+        )
+
+
+def test_seeding_twice_changes_nothing():
+    seed(get_engine())
+    before = [_count(model) for model in (User, Medicine, MedicineBatch)]
+    seed(get_engine())
+    assert [_count(model) for model in (User, Medicine, MedicineBatch)] == before
+
+
+def test_one_demo_account_per_role_and_readme_passwords_work(client):
+    seed(get_engine())
+    assert len(DEMO_ACCOUNTS) == 4
+    roles = {
+        client.get("/api/auth/me", headers=sign_in(client, email, password)).json()["role"]
+        for email, password in DEMO_ACCOUNTS
+    }
+    assert roles == {role.value for role in Role}
+
+
+def test_passwords_are_stored_as_argon2id():
+    seed(get_engine())
+    with Session(get_engine()) as session:
+        assert all(
+            user.password_hash.startswith("$argon2id$") for user in session.scalars(select(User))
+        )
+
+
+@pytest.mark.parametrize(
+    ("name", "value"), [("APP_ENV", "production"), ("SEED_DEMO_DATA", "false")]
+)
+def test_demo_data_can_be_kept_out(monkeypatch, name, value):
+    monkeypatch.setenv(name, value)
+    get_settings.cache_clear()
+    seed(get_engine())
+    assert _count(User) == 0
+    assert _count(Medicine) == 0
