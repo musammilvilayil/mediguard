@@ -124,6 +124,7 @@ class VerificationBrief(BaseModel):
 
 class HistoryItem(VerificationBrief):
     flagged: bool
+    conflicts: list[str] = Field(description="The details that differ from the record")
 
 
 class CheckProgress(BaseModel):
@@ -284,6 +285,9 @@ class VerificationStats(BaseModel):
     by_status: dict[VerificationStatus, int]
     daily: list[DailyCount]
     top_suspicious: list[MedicineCount]
+    conflicts: dict[str, int] = Field(
+        description="How many suspicious checks differed in each detail"
+    )
 
 
 class Activity(BaseModel):

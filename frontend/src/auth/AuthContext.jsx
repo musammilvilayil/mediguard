@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { login, setSessionEndHandler, setToken } from "../services/api.js";
+import { forgetRecent } from "../services/recent.js";
 
 const AuthContext = createContext(null);
 const KEY = "mediguard.session";
@@ -24,6 +25,7 @@ export function AuthProvider({ children }) {
   const [ended, setEnded] = useState(false);
 
   const store = useCallback((next) => {
+    forgetRecent();
     setToken(next?.token ?? null);
     if (next) sessionStorage.setItem(KEY, JSON.stringify(next));
     else sessionStorage.removeItem(KEY);

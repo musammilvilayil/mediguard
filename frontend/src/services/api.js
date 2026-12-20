@@ -73,7 +73,9 @@ export async function describeError(error) {
   for (const { field, message } of body.fields ?? []) {
     fields[field] = message.replace(/^Value error, /, "");
   }
-  const unplaced = Object.entries(fields).map(([name, text]) => `${FIELD_NAMES[name] ?? "Form"}: ${text}`);
+  const unplaced = Object.entries(fields).map(([name, text]) =>
+    FIELD_NAMES[name] ? `${FIELD_NAMES[name]}: ${text}` : text,
+  );
   return {
     message: unplaced.length ? unplaced.join(". ") : body.detail,
     code: body.code,
@@ -98,20 +100,22 @@ export const register = (body) => post("/auth/register", body);
 export const login = (body) => post("/auth/login", body);
 
 // --- Checks ---
-export async function checkPackage(photo, onProgress) {
+export async function checkPackage(photo, key) {
   const form = new FormData();
   form.append("image", photo);
-  const { data } = await api.post("/verifications", form, {
-    timeout: CHECK_TIMEOUT,
-    onUploadProgress: ({ progress }) => onProgress?.(progress ?? 0),
-  });
-  return data;
+  const headers = { "X-Check-Key": key };
+  return (await api.post("/verifications", form, { timeout: CHECK_TIMEOUT, headers })).data;
 }
+export const getProgress = async (key) => (await get(`/verifications/progress/${key}`)).step;
 export const getCheck = (id, signal) => get(`/verifications/${id}`, {}, signal);
 export const getHistory = (params, signal) => get("/verifications/history", params, signal);
 
-export async function getPhoto(id, signal) {
-  const { data } = await api.get(`/verifications/${id}/image`, { responseType: "blob", signal });
+export async function getPhoto(id, small, signal) {
+  const { data } = await api.get(`/verifications/${id}/image`, {
+    params: small ? { small } : {},
+    responseType: "blob",
+    signal,
+  });
   return data;
 }
 

@@ -1,5 +1,6 @@
+import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "@fontsource-variable/atkinson-hyperlegible-next";
-import { lazy, StrictMode } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 
@@ -14,14 +15,16 @@ import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ResultPage from "./pages/ResultPage.jsx";
+import StatisticsPage from "./pages/StatisticsPage.jsx";
 import MedicinesPage from "./pages/admin/MedicinesPage.jsx";
 import ReportsPage from "./pages/admin/ReportsPage.jsx";
 import UsersPage from "./pages/admin/UsersPage.jsx";
-import "./styles.css";
+import "./styles/base.css";
+import "./styles/frame.css";
+import "./styles/results.css";
+import "./styles/lists.css";
+import "./styles/landing.css";
 import { STAFF } from "./text.js";
-
-// The chart library is large, so only people who open this page download it.
-const StatisticsPage = lazy(() => import("./pages/StatisticsPage.jsx"));
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

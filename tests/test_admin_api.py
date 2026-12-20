@@ -186,6 +186,8 @@ def test_statistics_add_up(client, three_checks):
     assert body["daily"][-1]["APPEARS_GENUINE"] == 1
     assert body["daily"][-2]["SUSPICIOUS"] == 1
     assert body["top_suspicious"] == [{"medicine_name": "Samplomol 500", "count": 1}]
+    nothing = {"medicine_name": 0, "batch_number": 0, "manufacturing_date": 0}
+    assert body["conflicts"] == {**nothing, "expiry_date": 1}
     assert client.get("/api/stats?days=90", headers=staff).json()["total"] == 3
 
 
@@ -203,6 +205,12 @@ def test_admin_statistics(client, admin, three_checks):
     assert body["reports_by_status"]["PENDING"] == 1
     assert (body["medicines"], body["batches"]) == (16, 42)
     assert {event["kind"] for event in body["activity"]} == {"check", "report", "registration"}
+
+
+def test_lists_say_which_details_differ(client, three_checks):
+    items = client.get("/api/verifications/history", headers=three_checks).json()["items"]
+    differs = {item["verification_status"]: item["conflicts"] for item in items}
+    assert differs == {"APPEARS_GENUINE": [], "SUSPICIOUS": ["expiry_date"]}
 
 
 def test_statistics_are_for_staff(client):

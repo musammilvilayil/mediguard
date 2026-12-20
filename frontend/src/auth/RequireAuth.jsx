@@ -10,7 +10,7 @@ export default function RequireAuth({ roles }) {
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   if (roles && !roles.includes(user.role)) {
     return (
-      <Page title="This page is not for your account">
+      <Page title="This page is not for your account" narrow>
         <p>Your account does not have access to this page. An admin can change your role.</p>
       </Page>
     );

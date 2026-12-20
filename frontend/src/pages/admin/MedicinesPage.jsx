@@ -48,7 +48,6 @@ export default function MedicinesPage() {
           </button>
         )
       }
-      wide
     >
       {adding && (
         <section className="editor">
@@ -66,7 +65,7 @@ export default function MedicinesPage() {
           />
         </section>
       )}
-      <div className="filters" role="search">
+      <div className="filters row" role="search">
         <FormField label="Name, manufacturer or batch" type="search" maxLength={100} {...field} />
       </div>
       <Loaded request={request}>

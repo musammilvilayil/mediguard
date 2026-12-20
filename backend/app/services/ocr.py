@@ -19,6 +19,22 @@ from app.config import Settings
 logger = logging.getLogger("mediguard")
 
 
+_NARROW, _WIDE = frozenset(" .,:;'|!iIjlt1()[]-"), frozenset("MWmw@%")
+
+
+def _width(text: str) -> float:
+    """About how wide the text is printed, in digits. The reader only locates whole lines."""
+    total = 0.0
+    for character in text:
+        if character in _NARROW:
+            total += 0.55
+        elif character in _WIDE:
+            total += 1.5
+        else:
+            total += 1.2 if character.isupper() else 1.0
+    return total
+
+
 Point = tuple[float, float]
 Area = tuple[Point, ...]  # four corners, or empty when not known
 
@@ -35,7 +51,7 @@ class TextLine:
     corners: tuple[Point, ...] = ()
 
     def part(self, start: int, end: int) -> Area:
-        """The corners of some characters of this line, assuming they are equally wide."""
+        """The corners of some characters of this line, from how wide letters usually are."""
         corners = self.corners or (
             (self.left, self.top),
             (self.right, self.top),
@@ -43,7 +59,8 @@ class TextLine:
             (self.left, self.bottom),
         )
         top_left, top_right, bottom_right, bottom_left = corners
-        first, last = (position / max(1, len(self.text)) for position in (start, end))
+        whole = _width(self.text) or 1
+        first, last = (_width(self.text[:position]) / whole for position in (start, end))
 
         def along(a: Point, b: Point, share: float) -> Point:
             return (a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share)

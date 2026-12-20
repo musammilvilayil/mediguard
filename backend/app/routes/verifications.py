@@ -25,6 +25,7 @@ from app.services import progress
 from app.services.access import DETAIL_ROLES, find_permitted, visible_verifications
 from app.services.classifier import SCORE_MEANING
 from app.services.export import to_csv, to_pdf
+from app.services.statistics import conflicting_fields
 from app.services.storage import MEDIA_TYPES, find_image, small_copy
 from app.services.verification import run_verification
 
@@ -131,7 +132,14 @@ def history(
     )
     return {
         "total": total,
-        "items": [_brief(item) | {"flagged": item.verification_id in flagged} for item in found],
+        "items": [
+            _brief(item)
+            | {
+                "flagged": item.verification_id in flagged,
+                "conflicts": conflicting_fields(item.details.ai_analysis),
+            }
+            for item in found
+        ],
     }
 
 

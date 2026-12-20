@@ -18,6 +18,7 @@ export default function UsersPage() {
   const { query, field } = useSearch();
   const [role, setRole] = useState("");
   const [offset, setOffset] = useState(0);
+  const [saved, setSaved] = useState(null);
   useEffect(() => setOffset(0), [query, role]);
   const request = useRequest(
     (signal) => getUsers({ q: query, role, limit: PAGE, offset }, signal),
@@ -25,8 +26,8 @@ export default function UsersPage() {
   );
 
   return (
-    <Page title="Users" intro="New accounts start as consumers. Give staff access only to people you know." wide>
-      <div className="filters" role="search">
+    <Page title="Users" intro="New accounts start as consumers. Give staff access only to people you know.">
+      <div className="filters row" role="search">
         <FormField label="Name or email" type="search" maxLength={100} {...field} />
         <FormField label="Role" as="select" value={role} onChange={(event) => setRole(event.target.value)}>
           <option value="">Any role</option>
@@ -39,7 +40,10 @@ export default function UsersPage() {
             <p className="empty">No accounts fit this search.</p>
           ) : (
             <>
-              <p role="status">{count(total, "account")}</p>
+              <p role="status">
+                {count(total, "account")}
+                {saved && `. ${saved.full_name} now has the role “${ROLES[saved.role]}”.`}
+              </p>
               <table className="stacking">
                 <caption className="visually-hidden">Accounts</caption>
                 <thead>
@@ -60,7 +64,14 @@ export default function UsersPage() {
                         {user.user_id === me.user_id ? (
                           <p>{ROLES[user.role]} (you)</p>
                         ) : (
-                          <RoleForm key={user.role} user={user} onSaved={request.reload} />
+                          <RoleForm
+                            key={user.role}
+                            user={user}
+                            onSaved={(changed) => {
+                              setSaved(changed);
+                              request.reload();
+                            }}
+                          />
                         )}
                       </td>
                     </tr>
@@ -84,7 +95,8 @@ function RoleForm({ user, onSaved }) {
       className="role-form"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (await submit(user.user_id, role)) onSaved();
+        const changed = await submit(user.user_id, role);
+        if (changed) onSaved(changed);
       }}
     >
       <select aria-label={`Role of ${user.full_name}`} value={role} onChange={(event) => setRole(event.target.value)}>

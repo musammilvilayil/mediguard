@@ -1,5 +1,7 @@
 """Counts for the dashboards. All days are UTC."""
 
+import json
+from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import func, select
@@ -16,6 +18,14 @@ from app.database.models import (
     VerificationDetail,
     VerificationStatus,
 )
+
+COMPARED = ("medicine_name", "batch_number", "manufacturing_date", "expiry_date")
+
+
+def conflicting_fields(analysis: str | None) -> list[str]:
+    """The details of a saved check that differ from the record."""
+    fields = json.loads(analysis).get("fields", []) if analysis else []
+    return [field["field"] for field in fields if field["status"] == "conflicting"]
 
 
 def verification_statistics(db: Session, days: int) -> dict:
@@ -50,12 +60,21 @@ def verification_statistics(db: Session, days: int) -> dict:
         .order_by(func.count().desc(), name)
         .limit(5)
     ).all()
+    conflicts: Counter[str] = Counter()
+    analyses = (
+        select(VerificationDetail.ai_analysis)
+        .join(Verification, Verification.verification_id == VerificationDetail.verification_id)
+        .where(recent, Verification.verification_status == VerificationStatus.SUSPICIOUS)
+    )
+    for analysis in db.scalars(analyses.execution_options(yield_per=200)):
+        conflicts.update(conflicting_fields(analysis))
     return {
         "days": days,
         "total": sum(by_status.values()),
         "by_status": by_status,
         "daily": [{"day": key, **counts} for key, counts in daily.items()],
         "top_suspicious": [{"medicine_name": key, "count": count} for key, count in suspicious],
+        "conflicts": {field: conflicts[field] for field in COMPARED},
     }
 
 

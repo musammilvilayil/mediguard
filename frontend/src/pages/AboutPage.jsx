@@ -1,155 +1,162 @@
 import { Link } from "react-router";
 
 import { useAuth } from "../auth/AuthContext.jsx";
-import MatchTable from "../components/MatchTable.jsx";
-import PhotoTips from "../components/PhotoTips.jsx";
-import ResultMark from "../components/ResultMark.jsx";
+import ResultMark, { ToneIcon } from "../components/ResultMark.jsx";
 import SampleNotice from "../components/SampleNotice.jsx";
-
-// What the app returned for this sample photo. The wording is the same as on a real result.
-const EXAMPLE = [
-  {
-    field: "medicine_name",
-    status: "exact",
-    read: "Samplomol 500",
-    reference: "Samplomol 500",
-    note: "This name is in the records.",
-  },
-  {
-    field: "batch_number",
-    status: "exact",
-    read: "SMP2401A",
-    reference: "SMP2401A",
-    note: "This batch is in the records for this medicine.",
-  },
-  {
-    field: "manufacturing_date",
-    status: "exact",
-    read: "03/2025",
-    reference: "2025-03-01",
-    note: "The same as the record.",
-  },
-  {
-    field: "expiry_date",
-    status: "conflicting",
-    read: "02/2030",
-    reference: "2028-02-29",
-    note: "Different from the record.",
-  },
-];
+import ScanDemo from "../components/ScanDemo.jsx";
 
 export default function AboutPage() {
   const { user } = useAuth();
+  const start = { to: user ? "/check" : "/register", label: user ? "Check a package" : "Create an account" };
   return (
-    <div className="about">
+    <div className="page landing">
       <title>MediGuard: check a medicine package from a photo</title>
-      <section className="opening">
-        <div>
+      <ScanDemo>
+        <div className="opening">
           <h1>Check a medicine package from a photo</h1>
-          <p className="lead">
-            MediGuard reads the name, batch number and dates on the box, and shows you where they differ from
-            its records.
-          </p>
+          <p className="lead">See where the name, batch number and dates on the box differ from the records.</p>
           <p className="actions">
-            <Link to={user ? "/check" : "/register"} className="button big">
-              {user ? "Check a package" : "Create an account"}
+            <Link to={start.to} className="button main-action big">
+              {start.label}
             </Link>
-            {!user && <Link to="/login">Sign in</Link>}
           </p>
         </div>
-        <img
-          src="/samples/wrong-expiry-date.jpg"
-          width="1600"
-          height="1200"
-          alt="A sample medicine box. The print reads Samplomol 500, batch SMP2401A, expiry 02/2030."
-        />
+      </ScanDemo>
+
+      <section className="difference">
+        <div className="print" role="img" aria-label="Package 02/2030, record 02/2028">
+          <p>
+            02/20<mark>30</mark>
+          </p>
+          <p>
+            02/20<mark>28</mark>
+          </p>
+        </div>
+        <div>
+          <h2>Two characters were changed on that box</h2>
+          <p>
+            The name and the batch number are right, so it is easy to miss. MediGuard puts the print above the
+            record and marks every character that differs.
+          </p>
+        </div>
       </section>
 
-      <section>
-        <h2>What it found on this sample box</h2>
-        <p>The name and batch number are in the records, but the expiry date was changed by two years.</p>
-        <MatchTable fields={EXAMPLE} />
-        <p className="example-result">
-          Result: <ResultMark status="SUSPICIOUS" />
-        </p>
-      </section>
-
-      <section>
-        <h2>The three results</h2>
-        <dl className="meanings">
-          <div>
-            <dt>
-              <ResultMark status="APPEARS_GENUINE" />
-            </dt>
-            <dd>The name, batch number and expiry date agree with a record. This is not proof.</dd>
-          </div>
-          <div>
-            <dt>
-              <ResultMark status="SUSPICIOUS" />
-            </dt>
-            <dd>Something printed on the package disagrees with its record. Ask a pharmacist before using it.</dd>
-          </div>
-          <div>
-            <dt>
-              <ResultMark status="UNABLE_TO_VERIFY" />
-            </dt>
-            <dd>
-              The photo could not be read, or there is no record to compare with. This says nothing bad about
-              the medicine.
-            </dd>
-          </div>
+      <section className="band answers-band">
+        <h2>You get one of three answers</h2>
+        <dl className="big-answers">
+          <Answer tone="genuine" name="Appears genuine">
+            The name, batch number and expiry date agree with a record. This is not proof.
+          </Answer>
+          <Answer tone="suspicious" name="Suspicious">
+            Something printed on the package disagrees with its record. Ask a pharmacist before using it.
+          </Answer>
+          <Answer tone="unable" name="Unable to verify">
+            The photo could not be read, or there is no record. This says nothing bad about the medicine.
+          </Answer>
         </dl>
       </section>
 
-      <section>
-        <h2>How a check works</h2>
-        <p>
-          First the photo is tested for blur, darkness and reflections. If the print cannot be read, you get
-          tips for a better photo and no verdict. Then the text is read, and each detail is compared with the
-          record for that batch.
-        </p>
-        <p>
-          Fixed rules decide the result, so the same evidence always gives the same answer. A missing record or
-          an unreadable date never counts against a medicine.
-        </p>
+      <section className="photo-pair">
+        <div>
+          <h2>A photo it cannot read gets no verdict</h2>
+          <p>Blur, darkness and reflections are tested first. If the print is lost, you get tips instead.</p>
+          <ul className="tips">
+            <li>Show the name, the batch number and the expiry date in one photo.</li>
+            <li>Use daylight or a bright room, without the flash.</li>
+            <li>Tilt shiny strips until the reflection moves off the print.</li>
+            <li>Tap the print on your screen to focus, and hold still.</li>
+          </ul>
+        </div>
+        <figure>
+          <img src="/samples/blurry-small.jpg" alt="A sample box, blurred" width="400" height="240" loading="lazy" />
+          <figcaption>
+            <ResultMark status="UNABLE_TO_VERIFY" />
+          </figcaption>
+        </figure>
+        <figure>
+          <img
+            src="/samples/matches-records-small.jpg"
+            alt="The same box, sharp"
+            width="400"
+            height="240"
+            loading="lazy"
+          />
+          <figcaption>
+            <ResultMark status="APPEARS_GENUINE" />
+          </figcaption>
+        </figure>
       </section>
 
-      <PhotoTips heading="How to take the photo" />
+      <section className="columns">
+        <div>
+          <h2>Fixed rules decide</h2>
+          <p>
+            The same evidence always gives the same answer. A missing record or an unreadable date never counts
+            against a medicine, and a computer’s impression of the package alone never makes it suspicious.
+          </p>
+        </div>
+        <div>
+          <h2>Your photos stay private</h2>
+          <p>
+            Only you and the admins can open them. If a result is suspicious, pharmacists and healthcare
+            professionals with an account can see that photo and result too, without your name.
+          </p>
+        </div>
+      </section>
 
-      <section>
-        <h2>Who it is for</h2>
-        <dl className="meanings">
+      <section className="who">
+        <h2>Who uses it</h2>
+        <dl>
           <div>
             <dt>Anyone with a medicine</dt>
             <dd>Check a package, keep your earlier results, and report one that looks wrong.</dd>
           </div>
           <div>
-            <dt>Pharmacists and healthcare professionals</dt>
-            <dd>See suspicious results from everyone and add what you know. An admin sets up this access.</dd>
+            <dt>Pharmacists</dt>
+            <dd>Go through suspicious packages from everyone and write down what you know about them.</dd>
+          </div>
+          <div>
+            <dt>Healthcare professionals</dt>
+            <dd>See which details differ most, open the full analysis of a check, and download the lists.</dd>
           </div>
           <div>
             <dt>Admins</dt>
-            <dd>Keep the records up to date and answer reports.</dd>
+            <dd>Keep the records right and answer every report.</dd>
           </div>
         </dl>
       </section>
 
-      <section>
-        <h2>What it cannot do</h2>
-        <p>
-          MediGuard cannot see what is inside a package. A careful copy can carry the right name, batch number
-          and dates, and still be fake. Only a laboratory or the manufacturer can confirm a medicine.
-        </p>
-        <SampleNotice />
+      <section className="band limits">
+        <h2>It cannot see what is inside the package</h2>
+        <div>
+          <p>
+            A careful copy can carry the right name, batch number and dates, and still be fake. Only a
+            laboratory or the manufacturer can confirm a medicine.
+          </p>
+          <SampleNotice />
+        </div>
       </section>
 
-      <section>
-        <h2>Your photos</h2>
+      <section className="last-step">
+        <h2>Have a package in your hand?</h2>
         <p>
-          Only you and the admins can open your photos. If a result is suspicious, pharmacists and healthcare
-          professionals with an account can see that photo and result too, without your name.
+          <Link to={start.to} className="button main-action big">
+            {start.label}
+          </Link>
         </p>
       </section>
+    </div>
+  );
+}
+
+function Answer({ tone, name, children }) {
+  return (
+    <div data-tone={tone}>
+      <dt>
+        <ToneIcon tone={tone} />
+        {name}
+      </dt>
+      <dd>{children}</dd>
     </div>
   );
 }

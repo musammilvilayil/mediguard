@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 
 import { useAuth } from "../auth/AuthContext.jsx";
+import Entrance from "../components/Entrance.jsx";
 import { ErrorNote } from "../components/Feedback.jsx";
 import FormField from "../components/FormField.jsx";
-import Page from "../components/Page.jsx";
 import { useSubmit } from "../hooks/useSubmit.js";
 
 export default function LoginPage() {
@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   if (user) return <Navigate to={state?.from ?? "/"} replace />;
   return (
-    <Page title="Sign in">
+    <Entrance title="Sign in">
       <form
         className="narrow-form"
         onSubmit={(event) => {
@@ -50,6 +50,6 @@ export default function LoginPage() {
           New here? <Link to="/register">Create an account</Link>
         </p>
       </form>
-    </Page>
+    </Entrance>
   );
 }

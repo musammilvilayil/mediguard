@@ -2,9 +2,9 @@ import { useCallback, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/AuthContext.jsx";
+import Entrance from "../components/Entrance.jsx";
 import { ErrorNote } from "../components/Feedback.jsx";
 import FormField from "../components/FormField.jsx";
-import Page from "../components/Page.jsx";
 import { useSubmit } from "../hooks/useSubmit.js";
 import { register } from "../services/api.js";
 
@@ -30,7 +30,7 @@ export default function RegisterPage() {
 
   if (user) return <Navigate to="/" replace />;
   return (
-    <Page
+    <Entrance
       title="Create an account"
       intro="An account keeps your photos private and your earlier checks in one place."
     >
@@ -69,6 +69,6 @@ export default function RegisterPage() {
           Already registered? <Link to="/login">Sign in</Link>
         </p>
       </form>
-    </Page>
+    </Entrance>
   );
 }

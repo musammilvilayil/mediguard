@@ -27,6 +27,29 @@ export const FIELDS = {
   expiry_date: "Expires",
 };
 
+export const MATCHES = {
+  exact: { label: "Same", tone: "genuine" },
+  partial: { label: "Close, not the same", tone: "unable" },
+  conflicting: { label: "Different", tone: "suspicious" },
+  unavailable: { label: "Not compared", tone: "unable" },
+};
+export const TONES = Object.fromEntries(Object.entries(MATCHES).map(([status, { tone }]) => [status, tone]));
+
+const DETAILS = {
+  medicine_name: "name",
+  batch_number: "batch number",
+  manufacturing_date: "manufacturing date",
+  expiry_date: "expiry date",
+};
+const list = new Intl.ListFormat("en-GB");
+
+/** ["batch_number", "expiry_date"] becomes "Batch number and expiry date differ". */
+export function describeConflicts(fields) {
+  if (fields.length === 0) return "";
+  const names = list.format(fields.map((field) => DETAILS[field]));
+  return `${names[0].toUpperCase()}${names.slice(1)} ${fields.length === 1 ? "differs" : "differ"}`;
+}
+
 export const STAFF = ["PHARMACIST", "HEALTHCARE_PROFESSIONAL", "ADMIN"];
 
 const day = new Intl.DateTimeFormat("en-GB", {
@@ -51,3 +74,13 @@ export const formatMoment = (value) => (value ? moment.format(new Date(value)) :
 export const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "");
 
 export const count = (number, one, many = `${one}s`) => `${number.toLocaleString("en-GB")} ${number === 1 ? one : many}`;
+
+const ago = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
+
+/** "3 days ago", for waits where the exact minute does not matter. */
+export function formatWait(value) {
+  const minutes = (new Date(value) - Date.now()) / 60_000;
+  if (minutes > -60) return ago.format(Math.round(minutes), "minute");
+  if (minutes > -60 * 24) return ago.format(Math.round(minutes / 60), "hour");
+  return ago.format(Math.round(minutes / (60 * 24)), "day");
+}

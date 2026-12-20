@@ -59,3 +59,59 @@ Choices made while building, and why. Newest phase last.
 - **All four roles can upload**, so an admin can demonstrate the system too.
 - **`ai_analysis` holds JSON** with a version number: the explanation, the outcome of each step and the
   quality figures. The six tables have no other column for them.
+
+## Phase 3: reading the package
+
+- **Three levels of package detection**: weights trained for this project, the public YOLOv8n, then simple
+  print detection. Only trained weights may say "there is no package". The other two cannot know, so the whole
+  photo is read.
+- **RapidOCR models are inside the installed package.** Reading needs no internet. EasyOCR and Tesseract can be
+  chosen with `OCR_ENGINE`.
+- **Dates are read day first, and a month alone means its last day** (`EXP 02/2028` is 29 Feb 2028).
+- **The place of a detail inside a line is estimated from typical letter widths.** The text reader gives the
+  corners of a whole line only. The marks on the photo are for people. No rule uses them.
+- **A name is matched against every recorded name**, and generic words such as "tablets" are ignored.
+- **Nothing read with confidence under 0.80 is used as evidence**, for or against a medicine.
+
+## Phase 4: the decision
+
+- **Required evidence is the name and the batch number.** `APPEARS_GENUINE` also needs the expiry date to equal
+  the record.
+- **A visual score can only hold back `APPEARS_GENUINE`.** It never makes a package `SUSPICIOUS` by itself.
+- **No counterfeit is ever declared because something is missing**: an unreadable photo, an unknown batch or a
+  missing record all give `UNABLE_TO_VERIFY`.
+- **One photo is processed at a time.** Others wait up to 30 seconds and are then asked to try again. Two at once
+  would double the memory and make both slower.
+- **A failure saves nothing.** If the AI or the database fails, the API answers with a retryable error, so a
+  failed check can never appear in the history as a result.
+- **The API container has no way out to the internet.** One AI library sends usage statistics. That is switched
+  off, and a private Docker network makes sure of it. The API is reached through the website's nginx.
+
+## Phase 5: reports, records, statistics
+
+- **Staff notes are reports too.** With exactly six tables, a pharmacist's note on a suspicious check is a row in
+  `flagged_reports`. An admin sees it in the same list.
+- **One open report per person and check.** A second one is refused until the first is answered.
+- **An admin cannot change their own role**, so the last admin cannot lock everyone out by accident.
+- **A medicine with batches, and a batch used by a check, cannot be deleted.** Old results must keep pointing at
+  the record they were compared with.
+- **The detailed analysis is sent only to healthcare professionals and admins**, not just hidden on the page.
+- **Exports follow the same access rules as the list on screen**, and cells that a spreadsheet would run as a
+  formula are made harmless.
+
+## Phase 6: the website
+
+- **One idea carries the design: a highlighter marks what the app has read.** Yellow means "read from the photo"
+  and the main action. The three result colours are used for results only, always with an icon and words.
+- **Atkinson Hyperlegible**, made for people with low vision, keeps 0 and O or 1 and l apart. That matters when
+  comparing batch numbers. The fixed-width cut is used for print next to its record.
+- **Each role has its own start page**: a camera for consumers, a list of work for pharmacists, patterns for
+  healthcare professionals, waiting reports for admins.
+- **The steps shown during a check are real.** The API reports the step it is on, and the page asks for it. The
+  list is kept in memory, which is enough for one API process.
+- **Page changes use the browser's own view transitions** through React. No animation library was added.
+  Movement is switched off for people who ask their device for that.
+- **The sign-in is kept in `sessionStorage`**, so closing the tab signs out. It is not safe against a script
+  running in the page, so the page loads no outside scripts.
+- **Sample photos are offered on the check page**, because only sample medicines are recorded. They are drawings
+  made by `scripts/make_samples.py`.

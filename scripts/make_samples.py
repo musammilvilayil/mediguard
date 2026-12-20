@@ -1,5 +1,7 @@
 """Draws the sample photos the website offers, in frontend/public/samples.
 
+The "-wide" versions show the same boxes with room for words beside them, for the first page.
+
 The products are made up and match the sample reference data. Nothing here is a real medicine.
 """
 
@@ -11,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 TARGET = Path(__file__).resolve().parents[1] / "frontend" / "public" / "samples"
 SIZE = (1600, 1200)
+WIDE, WIDE_SHIFT = (2400, 1100), (880, -50)
 FRONT = (1080, 560)
 
 BOXES = {
@@ -59,10 +62,10 @@ def _front(box: dict) -> np.ndarray:
     return np.asarray(face)
 
 
-def _photo(box: dict) -> np.ndarray:
+def _photo(box: dict, size: tuple[int, int] = SIZE, shift: tuple[int, int] = (0, 0)) -> np.ndarray:
     """The box lying on a table, seen at a slight angle, in soft light from the left."""
     rng = np.random.default_rng(7)
-    width, height = SIZE
+    width, height = size
     xs = np.linspace(0, 1, width, dtype=np.float32)[None, :, None]
     ys = np.linspace(0, 1, height, dtype=np.float32)[:, None, None]
     table = np.array((198, 190, 178), np.float32) * (1.04 - 0.12 * xs - 0.06 * ys)
@@ -72,6 +75,7 @@ def _photo(box: dict) -> np.ndarray:
     photo = table + grain[:, :, None] * 60
 
     corners = np.array([[238, 292], [1352, 250], [1386, 838], [262, 886]], np.float32)
+    corners += np.array(shift, np.float32)
     depth = np.array([[14, 62]], np.float32)
 
     shadow = np.zeros((height, width), np.float32)
@@ -84,8 +88,8 @@ def _photo(box: dict) -> np.ndarray:
     w, h = FRONT
     flat = np.array([[0, 0], [w, 0], [w, h], [0, h]], np.float32)
     move = cv2.getPerspectiveTransform(flat, corners)
-    face = cv2.warpPerspective(_front(box), move, SIZE, flags=cv2.INTER_AREA).astype(np.float32)
-    mask = cv2.warpPerspective(np.ones((h, w), np.float32), move, SIZE)[:, :, None]
+    face = cv2.warpPerspective(_front(box), move, size, flags=cv2.INTER_AREA).astype(np.float32)
+    mask = cv2.warpPerspective(np.ones((h, w), np.float32), move, size)[:, :, None]
     photo = photo * (1 - mask) + face * (1.0 - 0.10 * xs) * mask
     photo = cv2.GaussianBlur(photo, (0, 0), 0.8) + rng.normal(0, 2.2, photo.shape)
     return np.clip(photo, 0, 255).astype(np.uint8)
@@ -104,6 +108,10 @@ def main() -> None:
         small = image.crop((180, 180, 1440, 936)).resize((400, 240), Image.Resampling.LANCZOS)
         small.save(TARGET / f"{name}-small.jpg", quality=82, optimize=True)
         print(f"Saved {name}.jpg")
+    for name, box in BOXES.items():
+        wide = Image.fromarray(_photo(box, WIDE, WIDE_SHIFT))
+        wide.save(TARGET / f"{name}-wide.webp", quality=80, method=6)
+        print(f"Saved {name}-wide.webp")
 
 
 if __name__ == "__main__":

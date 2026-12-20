@@ -1,0 +1,437 @@
+/* Atkinson Hyperlegible keeps 0 and O, 1 and l, 8 and B apart, which batch numbers depend on.
+   The mono cut lines up print and record, character by character. */
+:root {
+  color-scheme: light;
+  --ink: #0f1b29;
+  --ink-raised: #1c2b3c;
+  --ink-soft: #465467;
+  --on-ink-soft: #b7c3d0;
+  --paper: #eef1f4;
+  --surface: #ffffff;
+  --hover: #e3e8ee;
+  --line: #d0d8e0;
+  --line-strong: #7b8998;
+  --link: #114a8f;
+
+  /* The highlighter: print the app has read, and the one main action on a screen. */
+  --marker: #ffdc3d;
+  --marker-strong: #f5c800;
+  --marker-tint: #fff2b3;
+
+  /* Reserved for results. Always shown with a shape and words. */
+  --genuine: #007d5b;
+  --genuine-tint: #dcf0e8;
+  --suspicious: #c8400b;
+  --suspicious-tint: #fce7dd;
+  --unable: #75838f;
+  --unable-tint: #e2e7ec;
+  --unable-band: #465462;
+  --error: #a3260f;
+
+  --radius: 0.625rem;
+  --gap: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+  --edge: clamp(1rem, 4vw, 3rem);
+  --content: 76rem;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  font-family: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  font-size: 106.25%;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+/* --- Text --- */
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+  font-weight: 760;
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem);
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 1.125rem;
+  font-weight: 680;
+  line-height: 1.25;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+}
+
+mark {
+  color: inherit;
+  background: var(--marker);
+}
+
+.lead {
+  font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+  line-height: 1.42;
+  color: var(--ink-soft);
+}
+
+.aside,
+.hint {
+  font-size: 0.9375rem;
+  line-height: 1.42;
+  color: var(--ink-soft);
+}
+
+.print {
+  font-family: var(--mono);
+  font-weight: 560;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* --- Buttons and forms --- */
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  font: inherit;
+  font-weight: 640;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  background: var(--ink);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+button:hover,
+.button:hover {
+  color: #fff;
+  background: #2b3f55;
+}
+
+button:active,
+.button:active {
+  scale: 0.98;
+}
+
+.main-action,
+.main-action:hover {
+  color: var(--ink);
+  background: var(--marker);
+}
+
+.main-action:hover {
+  background: var(--marker-strong);
+}
+
+.quiet,
+.quiet:hover {
+  color: var(--ink);
+  background: none;
+  border-color: var(--line-strong);
+}
+
+.quiet:hover {
+  background: var(--hover);
+}
+
+button.danger {
+  background: var(--error);
+}
+
+button.danger:hover {
+  background: #7f1c0a;
+}
+
+button:disabled,
+fieldset:disabled button {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.big {
+  min-height: 3.5rem;
+  padding-inline: 1.625rem;
+  font-size: 1.1875rem;
+}
+
+input,
+select,
+textarea {
+  inline-size: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+textarea {
+  line-height: 1.45;
+  resize: vertical;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--error);
+  border-width: 2px;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.field label {
+  font-weight: 620;
+}
+
+.field-error {
+  color: var(--error);
+  font-size: 0.9375rem;
+}
+
+.narrow-form {
+  display: grid;
+  gap: 1.125rem;
+  max-inline-size: 27rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+/* One of a few answers, shown side by side. */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.choice label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  background: var(--surface);
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+.choice label:hover {
+  background: var(--hover);
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice label:has(:checked) {
+  font-weight: 640;
+  color: #fff;
+  background: var(--ink);
+}
+
+.choice label:has(:checked) .tone-icon {
+  fill: #fff;
+}
+
+.choice label:has(:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* --- Messages --- */
+
+.note {
+  padding: 0.875rem 1.125rem;
+  background: var(--marker-tint);
+  border-radius: var(--radius);
+}
+
+.note-error {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  background: var(--suspicious-tint);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink-soft);
+}
+
+.spinner {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 3px solid var(--line);
+  border-block-start-color: var(--ink);
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.empty {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.tips {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+}
+
+.tips li::marker {
+  color: var(--line-strong);
+}
+
+/* --- Results in words and shapes --- */
+
+.result-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-weight: 640;
+}
+
+.tone-icon {
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  fill: var(--unable);
+}
+
+.tone-icon[data-tone="genuine"] {
+  fill: var(--genuine);
+}
+
+.tone-icon[data-tone="suspicious"] {
+  fill: var(--suspicious);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .spinner {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

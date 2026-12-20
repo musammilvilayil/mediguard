@@ -164,14 +164,16 @@ def test_no_text_gives_empty_fields(monkeypatch):
 def test_a_detail_is_located_inside_its_line():
     line = TextLine("EXP 02/2028", 0.9, 100, 10, 210, 30)
     area = ocr.parse_fields([line]).expiry_date.area
-    assert area == ((140, 10), (210, 10), (210, 30), (140, 30))
+    assert area[0] == pytest.approx((141, 10), abs=2)  # after "EXP "
+    assert area[1:3] == ((210, 10), (210, 30))
 
 
 def test_a_tilted_line_gives_a_tilted_area():
     corners = ((0, 100), (100, 0), (110, 10), (10, 110))
     line = TextLine("LOT AB1234", 0.9, 0, 0, 110, 110, corners)
     area = ocr.parse_fields([line]).batch_number.area
-    assert area[0] == pytest.approx((40, 60))
+    assert area[0] == pytest.approx((41, 59), abs=1)
+    assert area[0][0] + area[0][1] == pytest.approx(100)  # still on the tilted edge
     assert area[1] == (100, 0)
 
 
@@ -181,4 +183,4 @@ def test_positions_from_an_enlarged_cut_out_fit_the_whole_photo(monkeypatch):
     settings = Settings(_env_file=None, jwt_secret="x" * 32)
     found = ocr.read_package(np.zeros((9, 9, 3)), settings, origin=(50, 60), scale=2)
     assert found.lines[0].corners[2] == (150, 80)
-    assert found.batch_number.area[0] == (90, 60)
+    assert found.batch_number.area[0] == pytest.approx((91, 60), abs=1)

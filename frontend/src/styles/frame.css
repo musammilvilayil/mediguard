@@ -1,0 +1,401 @@
+/* Header, phone navigation, footer, and the columns every page shares. */
+
+#root {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -4rem;
+  z-index: 5;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+}
+
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+.site-header {
+  color: #fff;
+  background: var(--ink);
+  view-transition-name: site-header;
+}
+
+.bar,
+.site-footer > div {
+  inline-size: min(100% - 2 * var(--edge), var(--content));
+  margin-inline: auto;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0 2rem;
+  min-height: 4rem;
+}
+
+.bar :focus-visible {
+  outline-color: var(--marker);
+}
+
+.brand {
+  font-size: 1.375rem;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+}
+
+.brand,
+.brand:hover {
+  color: #fff;
+}
+
+.bar nav ul {
+  display: flex;
+  gap: 0 1.5rem;
+  list-style: none;
+}
+
+.bar nav a,
+.account > a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 4rem;
+  color: #dfe6ee;
+  text-decoration: none;
+  border-block: 4px solid transparent;
+}
+
+.bar nav a:hover,
+.account > a:not(.button):hover {
+  color: #fff;
+  border-block-end-color: #4c6077;
+}
+
+.bar a[aria-current="page"]:not(.brand, .button) {
+  font-weight: 680;
+  color: #fff;
+  border-block-end-color: var(--marker);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-inline-start: auto;
+}
+
+.account p {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  text-align: end;
+}
+
+.account p span {
+  display: block;
+  color: var(--on-ink-soft);
+}
+
+.account :is(a, button) {
+  white-space: nowrap;
+}
+
+.account .quiet {
+  color: #fff;
+  border-color: #64788e;
+}
+
+.account .quiet:hover {
+  background: var(--ink-raised);
+}
+
+main {
+  padding-block-end: clamp(3.5rem, 2rem + 5vw, 6rem);
+}
+
+.site-footer {
+  color: var(--ink-soft);
+  background: #e2e7ec;
+}
+
+.site-footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 3rem;
+  padding-block: 1.75rem 2rem;
+  font-size: 0.9375rem;
+}
+
+.disclaimer {
+  max-inline-size: 66ch;
+}
+
+.disclaimer strong {
+  color: var(--ink);
+}
+
+/* --- Page columns ---
+   Children sit in the middle column. A .band reaches both edges of the screen and lines its own
+   children up with the same column. */
+
+.page {
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--edge), 1fr)
+    [content-start] minmax(0, var(--content)) [content-end]
+    minmax(var(--edge), 1fr) [full-end];
+  gap: var(--gap) 0;
+  align-content: start;
+}
+
+.page > *,
+.band > * {
+  grid-column: content;
+  min-inline-size: 0;
+}
+
+.page > .band {
+  display: grid;
+  grid-column: full;
+  grid-template-columns: subgrid;
+}
+
+.page-narrow > * {
+  max-inline-size: 48rem;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-block-start: clamp(1.75rem, 1rem + 3vw, 3.5rem);
+}
+
+.page-head .lead {
+  max-inline-size: 58ch;
+  margin-block-start: 0.75rem;
+}
+
+.loaded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  transition: opacity 0.15s;
+}
+
+.loaded[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+section > p {
+  max-inline-size: 66ch;
+}
+
+section > :is(button, .button) {
+  justify-self: start;
+}
+
+/* --- Phone navigation --- */
+
+.tabs,
+.sheet {
+  display: none;
+}
+
+@media (max-width: 64rem) {
+  .signed-in .bar nav,
+  .signed-in .account {
+    display: none;
+  }
+
+  .signed-in .bar {
+    min-height: 3.25rem;
+  }
+
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-block-end: env(safe-area-inset-bottom);
+    color: #fff;
+    background: var(--ink);
+    view-transition-name: tabs;
+  }
+
+  .tabs :is(a, button) {
+    display: grid;
+    gap: 0.1875rem;
+    place-content: center;
+    justify-items: center;
+    min-height: 4rem;
+    padding: 0.375rem 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 560;
+    line-height: 1.15;
+    text-decoration: none;
+    color: var(--on-ink-soft);
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .tabs :focus-visible {
+    outline-color: var(--marker);
+    outline-offset: -3px;
+  }
+
+  .tabs svg {
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .tabs [aria-current="page"] {
+    font-weight: 700;
+    color: var(--marker);
+  }
+
+  .signed-in ~ .site-footer {
+    padding-block-end: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  .sheet[open] {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    gap: 1rem;
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: 85dvh;
+    margin: 0;
+    padding: 1.25rem var(--edge) calc(1.25rem + env(safe-area-inset-bottom));
+    color: var(--ink);
+    background: var(--surface);
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+    animation: sheet-up 0.3s var(--ease);
+  }
+
+  .sheet::backdrop {
+    background: rgb(15 27 41 / 0.6);
+  }
+
+  .sheet ul {
+    list-style: none;
+  }
+
+  .sheet li a {
+    display: flex;
+    align-items: center;
+    min-height: 3.25rem;
+    font-size: 1.1875rem;
+    font-weight: 620;
+    color: var(--ink);
+    text-decoration: none;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .sheet a[aria-current="page"] {
+    box-shadow: inset 4px 0 var(--marker-strong);
+    padding-inline-start: 0.875rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .bar,
+  .account {
+    gap: 0.75rem;
+  }
+
+  .account .button {
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Too narrow for both. The first page and the sign-in page have this link as well. */
+@media (max-width: 23.4rem) {
+  .account a.button {
+    display: none;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    translate: 0 40%;
+    opacity: 0;
+  }
+}
+
+/* --- Moving between pages --- */
+
+::view-transition-group(site-header),
+::view-transition-group(tabs) {
+  z-index: 2;
+}
+
+::view-transition-old(.page-out) {
+  animation: page-out 0.12s ease-in both;
+}
+
+::view-transition-new(.page-in) {
+  animation: page-in 0.36s 0.08s var(--ease) both;
+}
+
+::view-transition-group(.photo-moves) {
+  z-index: 1;
+  animation-duration: 0.6s;
+  animation-timing-function: var(--ease);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+  }
+}
+
+@media print {
+  .site-header,
+  .tabs,
+  .actions,
+  button {
+    display: none !important;
+  }
+}

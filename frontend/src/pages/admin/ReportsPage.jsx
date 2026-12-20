@@ -5,6 +5,7 @@ import { ErrorNote, Loaded } from "../../components/Feedback.jsx";
 import FormField from "../../components/FormField.jsx";
 import Page from "../../components/Page.jsx";
 import Pager from "../../components/Pager.jsx";
+import PhotoThumb from "../../components/PhotoThumb.jsx";
 import ResultMark from "../../components/ResultMark.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
 import { useSubmit } from "../../hooks/useSubmit.js";
@@ -53,16 +54,18 @@ export default function ReportsPage() {
           ) : (
             <>
               <p>{count(total, "report")}, longest wait first</p>
-              {items.map((report) => (
-                <Report
-                  key={`${report.report_id}-${report.reviewed_at}`}
-                  report={report}
-                  onSaved={(next) => {
-                    setSaved(`Report ${next.report_id} is now “${REVIEWS[next.review_status]}”.`);
-                    request.reload();
-                  }}
-                />
-              ))}
+              <div className="report-cards">
+                {items.map((report) => (
+                  <Report
+                    key={`${report.report_id}-${report.reviewed_at}`}
+                    report={report}
+                    onSaved={(next) => {
+                      setSaved(`Report ${next.report_id} is now “${REVIEWS[next.review_status]}”.`);
+                      request.reload();
+                    }}
+                  />
+                ))}
+              </div>
               <Pager total={total} limit={PAGE} offset={offset} onMove={setOffset} />
             </>
           )
@@ -79,6 +82,8 @@ function Report({ report, onSaved }) {
 
   return (
     <article className="report-card">
+      <PhotoThumb id={report.verification_id} />
+      <div>
       <header>
         <h2>
           <Link to={`/checks/${report.verification_id}`}>
@@ -120,6 +125,7 @@ function Report({ report, onSaved }) {
         </button>
         <ErrorNote error={error} />
       </form>
+      </div>
     </article>
   );
 }

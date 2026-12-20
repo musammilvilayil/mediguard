@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import ChecksTable from "../components/ChecksTable.jsx";
@@ -6,6 +6,7 @@ import { ErrorNote, Loaded } from "../components/Feedback.jsx";
 import FormField from "../components/FormField.jsx";
 import Page from "../components/Page.jsx";
 import Pager from "../components/Pager.jsx";
+import { ToneIcon } from "../components/ResultMark.jsx";
 import { useRequest } from "../hooks/useRequest.js";
 import { useSubmit } from "../hooks/useSubmit.js";
 import { downloadHistory, getHistory } from "../services/api.js";
@@ -28,7 +29,7 @@ export default function ChecksPage({ scope }) {
   const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(FILTERS.map((name) => [name, params.get(name) ?? ""]));
   const offset = Math.max(0, Number(params.get("offset")) || 0);
-  const [draft, setDraft] = useState(filters);
+  const [text, setText] = useState(filters.q);
   const query = { scope, ...filters };
   const request = useRequest(
     (signal) => getHistory({ ...query, limit: PAGE, offset }, signal),
@@ -37,10 +38,16 @@ export default function ChecksPage({ scope }) {
   const { submit: download, busy, error: downloadError } = useSubmit(downloadHistory);
   const filtered = FILTERS.some((name) => filters[name]);
 
-  function apply(next) {
-    setDraft(next);
-    setParams(Object.entries(next).filter(([, value]) => value));
+  function apply(changes) {
+    const next = { ...filters, ...changes };
+    setParams(Object.entries(next).filter(([, value]) => value), { replace: true });
   }
+  // Searches when typing has paused for a moment.
+  useEffect(() => {
+    if (text.trim() === filters.q) return undefined;
+    const timer = setTimeout(() => apply({ q: text.trim() }), 350);
+    return () => clearTimeout(timer);
+  }, [text]);
   function move(to) {
     const next = new URLSearchParams(params);
     next.set("offset", to);
@@ -48,56 +55,76 @@ export default function ChecksPage({ scope }) {
     window.scrollTo(0, 0);
   }
   const field = (name) => ({
-    value: draft[name],
-    onChange: (event) => setDraft({ ...draft, [name]: event.target.value }),
+    value: filters[name],
+    onChange: (event) => apply({ [name]: event.target.value }),
   });
 
+  const clearFilters = filtered && (
+    <button
+      type="button"
+      className="link"
+      onClick={() => {
+        setText("");
+        apply(NO_FILTERS);
+      }}
+    >
+      Clear filters
+    </button>
+  );
+
   return (
-    <Page title={SCOPES[scope].title} intro={SCOPES[scope].intro} wide>
-      <form
-        className="filters"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          apply(draft);
-        }}
-      >
-        <FormField label="Medicine or batch" type="search" maxLength={100} {...field("q")} />
+    <Page title={SCOPES[scope].title} intro={SCOPES[scope].intro}>
+      <div className="filters" role="search">
+        <FormField
+          label="Medicine or batch"
+          type="search"
+          maxLength={100}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
         {scope !== "suspicious" && (
-          <FormField label="Result" as="select" {...field("status")}>
-            <option value="">Any result</option>
-            {Object.entries(RESULTS).map(([value, { label }]) => (
-              <option key={value} value={value}>
+          <fieldset className="choice">
+            <legend className="visually-hidden">Result</legend>
+            {[["", { label: "All results" }], ...Object.entries(RESULTS)].map(([value, { label, tone }]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="status"
+                  checked={filters.status === value}
+                  onChange={() => apply({ status: value })}
+                />
+                {tone && <ToneIcon tone={tone} />}
                 {label}
-              </option>
+              </label>
             ))}
-          </FormField>
+          </fieldset>
         )}
-        <FormField label="From" type="date" {...field("date_from")} />
-        <FormField label="To" type="date" {...field("date_to")} />
-        <FormField label="Reported" as="select" {...field("flagged")}>
-          <option value="">Any</option>
-          <option value="true">Reported</option>
-          <option value="false">Not reported</option>
-        </FormField>
-        <div className="actions">
-          <button type="submit">Show checks</button>
-          {filtered && (
-            <button type="button" className="quiet" onClick={() => apply(NO_FILTERS)}>
-              Clear filters
-            </button>
-          )}
-        </div>
-      </form>
+        <details open={Boolean(filters.date_from || filters.date_to || filters.flagged)}>
+          <summary>Dates and reports</summary>
+          <div>
+            <FormField label="From" type="date" {...field("date_from")} />
+            <FormField label="To" type="date" {...field("date_to")} />
+            <FormField label="Reported" as="select" {...field("flagged")}>
+              <option value="">Any</option>
+              <option value="true">Reported</option>
+              <option value="false">Not reported</option>
+            </FormField>
+          </div>
+        </details>
+      </div>
 
       <Loaded request={request}>
         {({ total, items }) =>
           total === 0 ? (
-            <NothingHere filtered={filtered} scope={scope} />
+            <NothingHere scope={scope}>{clearFilters}</NothingHere>
           ) : (
             <>
               <div className="list-head">
-                <p role="status">{count(total, "check")}</p>
+                <p role="status">
+                  <strong>{count(total, "check")}</strong>
+                  {" "}
+                  {clearFilters}
+                </p>
                 <div className="actions">
                   {["csv", "pdf"].map((format) => (
                     <button
@@ -123,8 +150,15 @@ export default function ChecksPage({ scope }) {
   );
 }
 
-function NothingHere({ filtered, scope }) {
-  if (filtered) return <p className="empty">No checks fit these filters.</p>;
+function NothingHere({ scope, children }) {
+  if (children) {
+    return (
+      <div className="empty">
+        <p>No checks fit these filters.</p>
+        {children}
+      </div>
+    );
+  }
   if (scope !== "mine") return <p className="empty">There are no checks here yet.</p>;
   return (
     <div className="empty">
