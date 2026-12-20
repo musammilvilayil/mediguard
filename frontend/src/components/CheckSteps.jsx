@@ -2,15 +2,16 @@ const STEPS = [
   { label: "Send the photo", during: ["sending", "waiting"] },
   { label: "Look for blur, dark areas and reflections", during: ["quality"] },
   { label: "Find the package", during: ["detection"] },
-  { label: "Read the print", during: ["ocr", "cnn"] },
-  { label: "Compare it with the records", during: ["matching"] },
+  { label: "Read the print and any QR code", during: ["ocr", "cnn"] },
+  { label: "Fill in the form for you", during: ["opinion", "matching"] },
 ];
 const NOW = {
   waiting: "Another photo is being checked first. Yours is next.",
   ocr: "This step takes the longest.",
+  opinion: "Waiting for the second opinion from Gemini.",
 };
 
-/** The steps of a running check, as the server reports them. */
+/** The steps of reading a photo, as the server reports them. */
 export default function CheckSteps({ step }) {
   const current = STEPS.findIndex(({ during }) => during.includes(step));
   return (

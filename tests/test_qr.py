@@ -66,3 +66,18 @@ def test_the_code_fills_in_a_batch_number_that_is_not_printed():
 def test_the_code_does_not_replace_a_printed_batch_number():
     text = _with_qr(parse_fields([_line("BATCH T1234")]), parse_payload("batch=SMP2401A"))
     assert (text.batch_number.value, text.batch_number.source) == ("T1234", "photo")
+
+
+def test_two_codes_on_one_photo():
+    photo = with_code("https://sample.example")
+    photo[300:600, 50:350] = with_code("batch=SMP2401A")[300:600, 450:750]
+    assert read_qr(photo).batch == "SMP2401A"
+
+
+def test_a_broken_decoder_does_not_stop_the_check(monkeypatch):
+    class Broken:
+        def detectAndDecode(self, _image):
+            raise cv2.error("made up")
+
+    monkeypatch.setattr(cv2, "QRCodeDetector", Broken)
+    assert read_qr(with_code("batch=SMP2401A")).found is False

@@ -95,7 +95,11 @@ function Report({ report, onSaved }) {
       </header>
       <blockquote>{report.report_reason}</blockquote>
       <p className="aside">
-        Report {report.report_id} from {report.reporter_name} ({ROLES[report.reporter_role].toLowerCase()}),{" "}
+        Report {report.report_id} from{" "}
+        {report.reporter_name
+          ? `${report.reporter_name} (${ROLES[report.reporter_role].toLowerCase()})`
+          : "a visitor without an account"}
+        ,{" "}
         {formatMoment(report.reported_at)}.
         {report.reviewed_at &&
           ` ${REVIEWS[report.review_status]} by ${report.reviewer_name}, ${formatMoment(report.reviewed_at)}.`}

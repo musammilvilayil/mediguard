@@ -19,10 +19,11 @@ const LINKS = {
   HEALTHCARE_PROFESSIONAL: STAFF_LINKS,
   ADMIN: [
     ["/admin/reports", "Reports"],
-    ["/admin/checks", "All checks"],
-    ["/admin/medicines", "Medicines"],
+    ["/admin/checks", "Checks"],
+    ["/admin/medicines", "Records"],
     ["/admin/users", "Users"],
     ["/statistics", "Statistics"],
+    ["/admin/activity", "Activity"],
   ],
 };
 
@@ -68,10 +69,10 @@ export default function AppLayout() {
                 <Links links={[["/", "Start"], ...LINKS[user.role]]} />
               </nav>
               <div className="account">
-                <p>
+                <Link to="/account" className="who-am-i" aria-label={`Your account, ${user.full_name}`}>
                   {user.full_name}
                   <span>{ROLES[user.role]}</span>
-                </p>
+                </Link>
                 <button type="button" className="quiet" onClick={leave}>
                   Sign out
                 </button>
@@ -82,9 +83,12 @@ export default function AppLayout() {
             </>
           ) : (
             <div className="account">
+              <NavLink to="/about" className="extra">
+                About
+              </NavLink>
               <NavLink to="/login">Sign in</NavLink>
-              <Link to="/register" className="button main-action">
-                Create account
+              <Link to={CHECK[0]} className="button main-action">
+                {CHECK[1]}
               </Link>
             </div>
           )}
@@ -127,7 +131,7 @@ export default function AppLayout() {
             <p>
               <strong>{user.full_name}</strong>, {ROLES[user.role].toLowerCase()}
             </p>
-            <Links links={[...LINKS[user.role], ["/about", "About MediGuard"]]} />
+            <Links links={[...LINKS[user.role], ["/account", "Your account"], ["/about", "About MediGuard"]]} />
             <div className="actions">
               <button type="button" onClick={() => sheet.current.close()}>
                 Close menu

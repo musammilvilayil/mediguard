@@ -1,7 +1,14 @@
 import { useRef, useState } from "react";
 
-/** Asks once more before something is deleted. The question stays next to the button. */
-export default function ConfirmButton({ label, question, confirmLabel, onConfirm, busy }) {
+/** Asks once more before something is taken away. The question stays next to the button. */
+export default function ConfirmButton({
+  label,
+  question,
+  confirmLabel,
+  cancelLabel = "Keep it",
+  onConfirm,
+  busy,
+}) {
   const [asking, setAsking] = useState(false);
   const opener = useRef(null);
 
@@ -24,7 +31,7 @@ export default function ConfirmButton({ label, question, confirmLabel, onConfirm
         {confirmLabel}
       </button>
       <button type="button" className="quiet" onClick={cancel} autoFocus>
-        Keep it
+        {cancelLabel}
       </button>
     </div>
   );

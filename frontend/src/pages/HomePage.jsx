@@ -1,5 +1,5 @@
 import { useAuth } from "../auth/AuthContext.jsx";
-import AboutPage from "./AboutPage.jsx";
+import LandingPage from "./LandingPage.jsx";
 import AdminHome from "./home/AdminHome.jsx";
 import ClinicianHome from "./home/ClinicianHome.jsx";
 import ConsumerHome from "./home/ConsumerHome.jsx";
@@ -15,6 +15,6 @@ const HOMES = {
 /** Visitors see what MediGuard is. Signed-in people start at their own work. */
 export default function HomePage() {
   const { user } = useAuth();
-  const Home = user ? HOMES[user.role] : AboutPage;
+  const Home = user ? HOMES[user.role] : LandingPage;
   return <Home />;
 }

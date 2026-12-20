@@ -2,6 +2,8 @@ import { formatDay, isDay } from "./text.js";
 
 // Puts a recorded value next to the print so that they can be compared character by character.
 
+// Compared character by character. Names and strengths are written in many ways.
+const CODES = ["batch_number", "manufacturing_date", "expiry_date"];
 const MONTHS = [
   "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
   "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
@@ -51,6 +53,6 @@ const plain = (text) => [{ text, differs: false }];
 export function comparePair({ field, status, read, reference }) {
   const record = isDay(reference) ? ((read && likePrint(read, reference)) ?? formatDay(reference)) : reference;
   if (!read || !record) return [read && plain(read), record && plain(record)];
-  const marked = ["conflicting", "partial"].includes(status) && field !== "medicine_name" && read !== record;
+  const marked = ["conflicting", "partial"].includes(status) && CODES.includes(field) && read !== record;
   return marked ? [differences(read, record), differences(record, read)] : [plain(read), plain(record)];
 }

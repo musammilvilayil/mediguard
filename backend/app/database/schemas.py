@@ -200,6 +200,10 @@ class ReadField(BaseModel):
     confidence: float
     source: Source
     labelled: bool = Field(description="False when the app had to guess what the print means")
+    area: list[tuple[float, float]] = Field(
+        default=[],
+        description="Corners of the print in the photo, as shares of its width and height",
+    )
 
 
 class PreviewOut(BaseModel):

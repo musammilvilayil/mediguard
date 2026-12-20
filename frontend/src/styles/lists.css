@@ -146,8 +146,8 @@ tbody th {
 }
 
 .filters.row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  max-inline-size: 48rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  max-inline-size: 60rem;
 }
 
 .filters details > div {
@@ -393,6 +393,16 @@ tbody th {
   gap: 0 1.5rem;
   padding-block: 0.5rem;
   border-block-end: 1px solid var(--line);
+}
+
+.activity.log {
+  padding: 0.25rem 1.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.activity.log li:last-child {
+  border-block-end: 0;
 }
 
 .activity time {

@@ -16,7 +16,7 @@ from app.services.detection import DetectionResult
 from app.services.findings import Finding
 from app.services.gemini import Opinion
 from app.services.matching import MatchResult
-from app.services.parsing import OcrResult
+from app.services.parsing import Area, OcrResult
 from app.services.qr import QrResult
 from app.services.quality import QualityReport
 from app.services.uploads import PreparedImage
@@ -36,6 +36,7 @@ class Evidence:
     cnn: ClassifierResult = classifier.UNAVAILABLE
     qr: QrResult = field(default_factory=QrResult)
     opinion: Opinion = gemini.NOT_CONFIGURED
+    size: tuple[int, int] = (0, 0)  # of the photo that was read. Larger photos are shrunk first
 
 
 @dataclass(frozen=True)
@@ -172,10 +173,14 @@ def _fields(image: PreparedImage, text: OcrResult, items) -> list[dict]:
     rows = []
     for item in items:
         own = getattr(text, item.field)
-        area = own.area if own else ()
-        corners = [[round(x / width, 4), round(y / height, 4)] for x, y in area]
-        rows.append({**asdict(item), "area": corners})
+        rows.append({**asdict(item), "area": corners(own.area if own else (), (width, height))})
     return rows
+
+
+def corners(area: Area, size: tuple[int, int]) -> list[list[float]]:
+    """Pixels as shares of the photo's width and height, so they fit it at any size."""
+    width, height = size
+    return [[round(x / width, 4), round(y / height, 4)] for x, y in area]
 
 
 def visual_score(cnn: ClassifierResult, opinion: Opinion, settings: Settings) -> dict:

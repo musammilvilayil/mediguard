@@ -1,11 +1,14 @@
 import { Link } from "react-router";
 
-import { checkName, describeConflicts, formatDay, formatMoment } from "../text.js";
+import { checkName, describeConflicts, formatDay, formatMoment, ROLES } from "../text.js";
 import PhotoThumb from "./PhotoThumb.jsx";
 import ResultMark from "./ResultMark.jsx";
 
-/** On a phone each row becomes a small block; data-label supplies the missing column heads. */
-export default function ChecksTable({ items, label }) {
+/**
+ * On a phone each row becomes a small block; data-label supplies the missing column heads.
+ * `everyone`: the list holds other people's checks too, so it says who made them.
+ */
+export default function ChecksTable({ items, label, everyone = false }) {
   return (
     <table className="stacking checks">
       <caption className="visually-hidden">{label}</caption>
@@ -24,7 +27,11 @@ export default function ChecksTable({ items, label }) {
             <th scope="row">
               <PhotoThumb id={item.verification_id} deleted={item.cleared} />
               <Link to={`/checks/${item.verification_id}`}>{checkName(item)}</Link>
-              {item.flagged && <span className="aside">Reported</span>}
+              {(item.flagged || item.has_notes) && (
+                <span className="aside">
+                  {[item.flagged && "Review requested", item.has_notes && "Has notes"].filter(Boolean).join(". ")}
+                </span>
+              )}
             </th>
             <td>
               <ResultMark status={item.verification_status} />
@@ -36,7 +43,10 @@ export default function ChecksTable({ items, label }) {
             <td data-label="Expires">
               {formatDay(item.ocr_expiry_date) || (item.cleared ? "Deleted" : "Not read")}
             </td>
-            <td data-label="Checked">{formatMoment(item.verification_date)}</td>
+            <td data-label="Checked">
+              {formatMoment(item.verification_date)}
+              {everyone && <span className="aside">by a {ROLES[item.actor_role].toLowerCase()}</span>}
+            </td>
           </tr>
         ))}
       </tbody>

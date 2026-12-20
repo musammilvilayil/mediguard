@@ -90,13 +90,15 @@
   margin-inline-start: auto;
 }
 
-.account p {
+.account > .who-am-i:not(.button) {
+  display: grid;
+  align-content: center;
   font-size: 0.9375rem;
   line-height: 1.25;
   text-align: end;
 }
 
-.account p span {
+.who-am-i span {
   display: block;
   color: var(--on-ink-soft);
 }
@@ -320,6 +322,12 @@ section > :is(button, .button) {
   .sheet a[aria-current="page"] {
     box-shadow: inset 4px 0 var(--marker-strong);
     padding-inline-start: 0.875rem;
+  }
+}
+
+@media (max-width: 34rem) {
+  .account > .extra:not(.button) {
+    display: none;
   }
 }
 

@@ -7,15 +7,19 @@ const ACTIONS = {
   registration: "created an account",
 };
 
-export default function Activity({ events }) {
+/** The newest checks, reports and accounts. `more` links to the full log. */
+export default function Activity({ events, more }) {
   return (
     <section>
-      <h2>Latest activity</h2>
+      <div className="section-head">
+        <h2>Latest activity</h2>
+        {more}
+      </div>
       <ul className="activity">
         {events.map((event, index) => (
           <li key={index}>
             <span>
-              <strong>{event.by}</strong> {ACTIONS[event.kind]}
+              <strong>{event.by ?? "A visitor without an account"}</strong> {ACTIONS[event.kind]}
               {event.subject !== null && ` ${event.subject}`}
             </span>
             <time dateTime={event.at}>{formatMoment(event.at)}</time>

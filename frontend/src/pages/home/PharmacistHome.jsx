@@ -11,18 +11,18 @@ import LastThirtyDays from "./LastThirtyDays.jsx";
 import QuickCheck from "./QuickCheck.jsx";
 import Queue from "./Queue.jsx";
 
-/** The packages nobody has written about yet come first. */
+/** The suspicious packages that nobody has written notes about come first. */
 export default function PharmacistHome() {
-  const open = useRequest((signal) => getHistory({ scope: "suspicious", flagged: false, limit: 6 }, signal), []);
+  const open = useRequest((signal) => getHistory({ scope: "suspicious", has_notes: false, limit: 6 }, signal), []);
   const heading = open.data
     ? open.data.total === 0
-      ? "Every suspicious package has a note"
-      : `${count(open.data.total, "suspicious package needs", "suspicious packages need")} your note`
+      ? "Every suspicious package has notes"
+      : `${count(open.data.total, "suspicious package needs", "suspicious packages need")} your notes`
     : "Suspicious packages";
   return (
     <Page title="Start" heading={heading}>
       <div className="desk">
-        <Loaded request={open}>{(data) => <Queue data={data} more="/suspicious?flagged=false" />}</Loaded>
+        <Loaded request={open}>{(data) => <Queue data={data} more="/suspicious?has_notes=false" />}</Loaded>
         <div className="desk-side">
           <LookUp />
           <QuickCheck />

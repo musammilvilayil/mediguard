@@ -1,6 +1,9 @@
 import { useEffect, useState, ViewTransition } from "react";
+import { Link } from "react-router";
 
+import { useAuth } from "../auth/AuthContext.jsx";
 import CheckSteps from "../components/CheckSteps.jsx";
+import DetailsForm from "../components/DetailsForm.jsx";
 import { ErrorNote } from "../components/Feedback.jsx";
 import MarkedPhoto from "../components/MarkedPhoto.jsx";
 import Page from "../components/Page.jsx";
@@ -8,24 +11,32 @@ import PhotoButtons, { problemWith } from "../components/PhotoButtons.jsx";
 import PhotoTips from "../components/PhotoTips.jsx";
 import SampleNotice from "../components/SampleNotice.jsx";
 import SamplePhotos from "../components/SamplePhotos.jsx";
-import { useCheck } from "../hooks/useCheck.js";
+import { useCheck, useReading } from "../hooks/useCheck.js";
+import { useFeatures } from "../hooks/useFeatures.js";
 import { takeChosen } from "../services/recent.js";
+import { count, FIELDS } from "../text.js";
 
+/** Photo first: the app reads it, fills in the form, and checks it once you agree. */
 export default function CheckPage() {
   const [photo, setPhoto] = useState(null);
   const [dropProblem, setDropProblem] = useState(null);
+  const [pointed, setPointed] = useState(null);
   const preview = usePreview(photo);
-  const { start, busy, step, error, clearError } = useCheck();
+  const reading = useReading();
+  const check = useCheck();
+  const found = reading.read?.file === photo ? reading.read?.found : null;
 
   function choose(file) {
     setDropProblem(null);
-    clearError();
+    setPointed(null);
+    check.clearError();
     setPhoto(file);
+    reading.start(file);
     window.scrollTo({ top: 0 });
   }
   useEffect(() => {
     const file = takeChosen();
-    if (file) setPhoto(file);
+    if (file) choose(file);
   }, []);
 
   const drop = {
@@ -33,81 +44,123 @@ export default function CheckPage() {
     onDrop: (event) => {
       event.preventDefault();
       const file = event.dataTransfer.files?.[0];
-      if (!file || busy) return;
+      if (!file || reading.busy || check.busy) return;
       const problem = problemWith(file);
       if (problem) setDropProblem(problem);
       else choose(file);
     },
   };
 
-  if (!photo) {
-    return (
-      <Page title="Check a package">
-        <div className="viewfinder" {...drop}>
-          <p className="lead">
-            Fit the side with the batch number and dates in the photo. Hold the phone straight above it.
-          </p>
-          <PhotoButtons onChoose={choose} />
-          {dropProblem && (
-            <p className="field-error" role="alert">
-              {dropProblem}
-            </p>
-          )}
-        </div>
-        <SamplePhotos onChoose={choose} />
-        <div className="columns">
-          <PhotoTips />
-          <section>
-            <h2>Who sees your photo</h2>
-            <p>
-              You and the admins. If the result is suspicious, pharmacists and healthcare professionals with a
-              MediGuard account can also see the photo and the result, without your name.
-            </p>
-          </section>
-        </div>
-        <SampleNotice />
-      </Page>
-    );
-  }
+  if (!photo) return <Choose onChoose={choose} drop={drop} problem={dropProblem} />;
 
+  const retry = (
+    <section className="retry">
+      <h2>Retry with another image</h2>
+      <PhotoButtons onChoose={choose} again disabled={check.busy} />
+      {dropProblem && (
+        <p className="field-error" role="alert">
+          {dropProblem}
+        </p>
+      )}
+    </section>
+  );
   return (
-    <Page title={busy ? "Checking…" : "Check a package"} heading={busy ? "Checking your photo" : "Can you read the print?"}>
-      <div className="checking" data-busy={busy} {...drop}>
+    <Page title={reading.busy ? "Reading…" : "Check a package"} heading={headingFor(reading, found)}>
+      <div className="checking" data-busy={reading.busy} data-read={found ? "" : undefined} {...drop}>
         {preview && (
           <ViewTransition name="checked-photo" share="photo-moves" default="none">
-            <MarkedPhoto src={preview} alt="The photo you chose" scanning={busy} />
+            <MarkedPhoto
+              src={preview}
+              alt="The photo you chose"
+              scanning={reading.busy}
+              fields={marks(found)}
+              stage="read"
+              active={pointed}
+            />
           </ViewTransition>
         )}
         <div>
-          {busy ? (
-            <CheckSteps step={step} />
-          ) : (
+          {reading.busy && <CheckSteps step={reading.step} />}
+          {reading.error && (
             <>
-              {error ? (
-                <ErrorNote error={error} onRetry={error.retryable ? () => start(photo) : undefined} />
-              ) : (
-                <>
-                  <p className="lead">
-                    If you can read the name, batch number and dates here, MediGuard most likely can too.
-                  </p>
-                  <button type="button" className="main-action big" onClick={() => start(photo)}>
-                    Check this package
-                  </button>
-                </>
-              )}
-              <PhotoButtons onChoose={choose} again />
-              {dropProblem && (
-                <p className="field-error" role="alert">
-                  {dropProblem}
-                </p>
-              )}
-              <button type="button" className="link" onClick={() => setPhoto(null)}>
-                Start over
-              </button>
+              <ErrorNote
+                error={reading.error}
+                onRetry={reading.error.retryable ? () => reading.start(photo) : undefined}
+              />
+              {retry}
             </>
+          )}
+          {found && (
+            <DetailsForm
+              key={preview}
+              found={found}
+              check={check}
+              onVerify={(fields) => check.start(photo, fields)}
+              onPoint={setPointed}
+            >
+              {retry}
+            </DetailsForm>
           )}
         </div>
       </div>
+    </Page>
+  );
+}
+
+function headingFor({ busy, error }, found) {
+  if (busy) return "Reading your photo";
+  if (error) return "The photo was not read";
+  if (!found) return "Check a package";
+  if (found.explanation) return "This photo cannot be used";
+  const read = Object.values(found.fields).filter(Boolean).length;
+  return read === 0 ? "Nothing could be read" : `${count(read, "detail")} found. Are they right?`;
+}
+
+const marks = (found) =>
+  Object.keys(FIELDS)
+    .filter((name) => found?.fields[name])
+    .map((name) => ({ field: name, area: found.fields[name].area }));
+
+function Choose({ onChoose, drop, problem }) {
+  const { user } = useAuth();
+  const { gemini, anonymous_hours: hours } = useFeatures();
+  return (
+    <Page title="Check a package">
+      <div className="viewfinder" {...drop}>
+        <p className="lead">
+          Fit the name, the batch number and the dates in one photo. Hold the phone straight above it.
+        </p>
+        <PhotoButtons onChoose={onChoose} />
+        {problem && (
+          <p className="field-error" role="alert">
+            {problem}
+          </p>
+        )}
+      </div>
+      <SamplePhotos onChoose={onChoose} />
+      <div className="columns">
+        <PhotoTips />
+        <section>
+          <h2>Who sees your photo</h2>
+          <p>
+            You and the admins. If the result is suspicious, pharmacists and healthcare professionals with a
+            MediGuard account can also see the photo and the result{user ? ", without your name" : ""}.
+          </p>
+          {!user && (
+            <p>
+              You do not need an account. Without one, you can open the result in this browser tab for {hours}{" "}
+              hours. <Link to="/register">With an account</Link>, all your checks stay in one list.
+            </p>
+          )}
+          {gemini && (
+            <p>
+              <strong>Photos also go to Google.</strong> Gemini gives a second opinion on each photo. It gets the
+              photo only, and nothing about you.
+            </p>
+          )}
+        </section>
+      </div>
+      <SampleNotice />
     </Page>
   );
 }

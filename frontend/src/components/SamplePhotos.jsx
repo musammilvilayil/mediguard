@@ -3,7 +3,11 @@ import { useState } from "react";
 const SAMPLES = [
   ["matches-records", "Matches the records"],
   ["wrong-expiry-date", "Wrong expiry date"],
+  ["wrong-batch", "Batch of another medicine"],
+  ["misspelled-brand", "Misspelled brand"],
+  ["expired", "Expired"],
   ["unknown-batch", "Batch not in the records"],
+  ["other-batch-in-qr", "QR code says otherwise"],
   ["blurry", "Blurry photo"],
 ];
 

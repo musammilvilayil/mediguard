@@ -116,12 +116,22 @@ def _describe(item: FieldMatch, issues: list[str], evidence: list[str]) -> None:
     if item.status is Match.EXACT:
         evidence.append(f"{name} “{item.read}”: {_lower(item.note)}")
     elif item.status in (Match.CONFLICTING, Match.PARTIAL):
-        record = f" The record says “{item.reference}”." if item.reference else ""
+        # The same batch number in both, when it belongs to another medicine.
+        same = item.reference is None or item.reference == item.read
+        record = "" if same else f" The record says “{_readable(item)}”."
         issues.append(f"{name}: the package says “{item.read}”.{record} {item.note}")
     elif item.field in _IMPORTANT and not item.readable:
-        issues.append(item.note)
+        issues.append(item.note.replace("This date", f"The {FIELD_NAMES[item.field]}"))
     elif item.field in ("medicine_name", "batch_number"):
         issues.append(f"{name} “{item.read}”: {_lower(item.note)}")
+
+
+def _readable(item: FieldMatch) -> str:
+    """Records keep whole days, such as 2028-02-29."""
+    if not item.field.endswith("_date"):
+        return item.reference
+    day = date.fromisoformat(item.reference)
+    return f"{day.day} {day:%b %Y}"
 
 
 def _lower(sentence: str) -> str:

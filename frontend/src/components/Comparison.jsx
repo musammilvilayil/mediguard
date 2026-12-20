@@ -3,8 +3,14 @@ import { closeUp } from "../photoMath.js";
 import { FIELDS, MATCHES } from "../text.js";
 import { ToneIcon } from "./ResultMark.jsx";
 
-/** Each printed detail above its record, with the differing characters marked. */
-export default function Comparison({ fields, photo, onPoint }) {
+const SOURCES = { photo: "Package", qr: "QR code", ai: "Gemini", typed: "Typed in" };
+const WORDS = ["medicine_name", "composition", "manufacturer"];
+
+/**
+ * Each printed detail above its record, with the differing characters marked. `edited` holds what
+ * the photo said about the details that were changed by hand.
+ */
+export default function Comparison({ fields, photo, edited = {}, onPoint }) {
   return (
     <ul className="comparison">
       {fields.map((field) => {
@@ -27,7 +33,13 @@ export default function Comparison({ fields, photo, onPoint }) {
                 <span role="img" aria-label="This detail in your photo" style={closeUp(field.area, photo)} />
               </div>
             )}
-            <p className="aside">{field.note}</p>
+            <p className="aside">
+              {field.note}
+              {field.field in edited &&
+                (edited[field.field]
+                  ? ` Changed by hand. The app had read “${edited[field.field]}”.`
+                  : " Typed in by hand. The app had not read it.")}
+            </p>
           </li>
         );
       })}
@@ -38,9 +50,9 @@ export default function Comparison({ fields, photo, onPoint }) {
 export function Pair({ field }) {
   const [print, record] = comparePair(field);
   return (
-    <dl className={field.field === "medicine_name" ? "pair" : "pair print"}>
+    <dl className={WORDS.includes(field.field) ? "pair" : "pair print"}>
       <div>
-        <dt>Package</dt>
+        <dt>{SOURCES[field.source] ?? SOURCES.photo}</dt>
         <dd>{print ? <Parts parts={print} /> : <span className="none">Not read</span>}</dd>
       </div>
       <div>

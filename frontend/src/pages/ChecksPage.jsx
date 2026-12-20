@@ -13,13 +13,13 @@ import { downloadHistory, getHistory } from "../services/api.js";
 import { count, RESULTS } from "../text.js";
 
 const PAGE = 20;
-const FILTERS = ["q", "status", "date_from", "date_to", "flagged"];
+const FILTERS = ["q", "status", "date_from", "date_to", "flagged", "has_notes"];
 const NO_FILTERS = Object.fromEntries(FILTERS.map((name) => [name, ""]));
 const SCOPES = {
   mine: { title: "My checks" },
   suspicious: {
     title: "Suspicious checks",
-    intro: "Checks by everyone where the package did not agree with the records. Open one to add a note.",
+    intro: "Checks by everyone where the package did not agree with the records. Open one to write notes.",
   },
   all: { title: "All checks" },
 };
@@ -76,7 +76,7 @@ export default function ChecksPage({ scope }) {
     <Page title={SCOPES[scope].title} intro={SCOPES[scope].intro}>
       <div className="filters" role="search">
         <FormField
-          label="Medicine or batch"
+          label="Medicine, batch or manufacturer"
           type="search"
           maxLength={100}
           value={text}
@@ -99,16 +99,23 @@ export default function ChecksPage({ scope }) {
             ))}
           </fieldset>
         )}
-        <details open={Boolean(filters.date_from || filters.date_to || filters.flagged)}>
-          <summary>Dates and reports</summary>
+        <details open={["date_from", "date_to", "flagged", "has_notes"].some((name) => filters[name])}>
+          <summary>{scope === "mine" ? "Dates and reviews" : "Dates, reviews and notes"}</summary>
           <div>
             <FormField label="From" type="date" {...field("date_from")} />
             <FormField label="To" type="date" {...field("date_to")} />
-            <FormField label="Reported" as="select" {...field("flagged")}>
+            <FormField label="Review requested" as="select" {...field("flagged")}>
               <option value="">Any</option>
-              <option value="true">Reported</option>
-              <option value="false">Not reported</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
             </FormField>
+            {scope !== "mine" && (
+              <FormField label="Professional notes" as="select" {...field("has_notes")}>
+                <option value="">Any</option>
+                <option value="true">With notes</option>
+                <option value="false">Without notes</option>
+              </FormField>
+            )}
           </div>
         </details>
       </div>
@@ -140,7 +147,7 @@ export default function ChecksPage({ scope }) {
                 </div>
               </div>
               <ErrorNote error={downloadError} />
-              <ChecksTable items={items} label={SCOPES[scope].title} />
+              <ChecksTable items={items} label={SCOPES[scope].title} everyone={scope !== "mine"} />
               <Pager total={total} limit={PAGE} offset={offset} onMove={move} />
             </>
           )

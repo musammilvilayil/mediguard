@@ -25,6 +25,8 @@ export const FIELDS = {
   batch_number: "Batch number",
   manufacturing_date: "Manufactured",
   expiry_date: "Expires",
+  composition: "Strength",
+  manufacturer: "Manufacturer",
 };
 
 export const MATCHES = {
@@ -40,6 +42,8 @@ const DETAILS = {
   batch_number: "batch number",
   manufacturing_date: "manufacturing date",
   expiry_date: "expiry date",
+  composition: "strength",
+  manufacturer: "manufacturer",
 };
 const list = new Intl.ListFormat("en-GB");
 

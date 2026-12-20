@@ -5,6 +5,17 @@ import ShareBar from "../../components/ShareBar.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
 import { count } from "../../text.js";
 
+/** How much of it was your own work. */
+export function OwnChecks({ mine }) {
+  const own = Object.values(mine).reduce((sum, number) => sum + number, 0);
+  return (
+    <p className="aside">
+      {own === 0 ? "None of them are yours." : `You made ${own === 1 ? "one" : own} of them.`}{" "}
+      <Link to="/history">My checks</Link>
+    </p>
+  );
+}
+
 export default function LastThirtyDays({ load }) {
   const request = useRequest((signal) => load(30, signal), []);
   return (
@@ -14,7 +25,12 @@ export default function LastThirtyDays({ load }) {
         <Link to="/statistics">Statistics</Link>
       </div>
       <Loaded request={request}>
-        {({ total, by_status }) => <ShareBar total={total} byStatus={by_status} />}
+        {({ total, by_status, mine }) => (
+          <>
+            <ShareBar total={total} byStatus={by_status} />
+            <OwnChecks mine={mine} />
+          </>
+        )}
       </Loaded>
     </section>
   );

@@ -212,11 +212,11 @@ def test_old_checks_are_cleared_and_counted_on_mysql(databases, alembic_config, 
 
         check.verification_date = datetime.now(UTC).replace(tzinfo=None)
         db.commit()
-        numbers = verification_statistics(db, 30)
+        numbers = verification_statistics(db, 30, user)
         assert (numbers["total"], numbers["daily"][-1]["SUSPICIOUS"]) == (1, 1)
         assert numbers["top_suspicious"] == [{"medicine_name": "Samplomol 500", "count": 1}]
         assert numbers["conflicts"]["expiry_date"] == 1
-        assert admin_statistics(db, 30)
+        assert admin_statistics(db, 30, user)
     engine.dispose()
 
 

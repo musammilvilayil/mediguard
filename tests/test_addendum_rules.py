@@ -168,13 +168,13 @@ def test_a_date_without_a_label_never_makes_a_package_suspicious(db):
     decision, issues, _, match = judge(db, read("Samplomol 500", "BATCH SMP2401A", "02/2030"))
     assert match.status("expiry_date") is Match.PARTIAL
     assert decision.status == "UNABLE_TO_VERIFY"
-    assert mentions(issues, "Expiry date", "02/2030", "2028-02-29")
+    assert mentions(issues, "Expiry date", "02/2030", "29 Feb 2028")
 
 
 def test_missing_key_fields_are_issues(db):
     _, issues, _, _ = judge(db, read("Samplomol 500"))
     assert "No batch number could be read." in issues
-    assert "This date could not be read." in issues
+    assert "The expiry date could not be read." in issues
 
 
 # --- QR code --------------------------------------------------------------------------------

@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import ConfirmButton from "../../components/ConfirmButton.jsx";
 import { ErrorNote, Loaded } from "../../components/Feedback.jsx";
 import FormField from "../../components/FormField.jsx";
 import Page from "../../components/Page.jsx";
 import Pager from "../../components/Pager.jsx";
+import RecordForm from "../../components/RecordForm.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
 import { useSearch } from "../../hooks/useSearch.js";
 import { useSubmit } from "../../hooks/useSubmit.js";
 import * as api from "../../services/api.js";
 import { count, formatDay } from "../../text.js";
+import RecordTabs from "./RecordTabs.jsx";
 
 const PAGE = 20;
 const MEDICINE = [
   { name: "medicine_name", label: "Name on the package", required: true, maxLength: 150 },
-  { name: "manufacturer", label: "Manufacturer", required: true, maxLength: 150 },
+  { name: "manufacturer", label: "Manufacturer", required: true, maxLength: 150, list: "manufacturers" },
   { name: "generic_name", label: "Generic name", maxLength: 150 },
   { name: "strength", label: "Strength", maxLength: 50 },
   { name: "dosage_form", label: "Form, such as tablet", maxLength: 50 },
@@ -27,7 +30,9 @@ const BATCH = [
 ];
 
 export default function MedicinesPage() {
-  const { query, field } = useSearch();
+  const [params] = useSearchParams();
+  const { query, field } = useSearch(params.get("q") ?? "");
+  const makers = useRequest((signal) => api.getManufacturers({ limit: 100 }, signal), []);
   const [offset, setOffset] = useState(0);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState(null);
@@ -49,6 +54,13 @@ export default function MedicinesPage() {
         )
       }
     >
+      <RecordTabs />
+      {/* Suggests the names that exist, so that no company is added twice by a typing error. */}
+      <datalist id="manufacturers">
+        {makers.data?.items.map(({ manufacturer_id: id, name }) => (
+          <option key={id} value={name} />
+        ))}
+      </datalist>
       {adding && (
         <section className="editor">
           <h2>New medicine</h2>
@@ -232,42 +244,5 @@ function Medicine({ medicine, onChanged }) {
         )}
       </Loaded>
     </div>
-  );
-}
-
-/** One form for medicines and batches. Empty optional fields are saved as "not recorded". */
-function RecordForm({ fields, start = {}, save, saveLabel, onSaved, onCancel }) {
-  const [form, setForm] = useState(() => Object.fromEntries(fields.map(({ name }) => [name, start[name] ?? ""])));
-  const { submit, busy, error } = useSubmit(save);
-  return (
-    <form
-      className="record-form"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const body = Object.fromEntries(Object.entries(form).map(([name, value]) => [name, value.trim() || null]));
-        const saved = await submit(body);
-        if (saved) onSaved(saved);
-      }}
-    >
-      {fields.map(({ name, ...props }, index) => (
-        <FormField
-          key={name}
-          {...props}
-          autoFocus={index === 0}
-          value={form[name]}
-          error={error?.fields[name]}
-          onChange={(event) => setForm({ ...form, [name]: event.target.value })}
-        />
-      ))}
-      <div className="actions">
-        <button type="submit" disabled={busy}>
-          {busy ? "Saving…" : saveLabel}
-        </button>
-        <button type="button" className="quiet" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-      <ErrorNote error={error} />
-    </form>
   );
 }

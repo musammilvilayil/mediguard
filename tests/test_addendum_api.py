@@ -168,6 +168,9 @@ def test_the_preview_reads_and_saves_nothing(client, monkeypatch):
         "expiry_date": "02/2028",
     }
     assert (body["text_lines"], body["quality"]["score"]) == (4, 100)
+    for field in filter(None, body["fields"].values()):
+        assert len(field["area"]) == 4
+        assert all(0 <= share <= 1 for corner in field["area"] for share in corner)
     assert body["explanation"] is None
     assert count(Verification) == stored_photos() == 0
 
@@ -224,7 +227,7 @@ def test_a_complete_result(client, monkeypatch):
     assert "Do not use it based on this check alone" in body["recommendation"]
     assert 80 < body["confidence"] <= 100
     assert "not the chance" in body["confidence_meaning"]
-    assert any("02/2030" in text and "2028-02-29" in text for text in body["issues"])
+    assert any("02/2030" in text and "29 Feb 2028" in text for text in body["issues"])
     assert any("SMP2401A" in text for text in body["evidence"])
     assert body["record"]["manufacturer"] == "SAMPLE Northfield Labs"
     assert body["record"]["expiry_date"] == "2028-02-29"
@@ -267,6 +270,14 @@ def test_staff_can_write_notes_that_consumers_do_not_see(client, suspicious, rol
     assert client.patch(url, json={"professional_notes": "x"}, headers=consumer).status_code == 403
     listed = client.get(f"{URL}/history", params={"scope": "suspicious"}, headers=staff).json()
     assert listed["items"][0]["has_notes"] is True
+    for wanted, total in ((True, 1), (False, 0)):
+        params = {"scope": "suspicious", "has_notes": wanted}
+        found = client.get(f"{URL}/history", params=params, headers=staff).json()
+        assert found["total"] == total
+    # Consumers do not learn from the filter that there are notes.
+    for wanted in (True, False):
+        found = client.get(f"{URL}/history", params={"has_notes": wanted}, headers=consumer)
+        assert found.json()["total"] == 1
     emptied = client.patch(url, json={"professional_notes": None}, headers=staff).json()
     assert emptied["professional_notes"] is None
 

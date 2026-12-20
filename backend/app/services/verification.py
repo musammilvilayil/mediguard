@@ -258,7 +258,8 @@ def gather_evidence(
     report("quality")
     with _step("quality", timings):
         size = (image.original_width, image.original_height)
-        evidence = Evidence(assess_quality(pixels, settings, original_size=size))
+        quality = assess_quality(pixels, settings, original_size=size)
+        evidence = Evidence(quality, size=(pixels.shape[1], pixels.shape[0]))
     if not evidence.quality.usable:
         if gemini.is_configured(settings):
             evidence.opinion = gemini.SKIPPED

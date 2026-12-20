@@ -291,7 +291,7 @@ textarea {
   border: 0;
 }
 
-.choice label {
+.choice :is(label, a) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -303,8 +303,13 @@ textarea {
   cursor: pointer;
 }
 
-.choice label:hover {
+.choice :is(label, a):hover {
   background: var(--hover);
+}
+
+.choice a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .choice input {
@@ -317,7 +322,8 @@ textarea {
   cursor: pointer;
 }
 
-.choice label:has(:checked) {
+.choice label:has(:checked),
+.choice a[aria-current="page"] {
   font-weight: 640;
   color: #fff;
   background: var(--ink);

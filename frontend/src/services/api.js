@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { keepPass, passFor } from "./passes.js";
+
 // Same origin in every set-up: nginx proxies /api in Docker, Vite proxies it in development.
 const api = axios.create({ baseURL: "/api", timeout: 30_000 });
 
@@ -38,7 +40,13 @@ const FIELD_NAMES = {
   phone: "Phone",
   report_reason: "Reason",
   admin_remarks: "Remarks",
+  professional_notes: "Notes",
+  current_password: "Current password",
+  new_password: "New password",
   medicine_name: "Name",
+  composition: "Strength",
+  name: "Name",
+  country: "Country",
   manufacturer: "Manufacturer",
   batch_number: "Batch number",
   manufacturing_date: "Manufacturing date",
@@ -84,8 +92,9 @@ export async function describeError(error) {
   };
 }
 
-const get = async (url, params, signal) => (await api.get(url, { params: clean(params), signal })).data;
-const post = async (url, body) => (await api.post(url, body)).data;
+const get = async (url, params, signal, headers) =>
+  (await api.get(url, { params: clean(params), signal, headers })).data;
+const post = async (url, body, headers) => (await api.post(url, body, { headers })).data;
 const patch = async (url, body) => (await api.patch(url, body)).data;
 const remove = async (url) => (await api.delete(url)).data;
 
@@ -98,16 +107,44 @@ function clean(params = {}) {
 // --- Accounts ---
 export const register = (body) => post("/auth/register", body);
 export const login = (body) => post("/auth/login", body);
+export const changeProfile = (body) => patch("/auth/me", body);
+export const changePassword = (body) => post("/auth/password", body);
+
+// --- What this installation offers ---
+let features = null;
+/** Asked once. Without an answer, the optional parts simply stay away. */
+export function getFeatures() {
+  features ??= get("/features").catch(() => {
+    features = null;
+    return { gemini: false, demo_accounts: [], anonymous_hours: 24 };
+  });
+  return features;
+}
 
 // --- Checks ---
-export async function checkPackage(photo, key) {
+async function sendPhoto(url, photo, key, fields = {}) {
   const form = new FormData();
   form.append("image", photo);
+  Object.entries(fields).forEach(([name, value]) => form.append(name, value));
   const headers = { "X-Check-Key": key };
-  return (await api.post("/verifications", form, { timeout: CHECK_TIMEOUT, headers })).data;
+  return (await api.post(url, form, { timeout: CHECK_TIMEOUT, headers })).data;
+}
+/** Reads the photo. Nothing is saved. */
+export const readPackage = (photo, key) => sendPhoto("/verifications/preview", photo, key);
+/** Checks the photo with the details of the form and saves the result. */
+export async function checkPackage(photo, key, fields) {
+  const check = await sendPhoto("/verifications", photo, key, fields);
+  if (check.access_pass) keepPass(check.verification_id, check.access_pass);
+  return check;
 }
 export const getProgress = async (key) => (await get(`/verifications/progress/${key}`)).step;
-export const getCheck = (id, signal) => get(`/verifications/${id}`, {}, signal);
+export const getCheck = (id, signal) => get(`/verifications/${id}`, {}, signal, passFor(id));
+export const getExternal = (id, signal) =>
+  api
+    .get(`/verifications/${id}/external`, { signal, headers: passFor(id), timeout: CHECK_TIMEOUT })
+    .then(({ data }) => data);
+export const saveNotes = (id, professional_notes) =>
+  patch(`/verifications/${id}/notes`, { professional_notes });
 export const getHistory = (params, signal) => get("/verifications/history", params, signal);
 
 export async function getPhoto(id, small, signal) {
@@ -115,6 +152,7 @@ export async function getPhoto(id, small, signal) {
     params: small ? { small } : {},
     responseType: "blob",
     signal,
+    headers: passFor(id),
   });
   return data;
 }
@@ -133,7 +171,7 @@ export async function downloadHistory(params, format) {
 
 // --- Reports ---
 export const flagCheck = (verification_id, report_reason) =>
-  post("/reports", { verification_id, report_reason });
+  post("/reports", { verification_id, report_reason }, passFor(verification_id));
 export const getMyReports = (params, signal) => get("/reports", params, signal);
 
 // --- Staff and admin ---
@@ -142,7 +180,13 @@ export const getAdminStats = (days, signal) => get("/admin/stats", { days }, sig
 export const getReports = (params, signal) => get("/admin/reports", params, signal);
 export const reviewReport = (id, body) => patch(`/admin/reports/${id}`, body);
 export const getUsers = (params, signal) => get("/admin/users", params, signal);
-export const changeRole = (id, role) => patch(`/admin/users/${id}`, { role });
+export const addUser = (body) => post("/admin/users", body);
+export const changeUser = (id, changes) => patch(`/admin/users/${id}`, changes);
+export const getActivity = (params, signal) => get("/activity", params, signal);
+export const getManufacturers = (params, signal) => get("/admin/manufacturers", params, signal);
+export const addManufacturer = (body) => post("/admin/manufacturers", body);
+export const changeManufacturer = (id, body) => patch(`/admin/manufacturers/${id}`, body);
+export const deleteManufacturer = (id) => remove(`/admin/manufacturers/${id}`);
 export const getMedicines = (params, signal) => get("/admin/medicines", params, signal);
 export const addMedicine = (body) => post("/admin/medicines", body);
 export const changeMedicine = (id, body) => patch(`/admin/medicines/${id}`, body);

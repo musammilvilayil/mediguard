@@ -5,7 +5,9 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import Entrance from "../components/Entrance.jsx";
 import { ErrorNote } from "../components/Feedback.jsx";
 import FormField from "../components/FormField.jsx";
+import { useFeatures } from "../hooks/useFeatures.js";
 import { useSubmit } from "../hooks/useSubmit.js";
+import { ROLES } from "../text.js";
 
 export default function LoginPage() {
   const { user, signIn, sessionEnded } = useAuth();
@@ -13,6 +15,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState(state?.email ?? "");
   const [password, setPassword] = useState("");
   const { submit, busy, error } = useSubmit(signIn);
+  const { demo_accounts: demos } = useFeatures();
 
   if (user) return <Navigate to={state?.from ?? "/"} replace />;
   return (
@@ -47,9 +50,33 @@ export default function LoginPage() {
           {busy ? "Signing in…" : "Sign in"}
         </button>
         <p>
-          New here? <Link to="/register">Create an account</Link>
+          New here? <Link to="/register">Create an account</Link>. You can also{" "}
+          <Link to="/check">check a package</Link> without one.
         </p>
       </form>
+      {demos.length > 0 && (
+        <section className="demo-accounts">
+          <h2>Try a demo account</h2>
+          <p>One click fills in the form. These accounts are only for trying things out.</p>
+          <ul>
+            {demos.map((demo) => (
+              <li key={demo.role}>
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-pressed={email === demo.email}
+                  onClick={() => {
+                    setEmail(demo.email);
+                    setPassword(demo.password);
+                  }}
+                >
+                  {ROLES[demo.role]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Entrance>
   );
 }

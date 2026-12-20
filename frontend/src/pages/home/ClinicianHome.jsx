@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import Bars from "../../components/Bars.jsx";
 import { ErrorNote, Loaded } from "../../components/Feedback.jsx";
 import Page from "../../components/Page.jsx";
@@ -35,12 +37,16 @@ export default function ClinicianHome() {
         {(data) => (
           <>
             <ShareBar total={data.total} byStatus={data.by_status} />
+            <p>
+              {count(data.waiting.without_notes, "suspicious check has", "suspicious checks have")} no professional
+              notes yet. <Link to="/suspicious?has_notes=false">Show them</Link>
+            </p>
             <div className="chart-desk">
               <Trend stats={data} />
               <div>
                 <section>
                   <h2>What differs from the record</h2>
-                  <Bars items={Object.entries(FIELDS).map(([key, label]) => ({ label, value: data.conflicts[key] }))} />
+                  <Bars items={Object.entries(data.conflicts).map(([key, value]) => ({ label: FIELDS[key], value }))} />
                 </section>
                 {data.top_suspicious.length > 0 && (
                   <section>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 
 import { useAuth } from "../auth/AuthContext.jsx";
 import Activity from "../components/Activity.jsx";
@@ -7,6 +8,7 @@ import { Loaded } from "../components/Feedback.jsx";
 import Page from "../components/Page.jsx";
 import ShareBar from "../components/ShareBar.jsx";
 import Trend from "../components/Trend.jsx";
+import { OwnChecks } from "./home/LastThirtyDays.jsx";
 import { useRequest } from "../hooks/useRequest.js";
 import { getAdminStats, getStats } from "../services/api.js";
 import { count, FIELDS, REVIEWS, ROLES } from "../text.js";
@@ -58,7 +60,7 @@ function Results({ data }) {
           <div>
             <section>
               <h2>What differs on suspicious packages</h2>
-              <Bars items={Object.entries(FIELDS).map(([key, label]) => ({ label, value: data.conflicts[key] }))} />
+              <Bars items={Object.entries(data.conflicts).map(([key, value]) => ({ label: FIELDS[key], value }))} />
             </section>
             {data.top_suspicious.length > 0 && (
               <section>
@@ -67,6 +69,12 @@ function Results({ data }) {
                 <p className="aside">It may be the copied brand, not the cause.</p>
               </section>
             )}
+            <section>
+              <h2>Who made the checks</h2>
+              <Bars items={Object.entries(ROLES).map(([key, label]) => ({ label, value: data.by_role[key] }))} />
+              <p className="aside">Visitors without an account count as consumers.</p>
+              <OwnChecks mine={data.mine} />
+            </section>
           </div>
         </div>
       )}
@@ -82,11 +90,11 @@ function Service({ data }) {
         <Counts title="Accounts" names={ROLES} values={data.users_by_role} />
         <Counts
           title="Records"
-          names={{ medicines: "Medicines", batches: "Batches" }}
-          values={{ medicines: data.medicines, batches: data.batches }}
+          names={{ medicines: "Medicines", batches: "Batches", manufacturers: "Manufacturers" }}
+          values={data}
         />
       </div>
-      <Activity events={data.activity} />
+      <Activity events={data.activity} more={<Link to="/admin/activity">Activity log</Link>} />
     </div>
   );
 }

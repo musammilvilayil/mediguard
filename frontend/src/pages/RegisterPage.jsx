@@ -32,7 +32,7 @@ export default function RegisterPage() {
   return (
     <Entrance
       title="Create an account"
-      intro="An account keeps your photos private and your earlier checks in one place."
+      intro="You can check packages without one. An account keeps all your checks in one list."
     >
       <form
         className="narrow-form"

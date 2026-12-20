@@ -42,7 +42,7 @@ from app.services.export import to_csv, to_pdf
 from app.services.findings import CONFIDENCE_MEANING
 from app.services.limits import Limits, get_limits
 from app.services.parsing import FIELDS, DateField
-from app.services.record import Evidence, steps
+from app.services.record import Evidence, corners, steps
 from app.services.retention import clear_date, is_cleared
 from app.services.statistics import conflicting_fields
 from app.services.storage import MEDIA_TYPES, find_image, small_copy
@@ -67,6 +67,7 @@ class HistoryFilter(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     flagged: bool | None = None
+    has_notes: bool | None = Field(default=None, description="For staff only")
 
     def apply(self, user: User) -> Select[tuple[Verification]]:
         query = visible_verifications(user, self.scope).join(Verification.details)
@@ -95,6 +96,9 @@ class HistoryFilter(BaseModel):
                 .exists()
             )
             query = query.where(has_report if self.flagged else ~has_report)
+        if self.has_notes is not None and user.role in STAFF:
+            note = VerificationDetail.professional_notes
+            query = query.where(note.is_not(None) if self.has_notes else note.is_(None))
         return query
 
 
@@ -333,6 +337,7 @@ def _preview(evidence: Evidence) -> dict:
             "confidence": round(found.confidence, 3),
             "source": found.source,
             "labelled": found.labelled,
+            "area": corners(found.area, evidence.size),
         }
 
     problem = None

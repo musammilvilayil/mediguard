@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { login, setSessionEndHandler, setToken } from "../services/api.js";
+import { forgetPasses } from "../services/passes.js";
 import { forgetRecent } from "../services/recent.js";
 
 const AuthContext = createContext(null);
@@ -26,6 +27,7 @@ export function AuthProvider({ children }) {
 
   const store = useCallback((next) => {
     forgetRecent();
+    if (!next) forgetPasses();
     setToken(next?.token ?? null);
     if (next) sessionStorage.setItem(KEY, JSON.stringify(next));
     else sessionStorage.removeItem(KEY);
@@ -50,6 +52,14 @@ export function AuthProvider({ children }) {
           token: body.access_token,
           user: body.user,
           expiresAt: Date.now() + body.expires_in * 1000,
+        });
+      },
+      /** After somebody changed their own name. */
+      setUser(user) {
+        setSession((now) => {
+          const next = { ...now, user };
+          sessionStorage.setItem(KEY, JSON.stringify(next));
+          return next;
         });
       },
       signOut() {

@@ -1,4 +1,4 @@
-"""Draws the sample photos the website offers, in frontend/public/samples.
+"""Draws the sample photos, into samples/ and into frontend/public/samples for the website.
 
 The "-wide" versions show the same boxes with room for words beside them, for the first page.
 
@@ -11,38 +11,74 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-TARGET = Path(__file__).resolve().parents[1] / "frontend" / "public" / "samples"
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = ROOT / "frontend" / "public" / "samples"
+FOLDER = ROOT / "samples"
 SIZE = (1600, 1200)
 WIDE, WIDE_SHIFT = (2400, 1100), (880, -50)
 FRONT = (1080, 560)
+BLUE, RED, GREEN, PLUM = (24, 78, 140), (150, 36, 40), (20, 98, 84), (118, 34, 66)
+SAMPLOMOL = {
+    "name": "Samplomol 500",
+    "what": "Paracetamol Tablets IP 500 mg",
+    "print": ("Batch No. SMP2401A", "MFG 03/2025", "EXP 02/2028"),
+    "maker": "SAMPLE Northfield Labs",
+    "colour": BLUE,
+    "second": (232, 92, 48),
+}
+
+
+def _changed(box: dict, **changes) -> dict:
+    return {**box, **changes}
+
+
+def _print(batch: str, made: str, expires: str) -> tuple[str, str, str]:
+    return f"Batch No. {batch}", f"MFG {made}", f"EXP {expires}"
+
 
 BOXES = {
-    "matches-records": {
-        "name": "Samplomol 500",
-        "what": "Paracetamol Tablets IP 500 mg",
-        "print": ("Batch No. SMP2401A", "MFG 03/2025", "EXP 02/2028"),
-        "colour": (24, 78, 140),
-        "second": (232, 92, 48),
-    },
-    "wrong-expiry-date": {
-        "name": "Samplomol 500",
-        "what": "Paracetamol Tablets IP 500 mg",
-        "print": ("Batch No. SMP2401A", "MFG 03/2025", "EXP 02/2030"),
-        "colour": (24, 78, 140),
-        "second": (232, 92, 48),
-    },
+    "matches-records": SAMPLOMOL,
+    "wrong-expiry-date": _changed(SAMPLOMOL, print=_print("SMP2401A", "03/2025", "02/2030")),
     "unknown-batch": {
         "name": "Mockazole 20",
         "what": "Omeprazole Capsules IP 20 mg",
-        "print": ("Batch No. MKZ7790", "MFG 04/2026", "EXP 03/2028"),
-        "colour": (118, 34, 66),
+        "print": _print("MKZ7790", "04/2026", "03/2028"),
+        "maker": "SAMPLE Riverbend Pharma",
+        "colour": PLUM,
         "second": (240, 170, 40),
     },
+    "wrong-batch": {
+        "name": "Demoxil 500",
+        "what": "Amoxicillin Capsules IP 500 mg",
+        "print": _print("TRF7701", "02/2025", "01/2028"),
+        "maker": "SAMPLE Northfield Labs",
+        "colour": GREEN,
+        "second": (244, 190, 60),
+    },
+    "expired": _changed(SAMPLOMOL, print=_print("SMP2100X", "02/2021", "01/2024")),
+    "misspelled-brand": _changed(
+        SAMPLOMOL, name="Samplumol 500", print=_print("SMP2402B", "09/2025", "08/2028")
+    ),
+    "other-batch-in-qr": {
+        "name": "Testifen 400",
+        "what": "Ibuprofen Tablets IP 400 mg",
+        "print": _print("TF40018", "11/2025", "10/2028"),
+        "maker": "SAMPLE Riverbend Pharma",
+        "colour": RED,
+        "second": (70, 90, 120),
+        "qr": "TF40099",
+    },
 }
+ON_THE_FIRST_PAGE = ("matches-records", "wrong-expiry-date", "unknown-batch")
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default(size)  # comes with Pillow, so the result is the same everywhere
+
+
+def _qr(payload: str, side: int) -> Image.Image:
+    code = cv2.QRCodeEncoder.create().encode(payload)
+    return Image.fromarray(code).resize((side, side), Image.Resampling.NEAREST).convert("RGB")
 
 
 def _front(box: dict) -> np.ndarray:
@@ -55,8 +91,11 @@ def _front(box: dict) -> np.ndarray:
     )
     draw.text((48, 52), box["name"], font=_font(104), fill="white")
     draw.text((50, 182), box["what"], font=_font(38), fill="white")
-    draw.text((50, 290), "Sample pack for testing.", font=_font(32), fill=(70, 78, 88))
-    draw.text((50, 336), "Not a medicine.", font=_font(32), fill=(70, 78, 88))
+    draw.text((50, 278), "Sample pack for testing.", font=_font(32), fill=(70, 78, 88))
+    draw.text((50, 320), "Not a medicine.", font=_font(32), fill=(70, 78, 88))
+    batch = box["print"][0].removeprefix("Batch No. ")
+    face.paste(_qr(f"https://sample.example/p?batch={box.get('qr', batch)}", 132), (46, 370))
+    draw.text((50, 512), f"Mfg. by {box['maker']}", font=_font(30), fill=(40, 46, 54))
     for index, line in enumerate(box["print"]):
         draw.text((560, 300 + index * 74), line, font=_font(50), fill=(22, 24, 28))
     return np.asarray(face)
@@ -96,20 +135,22 @@ def _photo(box: dict, size: tuple[int, int] = SIZE, shift: tuple[int, int] = (0,
 
 
 def main() -> None:
-    TARGET.mkdir(parents=True, exist_ok=True)
+    for folder in (TARGET, FOLDER):
+        folder.mkdir(parents=True, exist_ok=True)
     photos = {name: _photo(box) for name, box in BOXES.items()}
     soft = cv2.GaussianBlur(photos["matches-records"], (0, 0), 9).astype(np.float32)
     noise = np.random.default_rng(1).normal(0, 2, soft.shape)
     photos["blurry"] = np.clip(soft + noise, 0, 255).astype(np.uint8)
     for name, photo in photos.items():
         image = Image.fromarray(photo)
-        image.save(TARGET / f"{name}.jpg", quality=86, optimize=True)
+        for folder in (TARGET, FOLDER):
+            image.save(folder / f"{name}.jpg", quality=86, optimize=True)
         # The box fills the small version, which is shown on a button.
         small = image.crop((180, 180, 1440, 936)).resize((400, 240), Image.Resampling.LANCZOS)
         small.save(TARGET / f"{name}-small.jpg", quality=82, optimize=True)
         print(f"Saved {name}.jpg")
-    for name, box in BOXES.items():
-        wide = Image.fromarray(_photo(box, WIDE, WIDE_SHIFT))
+    for name in ON_THE_FIRST_PAGE:
+        wide = Image.fromarray(_photo(BOXES[name], WIDE, WIDE_SHIFT))
         wide.save(TARGET / f"{name}-wide.webp", quality=80, method=6)
         print(f"Saved {name}-wide.webp")
 

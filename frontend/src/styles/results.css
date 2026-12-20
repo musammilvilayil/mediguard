@@ -241,6 +241,18 @@
   gap: 1rem;
 }
 
+@media (min-width: 60.01rem) {
+  .samples > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* The photo stays beside the form while you compare the two. */
+  .checking[data-read] > .marked-photo {
+    position: sticky;
+    inset-block-start: 1.5rem;
+  }
+}
+
 .samples button {
   display: grid;
   align-content: start;
@@ -366,6 +378,94 @@
   }
 }
 
+/* --- The form that the photo filled in --- */
+
+.details-form {
+  display: grid;
+  gap: 1.5rem;
+  inline-size: 100%;
+}
+
+.scan-note {
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 1.125rem;
+  background: var(--marker-tint);
+  border-radius: var(--radius);
+}
+
+.scan-note[data-unusable] {
+  background: var(--unable-tint);
+}
+
+.scan-note h2 {
+  font-size: 1.25rem;
+}
+
+.scan-note h2:focus {
+  outline: none;
+}
+
+.scan-note dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, auto));
+  gap: 0.5rem 1.5rem;
+}
+
+.scan-note dt {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.scan-note dd {
+  font-weight: 640;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.125rem 1.25rem;
+}
+
+.detail {
+  grid-column: span 3;
+}
+
+.detail:is([data-field="manufacturer"], [data-field="batch_number"]) {
+  grid-column: 1 / -1;
+}
+
+.detail[data-field="medicine_name"] {
+  grid-column: span 4;
+}
+
+.detail[data-field="composition"] {
+  grid-column: span 2;
+}
+
+.detail input {
+  min-height: 3rem;
+  font-size: 1.125rem;
+}
+
+/* Still exactly what the photo says: shown like print under a highlighter. */
+.detail[data-state="read"] input:not(:focus) {
+  background: linear-gradient(var(--marker) 0 0) no-repeat 0 100% / 100% 4px var(--surface);
+}
+
+.detail .link {
+  min-height: 1.5rem;
+  font-family: var(--mono);
+}
+
+.retry {
+  gap: 0.75rem;
+}
+
+.retry h2 {
+  font-size: 1.125rem;
+  letter-spacing: 0;
+}
+
 .link {
   min-height: 2.75rem;
   padding: 0;
@@ -420,11 +520,14 @@
   color: #fff;
 }
 
-.verdict ul {
-  display: grid;
-  gap: 0.375rem;
+.what-next {
   max-inline-size: 60ch;
-  padding-inline-start: 1.25rem;
+  padding-block-start: 1rem;
+  border-block-start: 2px solid rgb(255 255 255 / 0.4);
+}
+
+.what-next strong {
+  display: block;
 }
 
 /* Like a printed photo: a white frame with the caption inside it. */
@@ -576,6 +679,100 @@ figcaption {
   border-radius: 0.25rem;
 }
 
+/* --- What was found, and how it was checked --- */
+
+.findings {
+  gap: 1.5rem;
+}
+
+.findings ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+  list-style: none;
+}
+
+.findings li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.findings li .tone-icon {
+  margin-block-start: 0.125rem;
+}
+
+.confidence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 1rem;
+  align-items: baseline;
+}
+
+.confidence strong {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.confidence > .aside {
+  grid-column: 1 / -1;
+}
+
+.matched-record .facts {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.analysis {
+  gap: 1.5rem;
+}
+
+.analysis .three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.analysis .three > div {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.analysis .three .facts {
+  gap: 0;
+}
+
+.analysis .three .facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.analysis .three .facts dt {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.technical {
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.external .facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.written {
+  white-space: pre-line;
+}
+
 /* --- Reports on a result, and the detailed analysis --- */
 
 .report-section form {
@@ -620,7 +817,9 @@ details > summary:hover {
 }
 
 @media (max-width: 60rem) {
-  .checking {
+  .checking,
+  .analysis .three,
+  .external .facts {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -638,6 +837,14 @@ details > summary:hover {
 }
 
 @media (max-width: 40rem) {
+  .scan-note dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .details-form .main-action {
+    inline-size: 100%;
+  }
+
   .viewfinder .actions,
   .viewfinder .actions button {
     inline-size: 100%;

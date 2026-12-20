@@ -59,7 +59,7 @@ export default function AdminHome() {
                 </div>
                 <ShareBar total={data.verifications.total} byStatus={data.verifications.by_status} />
               </section>
-              <Activity events={data.activity.slice(0, 6)} />
+              <Activity events={data.activity.slice(0, 6)} more={<Link to="/admin/activity">Activity log</Link>} />
             </div>
           </>
         )}

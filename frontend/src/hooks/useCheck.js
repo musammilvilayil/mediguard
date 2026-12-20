@@ -1,35 +1,42 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { checkPackage, getProgress } from "../services/api.js";
+import { checkPackage, getProgress, readPackage } from "../services/api.js";
 import { keepChecked } from "../services/recent.js";
 import { useSubmit } from "./useSubmit.js";
 
-const ORDER = ["sending", "waiting", "quality", "detection", "ocr", "cnn", "matching"];
+const ORDER = ["sending", "waiting", "quality", "detection", "ocr", "cnn", "opinion", "matching"];
 const ASK_EVERY = 400;
 
-/** Sends a photo, follows the real steps on the server, and opens the result. */
-export function useCheck() {
-  const [step, setStep] = useState("sending");
-  const navigate = useNavigate();
+/** Reads a photo so that the form can be filled in. Nothing is saved yet. */
+export function useReading() {
+  const [read, setRead] = useState(null);
+  const [step, follow] = useSteps();
   const { submit, ...state } = useSubmit(
     useCallback(
       async (file) => {
-        setStep("sending");
-        const key = randomKey();
-        const follow = setInterval(async () => {
-          const reached = await getProgress(key).catch(() => null);
-          if (reached) setStep((now) => (ORDER.indexOf(reached) > ORDER.indexOf(now) ? reached : now));
-        }, ASK_EVERY);
-        try {
-          const check = await checkPackage(file, key);
-          await keepChecked(check, file);
-          navigate(`/checks/${check.verification_id}`);
-        } finally {
-          clearInterval(follow);
-        }
+        setRead(null);
+        const found = await follow((key) => readPackage(file, key));
+        setRead({ file, found });
       },
-      [navigate],
+      [follow],
+    ),
+  );
+  return { ...state, step, start: submit, read };
+}
+
+/** Sends the photo with the details of the form, and opens the saved result. */
+export function useCheck() {
+  const [step, follow] = useSteps();
+  const navigate = useNavigate();
+  const { submit, ...state } = useSubmit(
+    useCallback(
+      async (file, fields) => {
+        const check = await follow((key) => checkPackage(file, key, fields));
+        await keepChecked(check, file);
+        navigate(`/checks/${check.verification_id}`);
+      },
+      [follow, navigate],
     ),
   );
 
@@ -42,6 +49,25 @@ export function useCheck() {
   }, [state.busy]);
 
   return { ...state, step, start: submit };
+}
+
+/** [the step the server has reached, a function that runs a request and follows its steps] */
+function useSteps() {
+  const [step, setStep] = useState("sending");
+  const follow = useCallback(async (request) => {
+    setStep("sending");
+    const key = randomKey();
+    const asking = setInterval(async () => {
+      const reached = await getProgress(key).catch(() => null);
+      if (reached) setStep((now) => (ORDER.indexOf(reached) > ORDER.indexOf(now) ? reached : now));
+    }, ASK_EVERY);
+    try {
+      return await request(key);
+    } finally {
+      clearInterval(asking);
+    }
+  }, []);
+  return [step, follow];
 }
 
 // crypto.randomUUID is missing when the site is opened over plain http, as on a home network.
