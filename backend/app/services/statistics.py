@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database.models import (
     FlaggedReport,
+    Manufacturer,
     Medicine,
     MedicineBatch,
     ReviewStatus,
@@ -19,16 +20,24 @@ from app.database.models import (
     VerificationStatus,
 )
 
-COMPARED = ("medicine_name", "batch_number", "manufacturing_date", "expiry_date")
+COMPARED = (
+    "medicine_name",
+    "batch_number",
+    "manufacturing_date",
+    "expiry_date",
+    "composition",
+    "manufacturer",
+)
 
 
 def conflicting_fields(analysis: str | None) -> list[str]:
     """The details of a saved check that differ from the record."""
-    fields = json.loads(analysis).get("fields", []) if analysis else []
+    saved = json.loads(analysis) if analysis else {}
+    fields = [*saved.get("fields", []), *saved.get("other_fields", [])]
     return [field["field"] for field in fields if field["status"] == "conflicting"]
 
 
-def verification_statistics(db: Session, days: int) -> dict:
+def verification_statistics(db: Session, days: int, viewer: User) -> dict:
     """Totals and the daily trend for the last `days` days, today included."""
     today = datetime.now(UTC).date()
     first = today - timedelta(days=days - 1)
@@ -78,11 +87,46 @@ def verification_statistics(db: Session, days: int) -> dict:
         "by_status": by_status,
         "daily": [{"day": key, **counts} for key, counts in daily.items()],
         "top_suspicious": [{"medicine_name": key, "count": count} for key, count in suspicious],
-        "conflicts": {field: conflicts[field] for field in COMPARED},
+        # The last two are not always compared, so they are only listed when they differed.
+        "conflicts": {f: conflicts[f] for f in COMPARED if f in COMPARED[:4] or conflicts[f]},
+        "by_role": _counts(db, Verification.actor_role, Role, recent),
+        "mine": _counts(
+            db,
+            Verification.verification_status,
+            VerificationStatus,
+            and_(recent, Verification.user_id == viewer.user_id),
+        ),
+        "waiting": _waiting(db),
     }
 
 
-def admin_statistics(db: Session, days: int) -> dict:
+def _counts(db: Session, column, kinds, condition) -> dict:
+    """How many checks there are of each kind, with a zero for the kinds without any."""
+    query = select(column, func.count()).where(condition).group_by(column)
+    found = dict(db.execute(query).all())
+    return {kind: found.get(kind, 0) for kind in kinds}
+
+
+def _waiting(db: Session) -> dict[str, int]:
+    """Work for staff, whatever its age: nothing may be forgotten because it is old."""
+    without_notes = (
+        select(func.count())
+        .select_from(Verification)
+        .join(Verification.details)
+        .where(
+            Verification.verification_status == VerificationStatus.SUSPICIOUS,
+            VerificationDetail.professional_notes.is_(None),
+        )
+    )
+    open_reports = (
+        select(func.count())
+        .select_from(FlaggedReport)
+        .where(FlaggedReport.review_status.in_([ReviewStatus.PENDING, ReviewStatus.UNDER_REVIEW]))
+    )
+    return {"without_notes": db.scalar(without_notes), "open_reports": db.scalar(open_reports)}
+
+
+def admin_statistics(db: Session, days: int, admin: User) -> dict:
     roles = dict(db.execute(select(User.role, func.count()).group_by(User.role)).all())
     reports = dict(
         db.execute(
@@ -90,11 +134,12 @@ def admin_statistics(db: Session, days: int) -> dict:
         ).all()
     )
     return {
-        "verifications": verification_statistics(db, days),
+        "verifications": verification_statistics(db, days, admin),
         "users_by_role": {role: roles.get(role, 0) for role in Role},
         "reports_by_status": {status: reports.get(status, 0) for status in ReviewStatus},
         "medicines": db.scalar(select(func.count()).select_from(Medicine)),
         "batches": db.scalar(select(func.count()).select_from(MedicineBatch)),
+        "manufacturers": db.scalar(select(func.count()).select_from(Manufacturer)),
         "activity": _recent_activity(db),
     }
 
@@ -105,7 +150,7 @@ def _recent_activity(db: Session, limit: int = 10) -> list[dict]:
     def latest(kind: str, when, who, subject) -> list[dict]:
         query = (
             select(when, User.full_name, subject)
-            .join(User, User.user_id == who)
+            .outerjoin(User, User.user_id == who)  # nobody, for a check without an account
             .where(when.is_not(None))
             .order_by(when.desc())
             .limit(limit)

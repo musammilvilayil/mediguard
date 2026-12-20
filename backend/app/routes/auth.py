@@ -11,8 +11,16 @@ from app.auth.tokens import create_access_token
 from app.config import get_settings
 from app.database.connection import get_db
 from app.database.models import Role, User
-from app.database.schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.database.schemas import (
+    LoginRequest,
+    PasswordRequest,
+    ProfileRequest,
+    RegisterRequest,
+    TokenResponse,
+    UserOut,
+)
 from app.errors import ApiError
+from app.services.audit import Event, record
 from app.services.limits import Limits, get_limits
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -31,8 +39,14 @@ def register(body: RegisterRequest, request: Request, db: Db, limits: Limited) -
         role=Role.CONSUMER,
         phone=body.phone,
     )
+    return save_new_user(db, user, actor=user, event=Event.REGISTERED)
+
+
+def save_new_user(db: Session, user: User, *, actor: User, event: Event) -> User:
     db.add(user)
     try:
+        db.flush()  # gives the new user a number for the log
+        record(db, actor, event, user_id=user.user_id, role=user.role.value)
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -47,11 +61,18 @@ def login(body: LoginRequest, request: Request, db: Db, limits: Limited) -> Toke
     limits.before_sign_in(request, body.email)
     user = db.scalar(select(User).where(User.email == body.email))
     if not verify_password(body.password, user.password_hash if user else None):
+        # Also for an unknown email, or the time to answer would tell which ones exist.
+        record(db, None, Event.SIGN_IN_FAILED, user_id=user.user_id if user else None)
+        db.commit()
         raise ApiError(401, "wrong_credentials", "The email or password is not correct.")
     limits.after_sign_in(request, body.email)
+    if not user.is_active:
+        # Said only to somebody who knows the password.
+        raise ApiError(403, "account_disabled", "This account is switched off. Ask an admin.")
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(body.password)
-        db.commit()
+    record(db, user, Event.SIGNED_IN)
+    db.commit()
     return TokenResponse(
         access_token=create_access_token(user),
         expires_in=get_settings().access_token_minutes * 60,
@@ -62,3 +83,28 @@ def login(body: LoginRequest, request: Request, db: Db, limits: Limited) -> Toke
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> User:
     return user
+
+
+@router.patch("/me", response_model=UserOut)
+def change_profile(body: ProfileRequest, user: CurrentUser, db: Db) -> User:
+    user.full_name = body.full_name
+    if "phone" in body.model_fields_set:
+        user.phone = body.phone
+    record(db, user, Event.PROFILE_CHANGED)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    body: PasswordRequest, request: Request, user: CurrentUser, db: Db, limits: Limited
+) -> None:
+    """Needs the current password, so that an unlocked phone is not enough."""
+    limits.before_sign_in(request, user.email)
+    if not verify_password(body.current_password, user.password_hash):
+        raise ApiError(403, "wrong_password", "The current password is not correct.")
+    limits.after_sign_in(request, user.email)
+    user.password_hash = hash_password(body.new_password)
+    record(db, user, Event.PASSWORD_CHANGED)
+    db.commit()

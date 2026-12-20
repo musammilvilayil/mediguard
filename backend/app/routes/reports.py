@@ -1,15 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import CurrentUser
+from app.auth.dependencies import AnyVisitor, CurrentUser
 from app.database.connection import get_db
 from app.database.models import FlaggedReport, ReviewStatus
 from app.database.schemas import MyReportList, ReportBrief, ReportRequest
 from app.errors import ApiError
 from app.services.access import find_permitted
+from app.services.limits import Limits, get_limits
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 Db = Annotated[Session, Depends(get_db)]
@@ -17,17 +18,28 @@ OPEN = (ReviewStatus.PENDING, ReviewStatus.UNDER_REVIEW)
 
 
 @router.post("", status_code=201, response_model=ReportBrief)
-def flag_verification(body: ReportRequest, user: CurrentUser, db: Db) -> FlaggedReport:
+def flag_verification(
+    body: ReportRequest,
+    request: Request,
+    visitor: AnyVisitor,
+    db: Db,
+    limits: Annotated[Limits, Depends(get_limits)],
+) -> FlaggedReport:
     """Ask an admin to look at a check. The check itself is not changed.
 
-    Consumers can flag their own checks. Pharmacists and healthcare professionals can also add
-    a review note to anyone's suspicious check, which an admin then sees.
+    Consumers can do this for their own checks, also without an account (X-Check-Pass).
+    Pharmacists and healthcare professionals can do it for anyone's suspicious check.
     """
-    verification = find_permitted(db, user, body.verification_id)
+    user_id = visitor.user.user_id if visitor.user else None
+    if user_id is None:
+        limits.before_anonymous_report(request)
+    verification = find_permitted(db, visitor, body.verification_id)
     already_open = db.scalar(
         select(FlaggedReport.report_id).where(
             FlaggedReport.verification_id == verification.verification_id,
-            FlaggedReport.reported_by == user.user_id,
+            FlaggedReport.reported_by.is_(None)
+            if user_id is None
+            else FlaggedReport.reported_by == user_id,
             FlaggedReport.review_status.in_(OPEN),
         )
     )
@@ -35,7 +47,8 @@ def flag_verification(body: ReportRequest, user: CurrentUser, db: Db) -> Flagged
         raise ApiError(409, "already_flagged", "You already flagged this check. It is in review.")
     report = FlaggedReport(
         verification_id=verification.verification_id,
-        reported_by=user.user_id,
+        reported_by=user_id,
+        reporter_role=visitor.role,
         report_reason=body.report_reason,
     )
     db.add(report)

@@ -15,6 +15,11 @@ def _created(name: str = "created_at") -> sa.Column:
     return sa.Column(name, sa.TIMESTAMP(), server_default=sa.func.current_timestamp())
 
 
+def _enum(*values: str, name: str) -> sa.Enum:
+    """ENUM on MySQL. SQLite has no such type, so there it becomes text with a CHECK."""
+    return sa.Enum(*values, name=name, create_constraint=True)
+
+
 def upgrade() -> None:
     op.create_table(
         "users",
@@ -24,7 +29,7 @@ def upgrade() -> None:
         sa.Column("password_hash", sa.String(255), nullable=False),
         sa.Column(
             "role",
-            sa.Enum("CONSUMER", "PHARMACIST", "HEALTHCARE_PROFESSIONAL", "ADMIN", name="user_role"),
+            _enum("CONSUMER", "PHARMACIST", "HEALTHCARE_PROFESSIONAL", "ADMIN", name="user_role"),
             nullable=False,
         ),
         sa.Column("phone", sa.String(20)),
@@ -69,9 +74,7 @@ def upgrade() -> None:
         sa.Column("image_path", sa.String(255), nullable=False),
         sa.Column(
             "verification_status",
-            sa.Enum(
-                "APPEARS_GENUINE", "SUSPICIOUS", "UNABLE_TO_VERIFY", name="verification_status"
-            ),
+            _enum("APPEARS_GENUINE", "SUSPICIOUS", "UNABLE_TO_VERIFY", name="verification_status"),
             nullable=False,
         ),
         _created("verification_date"),
@@ -113,7 +116,7 @@ def upgrade() -> None:
         sa.Column("report_reason", sa.Text(), nullable=False),
         sa.Column(
             "review_status",
-            sa.Enum("PENDING", "UNDER_REVIEW", "RESOLVED", "DISMISSED", name="review_status"),
+            _enum("PENDING", "UNDER_REVIEW", "RESOLVED", "DISMISSED", name="review_status"),
             nullable=False,
             server_default="PENDING",
         ),

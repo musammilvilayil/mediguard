@@ -25,16 +25,35 @@ UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 Email = Annotated[EmailStr, Field(max_length=150), AfterValidator(str.lower)]
 
 
+FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Phone = Annotated[str, StringConstraints(pattern=r"^\+?[0-9][0-9 ()-]{5,18}$")]
+NewPassword = Annotated[str, Field(min_length=10, max_length=128)]
+
+
 class RegisterRequest(BaseModel):
     # Unknown fields are refused, so sending "role": "ADMIN" is an error, not silently dropped.
     model_config = ConfigDict(extra="forbid")
 
-    full_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-    ]
+    full_name: FullName
     email: Email
-    password: Annotated[str, Field(min_length=10, max_length=128)]
-    phone: Annotated[str, StringConstraints(pattern=r"^\+?[0-9][0-9 ()-]{5,18}$")] | None = None
+    password: NewPassword
+    phone: Phone | None = None
+
+
+class ProfileRequest(BaseModel):
+    """What people may change about themselves. The email and role are not among it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: FullName
+    phone: Phone | None = None
+
+
+class PasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: Annotated[str, Field(min_length=1, max_length=128)]
+    new_password: NewPassword
 
 
 class LoginRequest(BaseModel):
@@ -50,6 +69,7 @@ class UserOut(BaseModel):
     email: str
     role: Role
     phone: str | None
+    is_active: bool
     created_at: UtcDatetime
 
 
@@ -87,10 +107,24 @@ class QualityOut(BaseModel):
     contrast: float
     glare_ratio: float
     issues: list[QualityIssueOut]
+    # Checks from before the score existed have none.
+    score: int | None = Field(default=None, description="0 (unusable) to 100 (nothing wrong)")
+    coverage: float | None = Field(default=None, description="Share of the photo with the package")
+
+
+FieldName = Literal[
+    "medicine_name",
+    "composition",
+    "batch_number",
+    "manufacturer",
+    "manufacturing_date",
+    "expiry_date",
+]
+Source = Literal["photo", "qr", "ai", "typed"]
 
 
 class FieldMatchOut(BaseModel):
-    field: Literal["medicine_name", "batch_number", "manufacturing_date", "expiry_date"]
+    field: FieldName
     status: Literal["exact", "partial", "conflicting", "unavailable"]
     read: str | None = Field(description="As printed on the package")
     reference: str | None = Field(description="As recorded")
@@ -99,6 +133,8 @@ class FieldMatchOut(BaseModel):
         default=[],
         description="Corners of the print in the photo, as shares of its width and height",
     )
+    source: Source | None = Field(default=None, description="Where the value comes from")
+    confidence: float | None = Field(default=None, description="How clearly it was read, 0 to 1")
 
 
 class ReportBrief(BaseModel):
@@ -123,15 +159,18 @@ class VerificationBrief(BaseModel):
     cleared: bool = Field(
         description="The photo and the text read from it were deleted on schedule"
     )
+    actor_role: Role = Field(description="Who made the check. Without an account: CONSUMER")
+    confidence: int | None = Field(description="How complete the evidence is, 0 to 100")
 
 
 class HistoryItem(VerificationBrief):
     flagged: bool
     conflicts: list[str] = Field(description="The details that differ from the record")
+    has_notes: bool = Field(description="A professional wrote a note. Always false for consumers")
 
 
 class CheckProgress(BaseModel):
-    step: Literal["waiting", "quality", "detection", "ocr", "cnn", "matching"] | None
+    step: Literal["waiting", "quality", "detection", "ocr", "cnn", "opinion", "matching"] | None
 
 
 class VerificationList(BaseModel):
@@ -139,16 +178,95 @@ class VerificationList(BaseModel):
     items: list[HistoryItem]
 
 
+class QrOut(BaseModel):
+    found: bool = False
+    payload: str | None = None
+    batch: str | None = None
+
+
+class OpinionOut(BaseModel):
+    """Google Gemini's opinion. It never decides a result alone."""
+
+    status: Literal["not_configured", "skipped", "failed", "done"] = "not_configured"
+    model: str | None = None
+    verdict: Literal["GENUINE", "SUSPICIOUS", "UNCERTAIN"] | None = None
+    score: int | None = Field(default=None, description="0 (signs of a fake) to 100 (none)")
+    issues: list[str] = []
+    evidence: list[str] = []
+
+
+class ReadField(BaseModel):
+    value: str = Field(description="As printed. Send it back changed or unchanged")
+    confidence: float
+    source: Source
+    labelled: bool = Field(description="False when the app had to guess what the print means")
+
+
+class PreviewOut(BaseModel):
+    """What one photo says. Nothing is saved."""
+
+    quality: QualityOut
+    steps: dict[str, str]
+    fields: dict[FieldName, ReadField | None]
+    text_lines: int
+    text_confidence: float | None = Field(description="Average over all lines, 0 to 1")
+    qr: QrOut
+    opinion: OpinionOut
+    explanation: str | None = Field(description="Why the photo cannot be used, if it cannot")
+
+
+class VisualOut(BaseModel):
+    """0 (clear signs of a fake) to 100 (no signs of one). Null when nothing looked at it."""
+
+    score: int | None = None
+    model: int | None = None
+    gemini: int | None = None
+    gemini_weight: float = 0.5
+
+
+class MatchedBatch(BaseModel):
+    """The reference record that the package was matched with."""
+
+    medicine_name: str
+    generic_name: str | None
+    strength: str | None
+    dosage_form: str | None
+    manufacturer: str
+    country: str | None
+    batch_number: str
+    manufacturing_date: date | None
+    expiry_date: date | None
+
+
 class VerificationOut(VerificationBrief):
     image_url: str
     clear_date: UtcDatetime | None = Field(description="When the photo and text will be deleted")
     is_owner: bool
+    access_pass: str | None = Field(
+        default=None,
+        description="Only for a new check without an account. Send it as X-Check-Pass to open "
+        "this check again",
+    )
     explanation: str
+    recommendation: str
+    confidence_meaning: str
+    expired: bool
+    issues: list[str]
+    evidence: list[str]
     warnings: list[str]
     disclaimer: str = DISCLAIMER
     steps: dict[str, str] = Field(description="What happened in each step of the check")
     quality: QualityOut
     fields: list[FieldMatchOut]
+    other_fields: list[FieldMatchOut]
+    fields_edited_by_user: dict[str, str | None] = Field(
+        description="Details that were changed by hand, with what the photo said"
+    )
+    record: MatchedBatch | None
+    qr: QrOut
+    opinion: OpinionOut
+    visual: VisualOut
+    models: dict[str, str]
     yolo_detected: bool
     cnn_score: float | None
     cnn_available: bool
@@ -158,11 +276,38 @@ class VerificationOut(VerificationBrief):
     analysis: dict | None = Field(
         default=None, description="Only for healthcare professionals and admins"
     )
+    professional_notes: str | None = Field(default=None, description="Only for staff")
+    notes_by: str | None = None
+    notes_at: UtcDatetime | None = None
+
+
+class ExternalSource(BaseModel):
+    title: str
+    url: str
+
+
+class ExternalOut(BaseModel):
+    """Background reading about the medicine name. It has no influence on the result."""
+
+    status: Literal["not_configured", "nothing_found", "failed", "done"]
+    label: str
+    active_ingredient: str | None
+    usual_use: str | None
+    is_real_product: Literal["yes", "no", "unclear"] | None
+    alerts: list[str]
+    sources: list[ExternalSource]
+    searches: list[str]
 
 
 # --- Reports -----------------------------------------------------------------------
 
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+class NotesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    professional_notes: LongText | None
 
 
 class ReportRequest(BaseModel):
@@ -192,7 +337,7 @@ class AdminReport(MyReport):
     verification_status: VerificationStatus
     ocr_medicine_name: str | None
     ocr_batch_number: str | None
-    reporter_name: str
+    reporter_name: str | None = Field(description="Null for somebody without an account")
     reporter_role: Role
     reviewed_by: int | None
     reviewer_name: str | None
@@ -206,21 +351,60 @@ class AdminReportList(BaseModel):
 # --- Admin -------------------------------------------------------------------------
 
 
-class RoleRequest(BaseModel):
+class UserChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Role
+    role: Role | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "UserChange":
+        if self.role is None and self.is_active is None:
+            raise ValueError("Say which role, or whether the account is active.")
+        return self
+
+
+class StaffRequest(BaseModel):
+    """Consumers register themselves, so admins only add staff."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: FullName
+    email: Email
+    password: NewPassword
+    role: Literal[Role.PHARMACIST, Role.HEALTHCARE_PROFESSIONAL, Role.ADMIN]
 
 
 def _text(length: int) -> StringConstraints:
     return StringConstraints(strip_whitespace=True, min_length=1, max_length=length)
 
 
+class ManufacturerRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, _text(150)]
+    country: Annotated[str, _text(80)] | None = None
+
+
+class ManufacturerOut(BaseModel):
+    manufacturer_id: int
+    name: str
+    country: str | None
+    medicine_count: int
+
+
+class ManufacturerList(BaseModel):
+    total: int
+    items: list[ManufacturerOut]
+
+
 class MedicineRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     medicine_name: Annotated[str, _text(150)]
-    manufacturer: Annotated[str, _text(150)]
+    manufacturer: Annotated[
+        str, _text(150), Field(description="A name that is not known yet is added")
+    ]
     generic_name: Annotated[str, _text(150)] | None = None
     dosage_form: Annotated[str, _text(50)] | None = None
     strength: Annotated[str, _text(50)] | None = None
@@ -230,6 +414,7 @@ class MedicineOut(BaseModel):
     medicine_id: int
     medicine_name: str
     generic_name: str | None
+    manufacturer_id: int
     manufacturer: str
     dosage_form: str | None
     strength: str | None
@@ -292,12 +477,17 @@ class VerificationStats(BaseModel):
     conflicts: dict[str, int] = Field(
         description="How many suspicious checks differed in each detail"
     )
+    by_role: dict[Role, int] = Field(description="Who made the checks, by role")
+    mine: dict[VerificationStatus, int] = Field(description="Your own checks in this period")
+    waiting: dict[Literal["without_notes", "open_reports"], int] = Field(
+        description="Suspicious checks that nobody wrote a note on, and reports without an answer"
+    )
 
 
 class Activity(BaseModel):
     kind: Literal["check", "report", "review", "registration"]
     at: UtcDatetime
-    by: str
+    by: str | None = Field(description="Null for somebody without an account")
     subject: int | None = Field(description="The check's number, if there is one")
 
 
@@ -307,4 +497,34 @@ class AdminStats(BaseModel):
     reports_by_status: dict[ReviewStatus, int]
     medicines: int
     batches: int
+    manufacturers: int
     activity: list[Activity]
+
+
+# --- Activity log and settings ----------------------------------------------------------
+
+
+class AuditEventOut(BaseModel):
+    event_id: int
+    event_type: str
+    event_data: dict | None
+    created_at: UtcDatetime
+    actor_user_id: int | None
+    actor_name: str | None = Field(description="Null for what the system did by itself")
+
+
+class AuditEventList(BaseModel):
+    total: int
+    items: list[AuditEventOut]
+
+
+class DemoAccount(BaseModel):
+    role: Role
+    email: str
+    password: str
+
+
+class Features(BaseModel):
+    gemini: bool = Field(description="Photos are also sent to Google Gemini for an opinion")
+    demo_accounts: list[DemoAccount] = Field(description="Empty in production")
+    anonymous_hours: int = Field(description="How long a check without an account can be opened")

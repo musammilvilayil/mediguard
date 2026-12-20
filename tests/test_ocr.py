@@ -99,9 +99,11 @@ def test_value_below_its_label():
     assert result.expiry_date.value == date(2028, 2, 29)
 
 
-def test_an_unlabelled_date_is_not_used():
+def test_an_unlabelled_date_is_a_guess_at_the_expiry_date():
+    """The addendum (X3) asks for this. Before it, dates without a label were not used."""
     result = parse_fields([line("Samplomol", 0), line("02/2028", 5)])
-    assert result.expiry_date is None
+    assert result.expiry_date.value == date(2028, 2, 29)
+    assert result.expiry_date.labelled is False
     assert result.manufacturing_date is None
 
 

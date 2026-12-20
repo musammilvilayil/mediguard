@@ -19,11 +19,14 @@ pytestmark = pytest.mark.mysql
 
 TABLES = {
     "users",
+    "manufacturers",
     "medicines",
     "medicine_batches",
     "verifications",
     "verification_details",
+    "verification_findings",
     "flagged_reports",
+    "audit_events",
 }
 # What must be the same in schema.sql and the migration. Constraint names are left out
 # because MySQL generates them.
@@ -101,7 +104,7 @@ def alembic_config(databases, monkeypatch):
     return Config(BACKEND_DIR / "alembic.ini")
 
 
-def test_migration_creates_exactly_six_tables(root, databases, alembic_config):
+def test_migration_creates_exactly_nine_tables(root, databases, alembic_config):
     command.upgrade(alembic_config, "head")
     tables = root.exec_driver_sql(f"SHOW TABLES FROM {databases['by_alembic']}").scalars()
     assert set(tables) == TABLES
@@ -120,8 +123,8 @@ def test_schema_sql_matches_the_migration(root, databases, alembic_config):
 
     by_sql = _structure(root, databases["by_sql"])
     by_alembic = _structure(root, databases["by_alembic"])
-    assert len(by_sql["foreign keys"]) == 7
-    assert len(by_sql["checks"]) == 1
+    assert len(by_sql["foreign keys"]) == 11
+    assert len(by_sql["checks"]) == 8
     assert {engine for _, engine in by_sql["engines"]} == {"InnoDB"}
     for part in STRUCTURE:
         assert by_sql[part] == by_alembic[part], part
@@ -135,8 +138,10 @@ def test_models_match_the_migration(alembic_config):
 def test_mysql_enforces_the_constraints(root, databases, alembic_config):
     command.upgrade(alembic_config, "head")
     db = databases["by_alembic"]
+    root.exec_driver_sql(f"INSERT INTO {db}.manufacturers (manufacturer_id, name) VALUES (1, 'y')")
     root.exec_driver_sql(
-        f"INSERT INTO {db}.medicines (medicine_id, medicine_name, manufacturer) VALUES (1,'x','y')"
+        f"INSERT INTO {db}.medicines (medicine_id, medicine_name, manufacturer_id)"
+        " VALUES (1, 'x', 1)"
     )
     batches = f"INSERT INTO {db}.medicine_batches"
     with pytest.raises(DatabaseError, match="Check constraint"):
@@ -151,6 +156,27 @@ def test_mysql_enforces_the_constraints(root, databases, alembic_config):
             f"INSERT INTO {db}.users (full_name, email, password_hash, role)"
             " VALUES ('x', 'x@test.example', 'x', 'SUPERUSER')"
         )
+
+
+def test_old_rows_survive_the_change_on_mysql(root, databases, alembic_config):
+    from test_migrations import add_old_rows, check_nothing_was_lost
+
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")
+    command.upgrade(alembic_config, "0001")
+    engine = build_engine(_url("root", "MYSQL_ROOT_PASSWORD", databases["by_alembic"]))
+    with engine.connect() as connection:
+        add_old_rows(connection)
+    command.upgrade(alembic_config, "head")
+    with engine.connect() as connection:
+        check_nothing_was_lost(connection)
+    # And back again, which is possible as long as every check has an account.
+    command.downgrade(alembic_config, "0001")
+    with engine.connect() as connection:
+        names = connection.execute(text("SELECT manufacturer FROM medicines ORDER BY medicine_id"))
+        assert list(names.scalars()) == ["SAMPLE Labs", "SAMPLE Labs", "SAMPLE Care"]
+    engine.dispose()
+    command.downgrade(alembic_config, "base")
 
 
 def test_old_checks_are_cleared_and_counted_on_mysql(databases, alembic_config, tmp_path):
@@ -175,6 +201,7 @@ def test_old_checks_are_cleared_and_counted_on_mysql(databases, alembic_config, 
                     FlaggedReport(
                         verification_id=check.verification_id,
                         reported_by=user.user_id,
+                        reporter_role=user.role,
                         report_reason="Looks odd",
                         review_status=ReviewStatus.PENDING,
                     )

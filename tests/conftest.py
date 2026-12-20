@@ -8,12 +8,15 @@ os.environ.update(
 )
 
 import pytest
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.database.connection import get_engine
 from app.database.models import Base
 from app.main import create_app
-from app.services import ocr
+from app.services import external, ocr, verification
 from fastapi.testclient import TestClient
+
+# Nor anything else from the developer's files, such as a Gemini key.
+Settings.model_config["env_file"] = None
 
 
 @pytest.fixture(autouse=True)
@@ -26,6 +29,8 @@ def _fresh_state(tmp_path, monkeypatch):
     monkeypatch.setitem(ocr.ENGINES, "rapidocr", lambda _pixels: [])
     get_settings.cache_clear()
     get_engine.cache_clear()
+    verification.forget_readings()
+    external._known.clear()
     Base.metadata.create_all(get_engine())
     yield
     get_engine().dispose()

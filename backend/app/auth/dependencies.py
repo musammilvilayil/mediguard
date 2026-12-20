@@ -1,15 +1,16 @@
 """Who is calling, and whether their role allows it. Every protected route uses these."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.auth.tokens import read_user_id
+from app.auth.tokens import read_check_pass, read_user_id
 from app.database.connection import get_db
-from app.database.models import Role, User
+from app.database.models import Role, User, Verification
 from app.errors import ApiError
 
 _bearer = HTTPBearer(auto_error=False, description="Paste the access_token from /api/auth/login")
@@ -28,7 +29,40 @@ def get_current_user(
             "Sign in to continue.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if not user.is_active:
+        # Applies at once, also to somebody who is signed in.
+        raise ApiError(401, "account_disabled", "This account is switched off. Ask an admin.")
     return user
+
+
+@dataclass(frozen=True)
+class Visitor:
+    """Anybody who uses the check: signed in, or without an account."""
+
+    user: User | None
+    # The check that this person made without an account, from the pass they got for it.
+    own_check: int | None = None
+
+    def owns(self, verification: Verification) -> bool:
+        if verification.user_id is None:
+            return verification.verification_id == self.own_check
+        return self.user is not None and verification.user_id == self.user.user_id
+
+    @property
+    def role(self) -> Role:
+        return self.user.role if self.user else Role.CONSUMER
+
+
+def get_visitor(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    db: Annotated[Session, Depends(get_db)],
+    check_pass: Annotated[str | None, Header(alias="X-Check-Pass", max_length=1000)] = None,
+) -> Visitor:
+    """Without a token: an anonymous visitor. With a bad one: an error, not silently anonymous."""
+    return Visitor(
+        user=get_current_user(credentials, db) if credentials else None,
+        own_check=read_check_pass(check_pass) if check_pass else None,
+    )
 
 
 def require_roles(*allowed: Role) -> Callable[[User], User]:
@@ -46,3 +80,4 @@ def require_roles(*allowed: Role) -> Callable[[User], User]:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+AnyVisitor = Annotated[Visitor, Depends(get_visitor)]

@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.errors import register_error_handlers
 from app.middleware import BodySizeLimit, RequestLog
-from app.routes import admin, auth, health, reports, stats, verifications
+from app.routes import activity, admin, auth, features, health, reports, stats, verifications
 from app.services.limits import Limits
 from app.services.retention import clear_daily
 from app.services.verification import warm_up
@@ -49,9 +49,9 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "X-Check-Key"],
+        allow_headers=["Authorization", "Content-Type", "X-Check-Key", "X-Check-Pass"],
         expose_headers=["Content-Disposition", "Retry-After"],
     )
-    for module in (health, auth, verifications, reports, stats, admin):
+    for module in (health, features, auth, verifications, reports, stats, admin, activity):
         app.include_router(module.router, prefix="/api")
     return app

@@ -7,16 +7,19 @@ from app.database.connection import get_engine
 from app.database.models import (
     Base,
     FlaggedReport,
+    Manufacturer,
     Medicine,
     MedicineBatch,
     ReviewStatus,
+    Role,
     User,
     Verification,
     VerificationDetail,
+    VerificationFinding,
     VerificationStatus,
 )
 from helpers import add_user
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,7 +31,8 @@ def db():
 
 
 def _medicine(db) -> Medicine:
-    medicine = Medicine(medicine_name="Samplomol", manufacturer="SAMPLE Labs")
+    maker = db.scalar(select(Manufacturer)) or Manufacturer(name="SAMPLE Labs")
+    medicine = Medicine(medicine_name="Samplomol", maker=maker)
     db.add(medicine)
     db.flush()
     return medicine
@@ -37,6 +41,7 @@ def _medicine(db) -> Medicine:
 def _verification(db, user_id) -> Verification:
     verification = Verification(
         user_id=user_id,
+        actor_role=Role.CONSUMER,
         image_path="a.jpg",
         verification_status=VerificationStatus.UNABLE_TO_VERIFY,
     )
@@ -45,14 +50,18 @@ def _verification(db, user_id) -> Verification:
     return verification
 
 
-def test_there_are_exactly_six_tables():
+def test_there_are_exactly_nine_tables():
+    """Six at first. The addendum (X0) adds manufacturers, findings and audit events."""
     assert set(Base.metadata.tables) == {
         "users",
+        "manufacturers",
         "medicines",
         "medicine_batches",
         "verifications",
         "verification_details",
+        "verification_findings",
         "flagged_reports",
+        "audit_events",
     }
 
 
@@ -137,11 +146,59 @@ def test_a_verification_has_at_most_one_details_row(db):
         db.flush()
 
 
+def test_a_check_without_an_account_is_a_consumer_check(db):
+    _verification(db, None)
+    db.add(
+        Verification(
+            user_id=None,
+            actor_role=Role.ADMIN,
+            image_path="a.jpg",
+            verification_status=VerificationStatus.UNABLE_TO_VERIFY,
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db.flush()
+
+
+def test_a_manufacturer_with_medicines_cannot_be_deleted(db):
+    medicine = _medicine(db)
+    db.delete(medicine.maker)
+    with pytest.raises(IntegrityError):
+        db.flush()
+
+
+def test_findings_are_of_two_kinds_and_go_with_their_check(db):
+    verification = _verification(db, add_user())
+    details = VerificationDetail(
+        verification_id=verification.verification_id,
+        yolo_detected=False,
+        findings=[VerificationFinding(kind="ISSUE", description="Batch not found")],
+    )
+    db.add(details)
+    db.flush()
+    db.execute(text("DELETE FROM verification_details"))
+    assert db.scalar(select(func.count()).select_from(VerificationFinding)) == 0
+
+
+def test_a_finding_of_another_kind_is_rejected(db):
+    verification = _verification(db, add_user())
+    db.add(
+        VerificationDetail(
+            verification_id=verification.verification_id,
+            yolo_detected=False,
+            findings=[VerificationFinding(kind="RUMOUR", description="x")],
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db.flush()
+
+
 def test_a_new_report_starts_as_pending(db):
     user_id = add_user()
     report = FlaggedReport(
         verification_id=_verification(db, user_id).verification_id,
         reported_by=user_id,
+        reporter_role=Role.CONSUMER,
         report_reason="Looks wrong",
     )
     db.add(report)

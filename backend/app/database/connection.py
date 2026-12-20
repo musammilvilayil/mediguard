@@ -28,12 +28,17 @@ def build_engine(url: URL) -> Engine:
 
 
 def _build_sqlite_engine(url: URL) -> Engine:
-    """SQLite is for tests only. One shared connection keeps the in-memory data alive."""
-    engine = create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    """A file, for START-MEDIGUARD.bat, or in memory for tests."""
+    in_memory = not url.database or url.database == ":memory:"
+    # In memory, every connection would see its own empty database, so one is shared.
+    pool = {"poolclass": StaticPool} if in_memory else {}
+    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 30}, **pool)
 
     @event.listens_for(engine, "connect")
-    def _enforce_foreign_keys(connection, _record) -> None:
+    def _prepare(connection, _record) -> None:
         connection.execute("PRAGMA foreign_keys = ON")
+        if not in_memory:
+            connection.execute("PRAGMA journal_mode = WAL")  # reading goes on during a write
 
     return engine
 

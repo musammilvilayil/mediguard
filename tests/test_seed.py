@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import Medicine, MedicineBatch, Role, User
-from app.database.seed import seed
+from app.database.models import Manufacturer, Medicine, MedicineBatch, Role, User
+from app.database.seed import DEMO_USERS, seed
 from helpers import sign_in
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -23,6 +23,7 @@ def _count(model) -> int:
 
 def test_sample_data_is_complete_and_labelled():
     seed(get_engine())
+    assert _count(Manufacturer) >= 3
     assert _count(Medicine) >= 15
     assert _count(MedicineBatch) >= 40
     with Session(get_engine()) as session:
@@ -34,14 +35,15 @@ def test_sample_data_is_complete_and_labelled():
 
 def test_seeding_twice_changes_nothing():
     seed(get_engine())
-    before = [_count(model) for model in (User, Medicine, MedicineBatch)]
+    models = (User, Manufacturer, Medicine, MedicineBatch)
+    before = [_count(model) for model in models]
     seed(get_engine())
-    assert [_count(model) for model in (User, Medicine, MedicineBatch)] == before
+    assert [_count(model) for model in models] == before
 
 
 def test_one_demo_account_per_role_and_readme_passwords_work(client):
     seed(get_engine())
-    assert len(DEMO_ACCOUNTS) == 4
+    assert [(user.email, user.password) for user in DEMO_USERS] == DEMO_ACCOUNTS
     roles = {
         client.get("/api/auth/me", headers=sign_in(client, email, password)).json()["role"]
         for email, password in DEMO_ACCOUNTS

@@ -107,13 +107,30 @@ def test_visual_score_is_saved_and_can_hold_back_genuine(client, monkeypatch):
     assert "not the probability" in body["cnn_meaning"]
 
 
-def test_blurry_photo_is_not_read_at_all(client, monkeypatch):
+def test_a_photo_without_contrast_is_not_read_at_all(client, monkeypatch):
+    """Was about blurry photos. The addendum (X2) has those read, only with fewer points."""
     fakes.text_reader_breaks(monkeypatch)
-    body = check(client, headers_for(client), BLURRY)
+    body = check(client, headers_for(client), s.to_bytes(s.darkened(PHOTO, 0.1)))
     assert body["verification_status"] == "UNABLE_TO_VERIFY"
     assert body["steps"]["ocr"] == body["steps"]["matching"] == "skipped"
     assert body["fields"] == []
     assert body["quality"]["issues"][0]["tip"]
+
+
+def test_a_difference_in_a_blurry_photo_may_be_a_reading_error(client, monkeypatch):
+    fakes.package_says(monkeypatch, *fakes.WRONG_DATE)
+    body = check(client, headers_for(client), BLURRY)
+    assert body["verification_status"] == "UNABLE_TO_VERIFY"
+    assert "may be a reading error" in body["explanation"]
+    assert any(issue.startswith("Expiry date:") for issue in body["issues"])
+
+
+def test_a_blurry_photo_never_appears_genuine(client, monkeypatch):
+    fakes.package_says(monkeypatch, *fakes.GENUINE)
+    body = check(client, headers_for(client), BLURRY)
+    assert body["verification_status"] == "UNABLE_TO_VERIFY"
+    assert "the photo is blurry" in body["explanation"]
+    assert "Hold the phone still" in body["quality"]["issues"][0]["tip"]
 
 
 def test_trained_detector_finding_no_package_ends_the_check(client, monkeypatch):
@@ -321,15 +338,17 @@ def test_progress_follows_the_check_and_is_private(client, monkeypatch):
     def look(_pixels):
         seen["mine"] = client.get(url, headers=headers).json()
         seen["theirs"] = client.get(url, headers=other).json()
+        seen["anonymous"] = client.get(url).json()
         return fakes.lines(*fakes.GENUINE)
 
     monkeypatch.setitem(ocr.ENGINES, "rapidocr", look)
     files = {"image": ("a.jpg", CLEAR)}
     sent = {**headers, "X-Check-Key": key}
     assert client.post("/api/verifications", headers=sent, files=files).status_code == 201
-    assert seen == {"mine": {"step": "ocr"}, "theirs": {"step": None}}
+    assert seen == {"mine": {"step": "ocr"}, "theirs": {"step": None}, "anonymous": {"step": None}}
     assert client.get(url, headers=headers).json() == {"step": None}
-    assert client.get(url).status_code == 401
+    # The addendum (X0) lets people check without an account. They see only their own steps.
+    assert client.get(url).json() == {"step": None}
 
 
 def test_small_photos_are_small_and_follow_the_same_access_rules(client, monkeypatch):

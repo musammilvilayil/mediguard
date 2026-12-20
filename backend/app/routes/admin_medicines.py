@@ -7,8 +7,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
-from app.database.models import Medicine, MedicineBatch, Verification
+from app.database.models import Manufacturer, Medicine, MedicineBatch, User, Verification
 from app.database.schemas import (
     BatchOut,
     BatchRequest,
@@ -17,7 +18,9 @@ from app.database.schemas import (
     MedicineRequest,
 )
 from app.errors import ApiError
-from app.services.ocr import normalize_batch
+from app.routes.admin_manufacturers import find_or_add
+from app.services.audit import Event, record
+from app.services.parsing import normalize_batch
 
 router = APIRouter()
 Db = Annotated[Session, Depends(get_db)]
@@ -30,7 +33,7 @@ def list_medicines(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict:
-    query = select(Medicine)
+    query = select(Medicine).join(Medicine.maker)
     if q and q.strip():
         text = q.strip()
         with_batch = select(MedicineBatch.medicine_id).where(
@@ -40,7 +43,7 @@ def list_medicines(
             or_(
                 Medicine.medicine_name.icontains(text, autoescape=True),
                 Medicine.generic_name.icontains(text, autoescape=True),
-                Medicine.manufacturer.icontains(text, autoescape=True),
+                Manufacturer.name.icontains(text, autoescape=True),
                 Medicine.medicine_id.in_(with_batch),
             )
         )
@@ -51,28 +54,39 @@ def list_medicines(
 
 
 @router.post("/medicines", status_code=201, response_model=MedicineOut)
-def add_medicine(body: MedicineRequest, db: Db) -> dict:
-    medicine = Medicine(**body.model_dump())
+def add_medicine(body: MedicineRequest, user: CurrentUser, db: Db) -> dict:
+    medicine = Medicine()
+    _fill(db, medicine, body)
     db.add(medicine)
+    db.flush()
+    record(db, user, Event.MEDICINE_ADDED, medicine_id=medicine.medicine_id)
     db.commit()
     return _with_count(db, medicine)
 
 
 @router.patch("/medicines/{medicine_id}", response_model=MedicineOut)
-def change_medicine(medicine_id: int, body: MedicineRequest, db: Db) -> dict:
+def change_medicine(medicine_id: int, body: MedicineRequest, user: CurrentUser, db: Db) -> dict:
     medicine = _find_medicine(db, medicine_id)
-    for name, value in body.model_dump().items():
-        setattr(medicine, name, value)
+    _fill(db, medicine, body)
+    record(db, user, Event.MEDICINE_CHANGED, medicine_id=medicine_id)
     db.commit()
     return _with_count(db, medicine)
 
 
+def _fill(db: Session, medicine: Medicine, body: MedicineRequest) -> None:
+    values = body.model_dump()
+    medicine.maker = find_or_add(db, values.pop("manufacturer"))
+    for name, value in values.items():
+        setattr(medicine, name, value)
+
+
 @router.delete("/medicines/{medicine_id}", status_code=204)
-def delete_medicine(medicine_id: int, db: Db) -> None:
+def delete_medicine(medicine_id: int, user: CurrentUser, db: Db) -> None:
     medicine = _find_medicine(db, medicine_id)
     if db.scalar(select(MedicineBatch.batch_id).where(MedicineBatch.medicine_id == medicine_id)):
         raise ApiError(409, "has_batches", "Delete this medicine's batches first.")
     db.delete(medicine)
+    record(db, user, Event.MEDICINE_DELETED, medicine_id=medicine_id)
     db.commit()
 
 
@@ -84,31 +98,32 @@ def list_batches(medicine_id: int, db: Db) -> list[MedicineBatch]:
 
 
 @router.post("/medicines/{medicine_id}/batches", status_code=201, response_model=BatchOut)
-def add_batch(medicine_id: int, body: BatchRequest, db: Db) -> MedicineBatch:
+def add_batch(medicine_id: int, body: BatchRequest, user: CurrentUser, db: Db) -> MedicineBatch:
     _find_medicine(db, medicine_id)
     _refuse_duplicate(db, medicine_id, body.batch_number)
     batch = MedicineBatch(medicine_id=medicine_id, **body.model_dump())
     db.add(batch)
-    return _save_batch(db, batch)
+    return _save_batch(db, batch, user, Event.BATCH_ADDED)
 
 
 @router.patch("/batches/{batch_id}", response_model=BatchOut)
-def change_batch(batch_id: int, body: BatchRequest, db: Db) -> MedicineBatch:
+def change_batch(batch_id: int, body: BatchRequest, user: CurrentUser, db: Db) -> MedicineBatch:
     batch = _find_batch(db, batch_id)
     _refuse_duplicate(db, batch.medicine_id, body.batch_number, except_id=batch_id)
     for name, value in body.model_dump().items():
         setattr(batch, name, value)
-    return _save_batch(db, batch)
+    return _save_batch(db, batch, user, Event.BATCH_CHANGED)
 
 
 @router.delete("/batches/{batch_id}", status_code=204)
-def delete_batch(batch_id: int, db: Db) -> None:
+def delete_batch(batch_id: int, user: CurrentUser, db: Db) -> None:
     batch = _find_batch(db, batch_id)
     if db.scalar(select(Verification.verification_id).where(Verification.batch_id == batch_id)):
         raise ApiError(
             409, "batch_in_use", "Past checks matched this batch, so it cannot be deleted."
         )
     db.delete(batch)
+    record(db, user, Event.BATCH_DELETED, batch_id=batch_id, medicine_id=batch.medicine_id)
     db.commit()
 
 
@@ -138,8 +153,10 @@ def _refuse_duplicate(
             raise _duplicate()
 
 
-def _save_batch(db: Session, batch: MedicineBatch) -> MedicineBatch:
+def _save_batch(db: Session, batch: MedicineBatch, user: User, event: Event) -> MedicineBatch:
     try:
+        db.flush()
+        record(db, user, event, batch_id=batch.batch_id, medicine_id=batch.medicine_id)
         db.commit()
     except IntegrityError:  # someone else added the same batch a moment ago
         db.rollback()
@@ -156,5 +173,6 @@ def _with_count(db: Session, medicine: Medicine) -> dict:
     count = select(func.count()).where(MedicineBatch.medicine_id == medicine.medicine_id)
     return {
         **{column.name: getattr(medicine, column.name) for column in Medicine.__table__.columns},
+        "manufacturer": medicine.manufacturer,
         "batch_count": db.scalar(count),
     }

@@ -1,13 +1,19 @@
-"""Runs one verification, from uploaded bytes to a saved result."""
+"""Runs one check, from uploaded bytes to a saved result.
 
-import json
+preview_photo      reads the photo and saves nothing, so that the form can be filled in
+run_verification   reads the photo, applies what was corrected in the form, compares,
+                   decides and saves
+"""
+
+import hashlib
 import logging
 import threading
 import time
+from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, replace
-from datetime import UTC, datetime
+from dataclasses import dataclass, field, replace
+from datetime import UTC, date, datetime
 
 import cv2
 import numpy as np
@@ -15,60 +21,109 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.database.models import User, Verification, VerificationDetail
+from app.database.models import User, Verification
 from app.errors import ApiError
 from app.middleware import without_text
-from app.services import classifier, detection, matching, ocr
-from app.services.classifier import ClassifierResult
-from app.services.decision import Decision, decide
+from app.services import classifier, detection, edits, findings, gemini, matching, ocr
+from app.services.decision import Doubts, decide, is_expired
 from app.services.detection import Box, DetectionResult
-from app.services.matching import MatchResult
-from app.services.ocr import OcrResult
-from app.services.quality import QualityReport, assess_quality
+from app.services.parsing import Field, OcrResult
+from app.services.qr import QrResult, read_qr
+from app.services.quality import assess_quality
+from app.services.record import Evidence, Outcome, new_verification
 from app.services.storage import delete_image, save_image
 from app.services.uploads import PreparedImage, prepare_upload
 
 logger = logging.getLogger("mediguard")
-ANALYSIS_VERSION = 2
+Report = Callable[[str], None]
 # Reading a photo uses every processor core, and the models are not safe to share between
 # threads, so photos are checked one at a time.
 _turn = threading.Lock()
-_MAX_STORED_LINES, _MAX_LINE_LENGTH = 60, 120
 
 
-@dataclass
-class Evidence:
-    quality: QualityReport
-    detection: DetectionResult | None = None
-    text: OcrResult | None = None
-    match: MatchResult | None = None
-    cnn: ClassifierResult = classifier.UNAVAILABLE
+def _nobody(_step: str) -> None:
+    pass
 
 
 def run_verification(
     db: Session,
-    user: User,
+    user: User | None,
     data: bytes,
     settings: Settings,
-    report: Callable[[str], None] = lambda _step: None,
+    report: Report = _nobody,
+    typed: dict[str, str] | None = None,
 ) -> Verification:
-    """`report` is told the name of each step as it starts."""
-    timings: dict[str, int] = {}
-    # Ends the transaction that loaded the user, so waiting uploads do not hold connections.
-    db.commit()
-    with _one_at_a_time(settings):
-        with _timed("prepare", timings):
-            image = prepare_upload(data, settings)
-        evidence = _gather_evidence(db, image, settings, timings, report)
-    decision = decide(
-        evidence.quality,
-        evidence.detection,
-        evidence.match,
-        evidence.cnn,
-        settings,
-        datetime.now(UTC).date(),
+    """`report` is told the name of each step as it starts. `typed` holds the form's details."""
+    for name, text in (typed or {}).items():
+        edits.typed_field(name, text)  # refuses a date that is none, before any work is done
+    image, reading = _read(db, data, settings, report)
+    evidence, timings = replace(reading.evidence), dict(reading.timings)
+    outcome = assess(db, evidence, settings, timings, report, typed)
+    return _save(db, user, image, evidence, outcome, timings, settings)
+
+
+def assess(
+    db: Session,
+    evidence: Evidence,
+    settings: Settings,
+    timings: dict[str, int],
+    report: Report = _nobody,
+    typed: dict[str, str] | None = None,
+) -> Outcome:
+    """Compares and decides. Puts the corrected text and the comparison into `evidence`."""
+    edited: dict[str, str | None] = {}
+    against: tuple[str, ...] = ()
+    if evidence.text:
+        report("matching")
+        with _step("matching", timings):
+            read = evidence.text
+            before = matching.match_package(db, read, settings)
+            read = edits.settle_name(read, before)
+            evidence.text, edited = edits.apply(read, typed or {}, settings)
+            evidence.match, against = edits.match_with_edits(
+                db, read, evidence.text, before, edited, settings
+            )
+    today = datetime.now(UTC).date()
+    doubts = _doubts(evidence, against, settings)
+    return Outcome(
+        decision=decide(
+            evidence.quality,
+            evidence.detection,
+            evidence.match,
+            evidence.cnn,
+            settings,
+            today,
+            doubts,
+        ),
+        findings=findings.collect(
+            quality=evidence.quality,
+            detection=evidence.detection,
+            text=evidence.text,
+            qr=evidence.qr,
+            match=evidence.match,
+            cnn=evidence.cnn,
+            doubts=doubts,
+            edited=edited,
+            settings=settings,
+            today=today,
+        ),
+        confidence=findings.confidence(evidence.quality, evidence.match),
+        expired=is_expired(evidence.match, _clear_expiry(evidence.text, settings), today),
+        edited=edited,
     )
-    return _save(db, user, image, evidence, decision, timings, settings)
+
+
+def preview_photo(
+    db: Session, data: bytes, settings: Settings, report: Report = _nobody
+) -> Evidence:
+    """What the photo says. The final check of the same photo does not read it again."""
+    _, reading = _read(db, data, settings, report, remember=True)
+    evidence = replace(reading.evidence)
+    if evidence.text:
+        with _step("matching", {}):
+            before = matching.match_package(db, evidence.text, settings)
+        evidence.text = edits.settle_name(evidence.text, before)
+    return evidence
 
 
 def warm_up(settings: Settings) -> None:
@@ -82,6 +137,76 @@ def warm_up(settings: Settings) -> None:
         logger.info("Models are loaded.")
     except Exception as exc:
         logger.error("Loading the models failed: %s", type(exc).__name__)
+
+
+# --- Photos that were read a moment ago ------------------------------------------------
+
+
+@dataclass
+class Reading:
+    evidence: Evidence
+    timings: dict[str, int]
+    at: float = field(default_factory=time.monotonic)
+
+
+_KEEP_SECONDS, _KEEP_READINGS = 10 * 60, 8
+_recent: OrderedDict[str, Reading] = OrderedDict()
+_recent_lock = threading.Lock()
+
+
+def forget_readings() -> None:
+    with _recent_lock:
+        _recent.clear()
+
+
+def is_remembered(data: bytes) -> bool:
+    return _recall(_fingerprint(data)) is not None
+
+
+def _fingerprint(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _recall(key: str) -> Reading | None:
+    """Only somebody who sends the very same file gets its reading."""
+    with _recent_lock:
+        for old in [k for k, r in _recent.items() if time.monotonic() - r.at > _KEEP_SECONDS]:
+            del _recent[old]
+        return _recent.get(key)
+
+
+# --- Reading one photo --------------------------------------------------------------------
+
+
+def _read(
+    db: Session, data: bytes, settings: Settings, report: Report, *, remember: bool = False
+) -> tuple[PreparedImage, Reading]:
+    # Ends the transaction that loaded the user, so waiting uploads do not hold connections.
+    db.commit()
+    timings: dict[str, int] = {}
+    key = _fingerprint(data)
+    if known := _recall(key):
+        return prepare_upload(data, settings), known
+    with _one_at_a_time(settings):
+        with _timed("prepare", timings):
+            image = prepare_upload(data, settings)
+        started = time.monotonic()
+        evidence, asked = gather_evidence(image, settings, timings, report)
+    if asked:
+        # Outside the turn, so that a slow answer from Gemini does not hold up other photos.
+        report("opinion")
+        with _timed("opinion", timings):
+            left = settings.gemini_timeout_seconds - (time.monotonic() - started)
+            evidence.opinion = gemini.finish(asked, max(1, left))
+        if evidence.text:
+            evidence.text = gemini.fill_in(evidence.text, evidence.opinion, settings)
+    reading = Reading(evidence, timings)
+    if remember:
+        with _recent_lock:
+            _recent[key] = reading
+            while len(_recent) > _KEEP_READINGS:
+                _recent.popitem(last=False)
+    return image, reading
 
 
 @contextmanager
@@ -106,47 +231,16 @@ def _timed(step: str, timings: dict[str, int]) -> Iterator[None]:
     timings[step] = round((time.perf_counter() - started) * 1000)
 
 
-def _gather_evidence(
-    db: Session,
-    image: PreparedImage,
-    settings: Settings,
-    timings: dict[str, int],
-    report: Callable[[str], None],
-) -> Evidence:
-    """A model that is not installed is skipped. A model that breaks stops the check."""
-    step = "quality"
+@contextmanager
+def _step(name: str, timings: dict[str, int]) -> Iterator[None]:
+    """A model that is not installed is skipped. One that breaks stops the check, openly."""
     try:
-        pixels = image.pixels
-        report(step)
-        with _timed(step, timings):
-            size = (image.original_width, image.original_height)
-            evidence = Evidence(assess_quality(pixels, settings, original_size=size))
-        if not evidence.quality.usable:
-            return evidence
-
-        step = "detection"
-        report(step)
-        with _timed(step, timings):
-            evidence.detection = detection.detect_package(pixels, settings)
-        if evidence.detection.rules_out_a_package:
-            return evidence
-
-        step = "ocr"
-        report(step)
-        with _timed(step, timings):
-            evidence.text = _read_text(pixels, evidence.detection, settings)
-        step = "cnn"
-        report(step)
-        with _timed(step, timings):
-            evidence.cnn = classifier.classify(_package_view(pixels, evidence.detection), settings)
-        step = "matching"
-        report(step)
-        with _timed(step, timings):
-            evidence.match = matching.match_package(db, evidence.text, settings)
-    except SQLAlchemyError:
-        raise  # answered as a database problem
+        with _timed(name, timings):
+            yield
+    except (SQLAlchemyError, ApiError):
+        raise  # a database problem has its own answer
     except Exception as exc:
-        logger.error("The %s step failed: %s", step, without_text(exc))
+        logger.error("The %s step failed: %s", name, without_text(exc))
         raise ApiError(
             503,
             "analysis_unavailable",
@@ -154,7 +248,48 @@ def _gather_evidence(
             "Nothing was verified. Try again in a moment.",
             retryable=True,
         ) from None
-    return evidence
+
+
+def gather_evidence(
+    image: PreparedImage, settings: Settings, timings: dict[str, int], report: Report = _nobody
+):
+    """(evidence without the comparison, Gemini's pending answer or None)."""
+    pixels = image.pixels
+    report("quality")
+    with _step("quality", timings):
+        size = (image.original_width, image.original_height)
+        evidence = Evidence(assess_quality(pixels, settings, original_size=size))
+    if not evidence.quality.usable:
+        if gemini.is_configured(settings):
+            evidence.opinion = gemini.SKIPPED
+        return evidence, None
+
+    report("detection")
+    with _step("detection", timings):
+        evidence.detection = detection.detect_package(pixels, settings)
+    if evidence.detection.rules_out_a_package:
+        if gemini.is_configured(settings):
+            evidence.opinion = gemini.SKIPPED
+        return evidence, None
+    asked = gemini.start(image.picture, settings)
+
+    with _step("qr", timings):
+        evidence.qr = read_qr(pixels)
+    report("ocr")
+    with _step("ocr", timings):
+        evidence.text = _with_qr(_read_text(pixels, evidence.detection, settings), evidence.qr)
+    report("cnn")
+    with _step("cnn", timings):
+        evidence.cnn = classifier.classify(_package_view(pixels, evidence.detection), settings)
+    return evidence, asked
+
+
+def _with_qr(text: OcrResult, qr: QrResult) -> OcrResult:
+    """The QR code's batch number is only used when none is printed clearly with a label."""
+    own = text.batch_number
+    if not qr.batch_value or (own and own.labelled):
+        return text
+    return replace(text, batch_number=Field(qr.batch, qr.batch_value, 1.0, source="qr"))
 
 
 def _package_view(pixels: np.ndarray, found: DetectionResult) -> np.ndarray:
@@ -173,20 +308,28 @@ def _read_text(pixels: np.ndarray, found: DetectionResult, settings: Settings) -
     The closer look is the package area, enlarged and with more contrast, which helps with
     small or faint batch strips.
     """
-    first = ocr.read_package(pixels, settings)
-    if first.batch_number and first.expiry_date:
+    first = ocr.read_photo(pixels, settings)
+    if not first.available or (_labelled(first.batch_number) and _labelled(first.expiry_date)):
         return first
     area = _package_area(pixels, found)
     closer, scale = _enhance(_package_view(pixels, found))
     origin = (area.left, area.top) if area else (0, 0)
     second = ocr.read_package(closer, settings, origin=origin, scale=scale)
-    return replace(
-        first,
-        lines=first.lines or second.lines,
-        batch_number=first.batch_number or second.batch_number,
-        manufacturing_date=first.manufacturing_date or second.manufacturing_date,
-        expiry_date=first.expiry_date or second.expiry_date,
-    )
+    names = ("batch_number", "manufacturing_date", "expiry_date", "composition", "manufacturer")
+    better = {
+        name: getattr(second, name)
+        for name in names
+        # Print next to its label is worth more than a guess from the first look.
+        if not _labelled(getattr(first, name))
+        and (getattr(first, name) is None or _labelled(getattr(second, name)))
+    }
+    if not first.lines:
+        better |= {"lines": second.lines, "medicine_name": second.medicine_name}
+    return replace(first, **better)
+
+
+def _labelled(found) -> bool:
+    return found is not None and found.labelled
 
 
 def _enhance(pixels: np.ndarray) -> tuple[np.ndarray, float]:
@@ -198,112 +341,56 @@ def _enhance(pixels: np.ndarray) -> tuple[np.ndarray, float]:
     return cv2.cvtColor(clearer, cv2.COLOR_GRAY2RGB), max(1.0, scale)
 
 
+# --- Deciding and saving ----------------------------------------------------------------------
+
+
+def _clear_expiry(text: OcrResult | None, settings: Settings) -> date | None:
+    found = text.expiry_date if text else None
+    return found.value if found and found.confidence >= settings.ocr_min_confidence else None
+
+
+def _doubts(evidence: Evidence, against: tuple[str, ...], settings: Settings) -> Doubts:
+    text, qr = evidence.text, evidence.qr
+    if text is None:
+        return Doubts()
+    dates = (text.manufacturing_date, text.expiry_date)
+    sure = all(
+        day and matching.is_certain(day) and day.confidence >= settings.ocr_min_confidence
+        for day in dates
+    )
+    batch = text.batch_number
+    other = (
+        qr.batch
+        if batch and qr.batch_value and not matching.same_batch_shape(batch.value, qr.batch_value)
+        else None
+    )
+    return Doubts(
+        dates_contradict=sure and dates[1].value < dates[0].value,
+        other_batch_in_qr=other,
+        edited_against_photo=against,
+        ai_suspicion=evidence.opinion.suspicion,
+    )
+
+
 def _save(
     db: Session,
-    user: User,
+    user: User | None,
     image: PreparedImage,
     evidence: Evidence,
-    decision: Decision,
+    outcome: Outcome,
     timings: dict[str, int],
     settings: Settings,
 ) -> Verification:
-    text, match, cnn = evidence.text, evidence.match, evidence.cnn
-    verification = Verification(
-        user_id=user.user_id,
-        batch_id=match.batch.batch_id if match and match.batch else None,
-        image_path=save_image(image, settings),
-        verification_status=decision.status,
-        details=VerificationDetail(
-            ocr_medicine_name=match.name_read[:150] if match and match.name_read else None,
-            ocr_batch_number=text.batch_number.raw[:100] if text and text.batch_number else None,
-            ocr_manufacturing_date=_date(text, "manufacturing_date"),
-            ocr_expiry_date=_date(text, "expiry_date"),
-            yolo_detected=bool(evidence.detection and evidence.detection.yolo_detected),
-            cnn_score=cnn.score,
-            database_match=_database_match(match),
-            ai_analysis=json.dumps(_analysis(image, evidence, decision, timings, settings)),
-        ),
-    )
+    image_path = save_image(image, settings)
     try:
+        verification = new_verification(
+            user, image, image_path, evidence, outcome, timings, settings
+        )
         db.add(verification)
         db.commit()
     except Exception:
         db.rollback()
-        delete_image(verification.image_path, settings)
+        delete_image(image_path, settings)
         raise
     db.refresh(verification)
     return verification
-
-
-def _date(text: OcrResult | None, name: str):
-    found = getattr(text, name) if text else None
-    return found.value if found else None
-
-
-def _database_match(match: MatchResult | None) -> bool | None:
-    """True: batch found and nothing differs. False: something differs. None: not known."""
-    if match is None:
-        return None
-    if match.conflicts:
-        return False
-    return True if match.batch else None
-
-
-def _fields(image: PreparedImage, text: OcrResult, match: MatchResult) -> list[dict]:
-    """The comparison, with where each detail is in the photo as shares of its width and height."""
-    height, width = image.pixels.shape[:2]
-    name = next((line for line in text.name_candidates if line.text == match.name_read), None)
-    areas = {
-        "medicine_name": name.part(0, len(name.text)) if name else (),
-        **{
-            field: getattr(text, field).area if getattr(text, field) else ()
-            for field in ("batch_number", "manufacturing_date", "expiry_date")
-        },
-    }
-    return [
-        asdict(field)
-        | {"area": [[round(x / width, 4), round(y / height, 4)] for x, y in areas[field.field]]}
-        for field in match.fields
-    ]
-
-
-def _analysis(
-    image: PreparedImage,
-    evidence: Evidence,
-    decision: Decision,
-    timings: dict[str, int],
-    settings: Settings,
-) -> dict:
-    found, text, match, cnn = evidence.detection, evidence.text, evidence.match, evidence.cnn
-    read = text.to_dict() if text else None
-    if read:
-        read["lines"] = [
-            {**line, "text": line["text"][:_MAX_LINE_LENGTH]}
-            for line in read["lines"][:_MAX_STORED_LINES]
-        ]
-    skipped = "skipped"
-    return {
-        "version": ANALYSIS_VERSION,
-        "reason": decision.reason,
-        "explanation": decision.explanation,
-        "warnings": list(decision.warnings),
-        "steps": {
-            "quality": "passed" if evidence.quality.usable else "failed",
-            "detection": _detection_step(found) if found else skipped,
-            "ocr": ("done" if text.lines else "no_text") if text else skipped,
-            "cnn": skipped if match is None else ("done" if cnn.available else "not_available"),
-            "matching": "done" if match else skipped,
-        },
-        "quality": evidence.quality.to_dict(),
-        "fields": _fields(image, text, match) if match else [],
-        "detection": asdict(found) if found else None,
-        "ocr": {"engine": settings.ocr_engine, **read} if read else None,
-        "cnn": asdict(cnn),
-        "timings_ms": timings,
-    }
-
-
-def _detection_step(found: DetectionResult) -> str:
-    if found.method == "custom":
-        return "found" if found.package else "nothing_found"
-    return "not_available"  # the trained package model is missing; a fallback was used

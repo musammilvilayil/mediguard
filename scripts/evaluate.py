@@ -23,7 +23,6 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
-from datetime import UTC, datetime
 from functools import lru_cache
 from io import BytesIO
 from itertools import pairwise
@@ -38,9 +37,8 @@ import drawn_boxes  # noqa: E402
 import numpy as np  # noqa: E402
 import sources  # noqa: E402
 from app.config import Settings  # noqa: E402
-from app.database.models import Base, Medicine, MedicineBatch  # noqa: E402
+from app.database.models import Base, Manufacturer, Medicine, MedicineBatch  # noqa: E402
 from app.services import matching, ocr, verification  # noqa: E402
-from app.services.decision import decide  # noqa: E402
 from app.services.quality import assess_quality  # noqa: E402
 from app.services.uploads import prepare_upload  # noqa: E402
 from PIL import Image, UnidentifiedImageError  # noqa: E402
@@ -102,8 +100,9 @@ def _brands() -> Session:
     """Reference records that hold every brand of the set, as a real service would."""
     listing = json.loads((_italian() / "medicines.json").read_text(encoding="utf-8"))
     session = empty_records()
+    maker = Manufacturer(name="SAMPLE")
     for brand in sorted({brand_of(item["nome"]) for item in listing}):
-        session.add(Medicine(medicine_name=brand, manufacturer="SAMPLE", generic_name=brand))
+        session.add(Medicine(medicine_name=brand, maker=maker, generic_name=brand))
     session.flush()
     return session
 
@@ -130,8 +129,8 @@ def _read_name(job: tuple[str, str]) -> dict:
     result = ocr.read_package(pixels, SETTINGS)
     text = matching.normalize_name(" ".join(line.text for line in result.lines))
     joined, wanted = text.replace(" ", ""), brand.replace(" ", "")
-    status, medicine, _ = matching._match_name(_brands(), result, SETTINGS)
-    found = medicine.medicine_name if medicine else None
+    match = matching._match_name(_brands(), result, SETTINGS)
+    found = match.medicine.medicine_name if match.medicine else None
     quality = assess_quality(pixels, SETTINGS)
     return {
         "opened": True,
@@ -139,7 +138,7 @@ def _read_name(job: tuple[str, str]) -> dict:
         "nearly": fuzz.partial_ratio(wanted, joined) >= 85 if joined else False,
         "cer": 1 - fuzz.partial_ratio(wanted, joined) / 100 if joined else 1.0,
         "identified": _verdict(brand, found),
-        "status": str(status),
+        "status": str(match.status),
         "issues": [issue.code for issue in quality.issues],
         "brand": brand,
         "found": found,
@@ -259,7 +258,7 @@ def size(options) -> dict:
     }
 
 
-SHARPNESS_STEPS = (0, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 1)
+SHARPNESS_STEPS = (0, 5, 10, 15, 20, 25, 40, 60, 100, 200, 100_000)
 
 
 def _shaken(pixels: np.ndarray, length: int, angle: float) -> np.ndarray:
@@ -316,6 +315,8 @@ CASES = {
     "wrong expiry date": "SUSPICIOUS",
     "wrong manufacturing date": "SUSPICIOUS",
     "batch of another medicine": "SUSPICIOUS",
+    "misspelled name": "SUSPICIOUS",
+    "expired, matches the record": "APPEARS_GENUINE",
     "batch not in the records": "UNABLE_TO_VERIFY",
     "medicine not in the records": "UNABLE_TO_VERIFY",
     "blurry photo": "UNABLE_TO_VERIFY",
@@ -332,25 +333,39 @@ def empty_records() -> Session:
 @lru_cache(maxsize=1)
 def _records() -> tuple[Session, list[drawn_boxes.Box]]:
     rng, session, boxes, taken = np.random.default_rng(99), empty_records(), [], set()
+    maker = Manufacturer(name="SAMPLE")
     while len(boxes) < RECORDS:
         box = drawn_boxes.random_box(rng)
         if box.name in taken:
             continue
         taken.add(box.name)
         boxes.append(box)
-        medicine = Medicine(medicine_name=box.name, manufacturer="SAMPLE", generic_name="SAMPLE")
+        medicine = Medicine(medicine_name=box.name, maker=maker, generic_name="SAMPLE")
         session.add(medicine)
         session.flush()
-        session.add(
-            MedicineBatch(
-                medicine_id=medicine.medicine_id,
-                batch_number=box.batch,
-                manufacturing_date=box.made,
-                expiry_date=box.expires,
+        for recorded in (box, _expired(box)):
+            session.add(
+                MedicineBatch(
+                    medicine_id=medicine.medicine_id,
+                    batch_number=recorded.batch,
+                    manufacturing_date=recorded.made,
+                    expiry_date=recorded.expires,
+                )
             )
-        )
     session.commit()
     return session, boxes
+
+
+def _expired(box: drawn_boxes.Box) -> drawn_boxes.Box:
+    """Another batch of the same medicine, made four years earlier."""
+    return replace(drawn_boxes.with_dates(box, made=-48, expires=-48), batch=f"OLD{box.batch}")
+
+
+def _misspelled(name: str, rng: np.random.Generator) -> str:
+    """One letter in the middle replaced by one that looks different."""
+    place = int(rng.integers(2, name.index(" ") - 1))
+    wrong = rng.choice([letter for letter in "aefkmprtuwx" if letter != name[place].lower()])
+    return f"{name[:place]}{wrong}{name[place + 1 :]}"
 
 
 def _photo_of(case: str, index: int, hard: bool) -> np.ndarray:
@@ -365,6 +380,10 @@ def _photo_of(case: str, index: int, hard: bool) -> np.ndarray:
         box = drawn_boxes.with_dates(box, made=-int(rng.choice([2, 6, 12])))
     elif case == "batch of another medicine":
         box = replace(box, batch=boxes[(index + 7) % RECORDS].batch)
+    elif case == "misspelled name":
+        box = replace(box, name=_misspelled(box.name, rng))
+    elif case == "expired, matches the record":
+        box = _expired(box)
     elif case == "batch not in the records":
         box = replace(box, batch=f"ZZ{rng.integers(10000, 99999)}")
     elif case == "medicine not in the records":
@@ -387,18 +406,16 @@ def _check(job: tuple[str, int, bool]) -> dict:
     case, index, hard = job
     session, boxes = _records()
     image = prepare_upload(_jpeg(_photo_of(case, index, hard)), SETTINGS)
-    evidence = verification._gather_evidence(session, image, SETTINGS, {}, lambda _step: None)
-    today = datetime.now(UTC).date()
-    decision = decide(
-        evidence.quality, evidence.detection, evidence.match, evidence.cnn, SETTINGS, today
-    )
-    match = evidence.match
+    evidence, _ = verification.gather_evidence(image, SETTINGS, {})
+    outcome = verification.assess(session, evidence, SETTINGS, {})
+    decision, match = outcome.decision, evidence.match
     right = boxes[index % RECORDS].name
     return {
         "case": case,
         "hard": hard,
         "status": str(decision.status),
         "reason": decision.reason,
+        "expired": outcome.expired,
         "record_found": bool(match and match.batch and match.batch.medicine.medicine_name == right),
     }
 
@@ -411,8 +428,9 @@ def decisions(options) -> dict:
     def summary(part: list[dict]) -> dict:
         conflict = [r for r in part if CASES[r["case"]] == "SUSPICIOUS"]
         others = [r for r in part if CASES[r["case"]] != "SUSPICIOUS"]
-        good = [r for r in part if r["case"] == "matches the record"]
+        good = [r for r in part if CASES[r["case"]] == "APPEARS_GENUINE"]
         recorded = [r for r in part if r["case"] in list(CASES)[:3]]
+        expired = [r for r in part if r["case"].startswith("expired")]
 
         def share(rows: list[dict], status: str) -> dict:
             return rate(sum(r["status"] == status for r in rows), len(rows))
@@ -424,6 +442,7 @@ def decisions(options) -> dict:
             "false_alerts": share(others, "SUSPICIOUS"),
             "false_alerts_on_matching": share(good, "SUSPICIOUS"),
             "inconclusive_on_readable": share(good + conflict, "UNABLE_TO_VERIFY"),
+            "expired_noticed": rate(sum(r["expired"] for r in expired), len(expired)),
             "genuine_without_match": share([r for r in others if r not in good], "APPEARS_GENUINE"),
         }
 
@@ -475,7 +494,8 @@ def speed(options) -> dict:
             started = time.perf_counter()
             image = prepare_upload(data, SETTINGS)
             timings["prepare"] = round((time.perf_counter() - started) * 1000)
-            verification._gather_evidence(session, image, SETTINGS, timings, lambda _step: None)
+            evidence, _ = verification.gather_evidence(image, SETTINGS, timings)
+            verification.assess(session, evidence, SETTINGS, timings)
             timings["total"] = round((time.perf_counter() - started) * 1000)
             runs.append(timings)
             peak = max(peak, megabytes())

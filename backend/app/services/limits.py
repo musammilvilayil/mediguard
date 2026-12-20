@@ -13,6 +13,7 @@ from collections.abc import Callable, Hashable
 from fastapi import Request
 
 from app.config import Settings
+from app.database.models import User
 from app.errors import ApiError
 
 # More keys than this means an attack from many addresses, so old ones are cleared out.
@@ -65,7 +66,12 @@ class Limits:
         # Many people can share one address, so this is ten times as generous.
         self._guesses_from = RateLimit(settings.max_wrong_passwords * 10, quarter)
         self._accounts_from = RateLimit(settings.max_new_accounts_per_hour, 60 * 60)
-        self._uploads = RateLimit(settings.max_checks_per_10_minutes, 10 * 60)
+        ten_minutes = 10 * 60
+        self._checks = RateLimit(settings.max_checks_per_10_minutes, ten_minutes)
+        self._anonymous_checks = RateLimit(
+            settings.max_anonymous_checks_per_10_minutes, ten_minutes
+        )
+        self._anonymous_reports = RateLimit(settings.max_anonymous_reports_per_hour, 60 * 60)
 
     def address(self, request: Request) -> str:
         """nginx states the visitor's address. Without a proxy anybody could write that header."""
@@ -88,9 +94,18 @@ class Limits:
         if wait := self._accounts_from.use(self.address(request)):
             raise _too_many("too_many_accounts", "Too many new accounts from this network.", wait)
 
-    def before_check(self, user_id: int) -> None:
-        if wait := self._uploads.use(user_id):
+    def before_check(self, request: Request, user: User | None, kind: str = "check") -> None:
+        """Previews, checks and web lookups are counted apart, each with the same limit."""
+        if user:
+            wait = self._checks.use((kind, user.user_id))
+        else:
+            wait = self._anonymous_checks.use((kind, self.address(request)))
+        if wait:
             raise _too_many("too_many_checks", "That was a lot of photos in a short time.", wait)
+
+    def before_anonymous_report(self, request: Request) -> None:
+        if wait := self._anonymous_reports.use(self.address(request)):
+            raise _too_many("too_many_reports", "Too many requests from this network.", wait)
 
 
 def _too_many(code: str, problem: str, wait: float) -> ApiError:

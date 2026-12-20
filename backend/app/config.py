@@ -15,7 +15,10 @@ MODEL_DIR = BACKEND_DIR / "model_weights"
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=REPO_DIR / ".env", env_ignore_empty=True, extra="ignore"
+        # .env wins over config.txt, and the real environment wins over both.
+        env_file=(REPO_DIR / "config.txt", REPO_DIR / ".env"),
+        env_ignore_empty=True,
+        extra="ignore",
     )
 
     app_env: Literal["development", "test", "production"] = "development"
@@ -26,7 +29,7 @@ class Settings(BaseSettings):
     db_host: str = "127.0.0.1"
     mysql_port: int = 3307
     mysql_database: str = "mediguard_db"
-    # Holds only Alembic's version table, so mysql_database has exactly the six app tables.
+    # Holds only Alembic's version table, so mysql_database has exactly the nine app tables.
     mysql_meta_database: str = "mediguard_meta"
     mysql_app_user: str = "mediguard_app"
     mysql_app_password: SecretStr = SecretStr("")
@@ -52,16 +55,26 @@ class Settings(BaseSettings):
     # Larger photos are shrunk to this before they are checked and stored.
     max_image_side: int = Field(default=4096, gt=0)
     max_checks_per_10_minutes: int = Field(default=30, gt=0)
+    # Without an account people are counted by address, which several may share.
+    max_anonymous_checks_per_10_minutes: int = Field(default=15, gt=0)
+    # How long somebody without an account can open the result of their own check.
+    check_pass_hours: int = Field(default=24, gt=0)
+    max_anonymous_reports_per_hour: int = Field(default=10, gt=0)
     # Photos and the text read from them are deleted after this many days. 0 keeps them.
     retention_days: int = Field(default=90, ge=0)
 
-    # Image quality. How these were chosen: docs/QUALITY_THRESHOLDS.md
-    quality_min_short_side: int = 480
-    quality_min_sharpness: float = 0.09
-    quality_min_brightness: float = 30.0
-    quality_max_brightness: float = 225.0
-    quality_min_contrast: float = 18.0
-    quality_max_glare_ratio: float = 0.05
+    # Image quality. What each one does: docs/QUALITY_THRESHOLDS.md
+    # Below these two a photo is refused.
+    quality_min_side: int = 120
+    quality_min_contrast: float = 8.0
+    # The others lower the score and are shown as a problem.
+    quality_low_side: int = 180
+    quality_blurry: float = 25.0
+    quality_soft: float = 60.0
+    quality_dark: float = 45.0
+    quality_bright: float = 235.0
+    quality_glare: float = 0.28
+    quality_low_contrast: float = 18.0
 
     # Models. A missing file is fine: the check continues without it and says so.
     yolo_weights: Path = MODEL_DIR / "package_yolov8n.pt"
@@ -77,10 +90,23 @@ class Settings(BaseSettings):
     # Decision rules
     # Text read with less confidence than this is never used as evidence.
     ocr_min_confidence: float = Field(default=0.80, ge=0, le=1)
-    # 0 to 100. How close a name must be to a recorded one to be called a partial match.
-    match_partial_score: float = Field(default=85, ge=0, le=100)
+    # 0 to 100. How close a name must be to a recorded one to be called a possible misspelling.
+    match_partial_score: float = Field(default=80, ge=0, le=100)
+    # From this reading confidence on, a misspelled name counts as printed that way. It then
+    # disagrees with the record, if the batch number belongs to the medicine with the right name.
+    name_sure_confidence: float = Field(default=0.98, ge=0, le=1)
+    # The same for the manufacturer, after leaving out words such as "Pharma" and "Ltd".
+    maker_same_score: float = Field(default=95, ge=0, le=100)
+    maker_partial_score: float = Field(default=75, ge=0, le=100)
     # A CNN score at or above this stops a package from being called APPEARS_GENUINE.
     cnn_max_score: float = Field(default=0.50, ge=0, le=1)
+
+    # Optional second opinion by Google Gemini. Without a key nothing is sent anywhere.
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_timeout_seconds: float = Field(default=12, gt=0)
+    # How much Gemini's opinion counts in the visual score. It never decides a result alone.
+    gemini_weight: float = Field(default=0.5, ge=0, le=1)
 
     @field_validator("jwt_secret")
     @classmethod

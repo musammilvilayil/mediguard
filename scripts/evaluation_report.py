@@ -105,8 +105,8 @@ def size_section(result: dict) -> list[str]:
         for side, part in result.items()
     ]
     return [
-        "The same clear boxes, shrunk. The box fills about 70% of the width. This decides "
-        "`QUALITY_MIN_SHORT_SIDE`, below which a photo is refused.",
+        "The same clear boxes, shrunk. The box fills about 70% of the width. Photos with a shorter side "
+        "below `QUALITY_LOW_SIDE` lose points, and those below `QUALITY_MIN_SIDE` are refused.",
         table(["Shorter side", "CER", "Batch right", "Expiry right"], rows),
     ]
 
@@ -130,7 +130,8 @@ def blur_section(result: dict) -> list[str]:
     return [
         "Drawn boxes, half of them hard, more and more out of focus or shaken in a random direction, grouped by "
         "the sharpness the app measures. "
-        "This decides `QUALITY_MIN_SHARPNESS`, below which a photo is refused.",
+        "A photo below `QUALITY_BLURRY` loses 30 points, and one below `QUALITY_SOFT` 10. A difference from the "
+        "records in a blurry photo is never called suspicious, because it may be a reading error.",
         table(head, rows),
     ]
 
@@ -147,6 +148,7 @@ def decisions_section(result: dict) -> list[str]:
         "false_alerts": "False alerts: any other photo is called suspicious",
         "false_alerts_on_matching": "False alerts on boxes that match their record",
         "genuine_without_match": "Appears genuine without a matching record",
+        "expired_noticed": "An expired box is reported as expired",
         "inconclusive_on_readable": "Inconclusive, although the photo shows a recorded batch",
     }
     rows = [
@@ -155,16 +157,16 @@ def decisions_section(result: dict) -> list[str]:
     ]
     return [
         f"Complete checks, from the uploaded file to the answer, against {result['records']} made-up records. Half the "
-        "photos are clear and half are hard. No trained detector or visual model took part.",
+        "photos are clear and half are hard. No trained detector, visual model or Gemini took part.",
         table(["What the photo shows", "Right answer", "Genuine", "Suspicious", "Unable"], cases),
         table(["", "Clear photos", "Hard photos"], rows),
-        "A suspicious box here is one whose printed batch or dates differ from its record. "
+        "A suspicious box here is one whose printed batch, dates or name differ from its record. "
         "That is all the app can notice. **A copy with the right batch number and dates would pass.**",
     ]
 
 
 def speed_section(result: dict) -> list[str]:
-    steps = ["prepare", "quality", "detection", "ocr", "cnn", "matching", "total"]
+    steps = ["prepare", "quality", "detection", "qr", "ocr", "cnn", "matching", "total"]
     rows = [
         [
             name,

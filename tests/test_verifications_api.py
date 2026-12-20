@@ -50,9 +50,10 @@ def test_photo_without_any_text_is_saved_as_unable_to_verify(client):
 def test_blurry_photo_gives_unable_to_verify_and_a_tip(client):
     body = _upload(client, headers_for(client), BLURRY).json()
     assert body["verification_status"] == "UNABLE_TO_VERIFY"
-    assert body["steps"]["quality"] == "failed"
+    # Since the addendum (X2) it is read all the same, but nothing can be read from this one.
     assert body["quality"]["issues"][0]["code"] == "blurry"
     assert "Hold the phone still" in body["quality"]["issues"][0]["tip"]
+    assert body["quality"]["score"] == 70
     assert "blurry" in body["explanation"]
 
 
@@ -68,11 +69,15 @@ def test_every_signed_in_role_can_upload(client, role):
     assert _upload(client, headers_for(client, role)).status_code == 201
 
 
-def test_signed_out_visitors_can_do_nothing(client):
+def test_signed_out_visitors_cannot_open_other_checks(client):
+    """Before the addendum (X0) they could do nothing. Now they can check, but not look around."""
     _upload(client, headers_for(client))
-    assert _upload(client, {}).status_code == 401
-    assert client.get("/api/verifications/1").status_code == 401
-    assert client.get("/api/verifications/1/image").status_code == 401
+    assert _upload(client, {}).status_code == 201
+    for number in (1, 2):
+        assert client.get(f"/api/verifications/{number}").status_code == 404
+        assert client.get(f"/api/verifications/{number}/image").status_code == 404
+    assert client.get("/api/verifications/history").status_code == 401
+    assert client.get("/api/verifications/export").status_code == 401
 
 
 @pytest.mark.parametrize(

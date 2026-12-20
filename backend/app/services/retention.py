@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.config import Settings, get_settings
 from app.database.connection import get_engine
 from app.database.models import FlaggedReport, ReviewStatus, Verification
+from app.services.audit import Event, record
 from app.services.storage import delete_image
 
 logger = logging.getLogger("mediguard")
@@ -61,12 +62,14 @@ def clear_old_checks(db: Session, settings: Settings, now: datetime | None = Non
     )
     cleared, last = 0, 0
     while found := db.scalars(old.where(Verification.verification_id > last)).all():
-        last = found[-1].verification_id
+        last, before_these = found[-1].verification_id, cleared
         for verification in found:
             # The photo goes first. If it cannot be deleted, the check is tried again tomorrow.
             if delete_image(verification.image_path, settings):
                 _clear(verification)
                 cleared += 1
+        if cleared > before_these:
+            record(db, None, Event.OLD_CHECKS_CLEARED, count=cleared - before_these)
         db.commit()
     return cleared
 
@@ -80,9 +83,20 @@ def _clear(verification: Verification) -> None:
     details.ocr_batch_number = None
     details.ocr_manufacturing_date = None
     details.ocr_expiry_date = None
-    for field in analysis["fields"]:  # which details differed is kept for the statistics
+    details.ocr_composition = None
+    details.ocr_manufacturer = None
+    details.qr_payload = None
+    details.findings.clear()
+    if details.fields_edited_by_user:  # which ones were changed is kept, not what they said
+        details.fields_edited_by_user = dict.fromkeys(details.fields_edited_by_user)
+    for field in [
+        *analysis["fields"],
+        *analysis.get("other_fields", []),
+    ]:  # which details differed is kept for the statistics
         field.update(read=None, reference=None, note="", area=[])
     analysis.update(explanation=EXPLANATION, warnings=[], detection=None, ocr=None)
+    for name in ("qr", "opinion"):
+        analysis.pop(name, None)
     details.ai_analysis = json.dumps(analysis)
 
 

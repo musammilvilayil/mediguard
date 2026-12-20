@@ -1,0 +1,234 @@
+"""The reading rules of the addendum (X3), each with made-up lines of text."""
+
+from datetime import date
+
+import pytest
+from app.services import ocr
+from app.services.parsing import TextLine, doses, parse_date, parse_fields, plain_name
+
+
+def line(text, row=0, left=0.0, confidence=0.95, height=20) -> TextLine:
+    return TextLine(text, confidence, left, row * 40.0, left + 10 * len(text), row * 40.0 + height)
+
+
+def read(*texts: str):
+    """One line below the other, the first one printed larger."""
+    return parse_fields([line(t, i, height=36 if i == 0 else 20) for i, t in enumerate(texts)])
+
+
+# --- Batch number ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "batch"),
+    [
+        ("Batch: AB12", "AB12"),
+        ("LOT NO. 22B01-7", "22B017"),
+        ("b.no A1B2C3D4E5F6G7H8I9J0", "A1B2C3D4E5F6G7H8I9J0"),  # 20 characters
+        ("BATCH NO: 500MG LOT TX4410", "TX4410"),
+    ],
+)
+def test_labelled_batch_numbers(text, batch):
+    found = read("Samplomol", text).batch_number
+    assert (found.value, found.labelled) == (batch, True)
+
+
+@pytest.mark.parametrize("text", ["BATCH A12", "BATCH 500MG", "LOT 10TABLETS", "BATCH SIZE"])
+def test_too_short_tokens_and_strengths_are_not_batch_numbers(text):
+    assert read("Samplomol", text).batch_number is None
+
+
+def test_a_code_without_a_label_is_a_guess():
+    found = read("Samplomol 500", "SMP2401A").batch_number
+    assert (found.value, found.labelled) == ("SMP2401A", False)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["500MG", "10X15", "Samplomol500", "JAN2028", "MRP RS99X", "Lic No KTK25B", "31/JAN/2028"],
+)
+def test_other_codes_are_not_taken_for_a_batch_number(text):
+    assert read("Samplomol", text).batch_number is None
+
+
+# --- Dates ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("2028-02-25", date(2028, 2, 25)),
+        ("25/02/2028", date(2028, 2, 25)),
+        ("02/25/2028", date(2028, 2, 25)),  # no month 25, so it is swapped
+        ("FEB 2028", date(2028, 2, 29)),
+        ("25 FEB 2028", date(2028, 2, 25)),
+        ("02/2028", date(2028, 2, 29)),
+    ],
+)
+def test_date_styles(text, expected):
+    assert parse_date(text, end_of_month=True)[1] == expected
+
+
+@pytest.mark.parametrize("text", ["MARKETED 20", "JANUMET 50", "DECOLD 10", "25/13/2028"])
+def test_words_and_impossible_dates_are_not_dates(text):
+    assert parse_date(text, end_of_month=True) is None
+
+
+@pytest.mark.parametrize("label", ["MFG", "MFD", "Manufactured"])
+def test_manufacturing_labels(label):
+    assert read("X", f"{label} 03/2025").manufacturing_date.value == date(2025, 3, 1)
+
+
+@pytest.mark.parametrize("label", ["EXP", "Expiry", "Best Before", "USE BY", "Expiry Date:"])
+def test_expiry_labels(label):
+    found = read("X", f"{label} 02/2028").expiry_date
+    assert (found.value, found.labelled) == (date(2028, 2, 29), True)
+
+
+def test_two_dates_without_labels_are_made_and_expires_in_any_order():
+    found = read("Samplomol", "02/2028", "03/2025")
+    assert found.manufacturing_date.value == date(2025, 3, 1)
+    assert found.expiry_date.value == date(2028, 2, 29)
+    assert not found.manufacturing_date.labelled
+    assert not found.expiry_date.labelled
+
+
+def test_one_label_explains_the_other_date():
+    found = read("Samplomol", "MFG 03/2025", "02/2028")
+    assert found.expiry_date.value == date(2028, 2, 29)
+    earlier = read("Samplomol", "EXP 02/2028", "03/2025")
+    assert earlier.manufacturing_date.value == date(2025, 3, 1)
+
+
+def test_a_row_of_labels_above_a_row_of_dates():
+    found = read("Samplomol", "MFG DATE   EXP DATE", "03/2025   02/2028")
+    assert found.expiry_date.value == date(2028, 2, 29)
+    # Which one belongs to MFG is only known from the order, so it is a guess.
+    assert found.manufacturing_date is None or not found.manufacturing_date.labelled
+
+
+def test_a_price_is_not_a_date():
+    found = read("Samplomol", "M.R.P. Rs 10.25", "12.28")
+    assert found.expiry_date is None
+
+
+# --- Composition ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("texts", "expected"),
+    [
+        (("Samplomol", "Composition: Paracetamol 500 mg"), "Paracetamol 500 mg"),
+        (("Samplomol", "Composition/Strength: 500 mg"), "500 mg"),
+        (("Samplomol 650mg", "500mg Capsules"), "500mg Capsules"),  # a line of its own wins
+        (("Specimol 120 mg/5 ml Syrup",), "120 mg/5 ml"),
+        (("Samplosone 1% cream",), "1%"),
+        (("Demohaler 100 mcg",), "100 mcg"),
+        (("Samplomol",), None),
+    ],
+)
+def test_composition(texts, expected):
+    found = read(*texts).composition
+    assert (found.value if found else None) == expected
+
+
+def test_doses_are_compared_without_spaces():
+    assert doses("500 MG / 5ml") == {"500mg", "5ml"}
+
+
+# --- Name -------------------------------------------------------------------------
+
+
+def test_an_explicit_name_wins_over_large_print():
+    found = parse_fields([line("HUGE PRINT", 0, height=90), line("Medicine: Samplomol 500", 3)])
+    assert found.medicine_name.value == "Samplomol 500"
+    assert found.medicine_name.labelled
+
+
+def test_the_name_is_the_largest_print_without_strength_and_form():
+    found = read("Demoxil 250 mg Capsules IP", "Amoxicillin")
+    assert found.medicine_name.value == "Demoxil"
+    assert found.medicine_name.raw == "Demoxil 250 mg Capsules IP"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "500mg Capsules", "JAN 2028", "FOR ORAL USE", "KEEP OUT OF REACH OF CHILDREN",
+        "STORE BELOW 25 C", "BATCH SMP2401A", "EXP 02/2028", "RX ONLY", "Northfield Labs Pvt Ltd",
+        "Mfg by Northfield",
+    ],
+)  # fmt: skip
+def test_other_print_is_never_the_name(text):
+    lines = [line(text, 0, height=90), line("Samplomol", 3)]
+    assert parse_fields(lines).medicine_name.value == "Samplomol"
+    assert parse_fields([line(text)]).medicine_name is None
+
+
+def test_a_name_that_is_only_a_form_is_kept():
+    assert plain_name("Tablets") == "Tablets"
+    assert plain_name("Samplomol 500") == "Samplomol 500"
+
+
+# --- Manufacturer ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("texts", "maker", "labelled"),
+    [
+        (("X", "Mfg by: Northfield Labs, Plot 12, Sampletown"), "Northfield Labs", True),
+        (("X", "Manufactured by Northfield Pvt, Ltd"), "Northfield Pvt, Ltd", True),
+        (("X", "MANUFACTURED BY", "Northfield"), "Northfield", True),
+        (("X", "Company: Northfield"), "Northfield", True),
+        (("X", "Marketed by Riverbend"), "Riverbend", False),
+        (("X", "Marketed by Riverbend", "Mfd. by Northfield"), "Northfield", True),
+        (("X", "Riverbend Healthcare"), "Riverbend Healthcare", False),
+    ],
+)
+def test_manufacturer(texts, maker, labelled):
+    found = read(*texts).manufacturer
+    assert (found.value, found.labelled) == (maker, labelled)
+
+
+def test_a_manufacturing_date_is_not_a_manufacturer():
+    assert read("Samplomol", "MFG 03/2025", "Manufactured 03/2025").manufacturer is None
+
+
+# --- The reader itself ---------------------------------------------------------------
+
+
+def test_mean_confidence():
+    found = parse_fields([line("A", confidence=0.9), line("B", 1, confidence=0.7)])
+    assert found.mean_confidence == pytest.approx(0.8)
+    assert found.to_dict()["mean_confidence"] == 0.8
+    assert parse_fields([]).mean_confidence is None
+
+
+def test_a_missing_text_reader_is_said_and_does_not_crash(monkeypatch):
+    import numpy as np
+    from app.config import Settings
+
+    def missing(_pixels):
+        raise ImportError("No module named rapidocr")
+
+    monkeypatch.setitem(ocr.ENGINES, "rapidocr", missing)
+    settings = Settings(_env_file=None, jwt_secret="x" * 32)
+    result = ocr.read_photo(np.zeros((700, 700, 3), np.uint8), settings)
+    assert (result.available, result.lines) == (False, ())
+
+
+def test_small_photos_are_enlarged_and_positions_still_fit(monkeypatch):
+    import numpy as np
+    from app.config import Settings
+
+    seen = []
+
+    def reader(pixels):
+        seen.append(pixels.shape)
+        return [TextLine("LOT AB1234", 0.9, 0, 0, 400, 40)]
+
+    monkeypatch.setitem(ocr.ENGINES, "rapidocr", reader)
+    settings = Settings(_env_file=None, jwt_secret="x" * 32)
+    result = ocr.read_photo(np.zeros((300, 400, 3), np.uint8), settings)
+    assert seen == [(900, 1200, 3)]
+    assert result.lines[0].right == pytest.approx(400 / 3)

@@ -8,6 +8,7 @@ from app.config import get_settings
 from app.database.connection import get_engine
 from app.database.models import (
     FlaggedReport,
+    Manufacturer,
     Medicine,
     MedicineBatch,
     ReviewStatus,
@@ -63,12 +64,14 @@ def settings():
 def add_check(db, settings, user_id: int, days_old: int, name: str = "a") -> Verification:
     settings.storage_dir.mkdir(parents=True, exist_ok=True)
     (settings.storage_dir / f"{name}.jpg").write_bytes(to_bytes(package_photo(0, 640, 480)))
-    medicine = Medicine(medicine_name="Samplomol 500", manufacturer="SAMPLE")
+    maker = db.scalar(select(Manufacturer)) or Manufacturer(name="SAMPLE")
+    medicine = Medicine(medicine_name="Samplomol 500", maker=maker)
     batch = MedicineBatch(medicine=medicine, batch_number=f"SMP-{name}")
     db.add(batch)
     db.flush()
     check = Verification(
         user_id=user_id,
+        actor_role=Role.CONSUMER,
         batch_id=batch.batch_id,
         image_path=f"{name}.jpg",
         verification_status=VerificationStatus.SUSPICIOUS,
@@ -110,6 +113,7 @@ def test_a_check_is_kept_while_its_report_is_open(db, settings, status):
         FlaggedReport(
             verification_id=check.verification_id,
             reported_by=user,
+            reporter_role=Role.CONSUMER,
             report_reason="Looks odd",
             review_status=status,
         )

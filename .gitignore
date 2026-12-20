@@ -27,3 +27,6 @@ __pycache__/
 node_modules/
 dist/
 *.log
+
+# May hold a Gemini key
+config.txt
