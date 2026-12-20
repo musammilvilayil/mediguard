@@ -6,6 +6,8 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { startLocal } from "./start_local.mjs";
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const isWindows = process.platform === "win32";
 
@@ -67,6 +69,9 @@ const tasks = {
     // npm is a .cmd file on Windows and cannot be started directly, so run its script with Node.
     run(process.execPath, [process.env.npm_execpath, "--prefix", "frontend", "ci"]);
   },
+  local() {
+    return startLocal({ root, venv, python, run, createEnvFile, isWindows });
+  },
   backend() {
     runPython(
       ["-m", "uvicorn", "app.main:create_app", "--factory", "--reload", "--no-access-log", "--port", process.env.BACKEND_PORT ?? "8010"],
@@ -89,6 +94,9 @@ const tasks = {
   },
   evaluate() {
     runPython(["scripts/evaluate.py", ...process.argv.slice(3)]);
+  },
+  samples() {
+    runPython(["scripts/check_samples.py"]);
   },
   accept() {
     runPython(["scripts/acceptance.py"]);

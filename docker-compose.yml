@@ -52,7 +52,8 @@ services:
       mysql:
         condition: service_healthy
 
-  # Handles private photos, so it has no way out to the internet. nginx passes requests in.
+  # Handles private photos, so it has no way out to the internet unless KEEP_OFFLINE=false, which
+  # Gemini needs. nginx passes requests in.
   backend:
     <<: *backend-image
     restart: unless-stopped
@@ -70,6 +71,10 @@ services:
       MAX_WRONG_PASSWORDS: ${MAX_WRONG_PASSWORDS:-}
       MAX_NEW_ACCOUNTS_PER_HOUR: ${MAX_NEW_ACCOUNTS_PER_HOUR:-}
       MAX_CHECKS_PER_10_MINUTES: ${MAX_CHECKS_PER_10_MINUTES:-}
+      MAX_ANONYMOUS_CHECKS_PER_10_MINUTES: ${MAX_ANONYMOUS_CHECKS_PER_10_MINUTES:-}
+      MAX_ANONYMOUS_REPORTS_PER_HOUR: ${MAX_ANONYMOUS_REPORTS_PER_HOUR:-}
+      CHECK_PASS_HOURS: ${CHECK_PASS_HOURS:-}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       RETENTION_DAYS: ${RETENTION_DAYS:-}
       STORAGE_DIR: /data/uploads
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
@@ -81,12 +86,17 @@ services:
       MATCH_PARTIAL_SCORE: ${MATCH_PARTIAL_SCORE:-}
       CNN_MAX_SCORE: ${CNN_MAX_SCORE:-}
       YOLO_MIN_CONFIDENCE: ${YOLO_MIN_CONFIDENCE:-}
-      QUALITY_MIN_SHORT_SIDE: ${QUALITY_MIN_SHORT_SIDE:-}
-      QUALITY_MIN_SHARPNESS: ${QUALITY_MIN_SHARPNESS:-}
-      QUALITY_MIN_BRIGHTNESS: ${QUALITY_MIN_BRIGHTNESS:-}
-      QUALITY_MAX_BRIGHTNESS: ${QUALITY_MAX_BRIGHTNESS:-}
+      QUALITY_MIN_SIDE: ${QUALITY_MIN_SIDE:-}
       QUALITY_MIN_CONTRAST: ${QUALITY_MIN_CONTRAST:-}
-      QUALITY_MAX_GLARE_RATIO: ${QUALITY_MAX_GLARE_RATIO:-}
+      QUALITY_LOW_SIDE: ${QUALITY_LOW_SIDE:-}
+      QUALITY_BLURRY: ${QUALITY_BLURRY:-}
+      QUALITY_SOFT: ${QUALITY_SOFT:-}
+      QUALITY_DARK: ${QUALITY_DARK:-}
+      QUALITY_BRIGHT: ${QUALITY_BRIGHT:-}
+      QUALITY_GLARE: ${QUALITY_GLARE:-}
+      QUALITY_LOW_CONTRAST: ${QUALITY_LOW_CONTRAST:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     volumes:
       - uploads:/data/uploads
       # Read-only, so newly trained weights are used after a restart, without a rebuild.
@@ -115,7 +125,7 @@ services:
 
 networks:
   private:
-    internal: true
+    internal: ${KEEP_OFFLINE:-true}
 
 volumes:
   mysql_data:

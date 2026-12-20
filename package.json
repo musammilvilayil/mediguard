@@ -5,6 +5,7 @@
   "scripts": {
     "setup": "node scripts/tasks.mjs setup",
     "dev": "docker compose up --build",
+    "start:local": "node scripts/tasks.mjs local",
     "dev:backend": "node scripts/tasks.mjs backend",
     "dev:frontend": "npm --prefix frontend run dev",
     "test": "node scripts/tasks.mjs test",
@@ -13,6 +14,7 @@
     "datasets": "node scripts/tasks.mjs datasets",
     "train": "node scripts/tasks.mjs train",
     "evaluate": "node scripts/tasks.mjs evaluate",
+    "check:samples": "node scripts/tasks.mjs samples",
     "accept": "node scripts/tasks.mjs accept",
     "build": "npm --prefix frontend run build"
   }

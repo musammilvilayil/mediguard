@@ -3,3 +3,4 @@
 *.jpg binary
 *.pt binary
 *.onnx binary
+*.bat text eol=crlf
