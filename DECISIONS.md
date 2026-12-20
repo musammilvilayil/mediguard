@@ -115,3 +115,15 @@ Choices made while building, and why. Newest phase last.
   running in the page, so the page loads no outside scripts.
 - **Sample photos are offered on the check page**, because only sample medicines are recorded. They are drawings
   made by `scripts/make_samples.py`.
+
+## Phase 7: datasets and training
+
+- **Datasets live in `~/.mediguard/datasets`**, because the project folder is synced by OneDrive.
+- **The newest version of each Roboflow set is used, and its augmented copies are dropped.** The training scripts
+  make their own changes, and a copy must never end up in the test set.
+- **Photos are split by group.** A group is a capture session plus everything that looks nearly the same.
+- **Weights replace the app's model only with `--install`.** An experiment cannot change the app by accident.
+- **Photos are prepared for the network in the same way in training and in the app.** A test compares the two.
+- **No mirrored photos for anything that reads print.** Mirrored print does not exist.
+- **"No data" is written as empty, not as 0**, so a missing measurement cannot pass for a bad score.
+- **The print detector is trained but not connected.** It should be added only if it measurably improves reading.

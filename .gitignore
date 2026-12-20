@@ -11,6 +11,10 @@ backend/model_weights/*
 !backend/model_weights/*.md
 datasets/raw/
 datasets/processed/
+datasets/own_ocr_test/*
+!datasets/own_ocr_test/README.md
+!datasets/own_ocr_test/labels.csv
+runs/
 
 # Python
 __pycache__/

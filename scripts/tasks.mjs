@@ -46,13 +46,21 @@ function createEnvFile() {
   console.log("Created .env with random secrets.");
 }
 
+function choose(names) {
+  const name = process.argv[3];
+  if (names.includes(name)) return name;
+  console.error(`Usage: npm run ${process.argv[2]} -- <${names.join("|")}> [options]`);
+  process.exit(1);
+}
+
 const tasks = {
   setup() {
     createEnvFile();
     if (!existsSync(python)) run(isWindows ? "python" : "python3", ["-m", "venv", venv]);
     const pip = ["-m", "pip", "install", "--disable-pip-version-check"];
     runPython([...pip, "torch==2.16.0", "torchvision==0.29.2", "--index-url", "https://download.pytorch.org/whl/cpu"]);
-    runPython([...pip, "-r", "backend/requirements-dev.txt", "-r", "backend/requirements-ai.txt"]);
+    const lists = ["dev", "ai", "train"].flatMap((name) => ["-r", `backend/requirements-${name}.txt`]);
+    runPython([...pip, ...lists]);
     // It asks for opencv-python, which clashes with the headless OpenCV used here.
     runPython([...pip, "--no-deps", "ultralytics==8.4.249"]);
     runPython(["scripts/fetch_weights.py"], { mayFail: true });
@@ -72,12 +80,15 @@ const tasks = {
     runPython(["-m", "pytest", "-m", "mysql", ...process.argv.slice(3)]);
   },
   lint() {
-    runPython(["-m", "ruff", "check", "backend", "tests", "scripts"]);
-    runPython(["-m", "ruff", "format", "--check", "backend", "tests", "scripts"]);
+    const code = ["backend", "datasets", "tests", "scripts"];
+    runPython(["-m", "ruff", "check", ...code]);
+    runPython(["-m", "ruff", "format", "--check", ...code]);
+  },
+  datasets() {
+    runPython([`datasets/${choose(["download", "prepare", "synthesize", "stats"])}.py`, ...process.argv.slice(4)]);
   },
   train() {
-    console.error("Model training is Phase 7 and is not built yet. No model has been trained.");
-    process.exit(1);
+    runPython([`backend/training/train_${choose(["yolo", "cnn"])}.py`, ...process.argv.slice(4)]);
   },
 };
 

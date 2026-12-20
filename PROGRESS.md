@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-20. **Next: Phase 7.**
+Last updated: 2026-12-20. **Next: Phase 8.**
 
 | Phase | State |
 |---|---|
@@ -11,7 +11,7 @@ Last updated: 2026-12-20. **Next: Phase 7.**
 | 4 Pipeline, decision rules, failures | Done |
 | 5 Reports, admin editing, statistics, export | Done |
 | 6 Website | Done, with the redesign |
-| 7 Datasets and training | In progress. **No model has been trained** |
+| 7 Datasets and training | Scripts, notebook and model card done. **No model has been trained** |
 | 8 Evaluation and docs | Not started |
 | 9 Hardening and acceptance | Not started |
 
@@ -33,9 +33,17 @@ Website http://localhost:5173, API docs http://localhost:8010/docs. Details are 
 - In a real browser: 54 page views (every page, every role, phone and desktop) for layout, script errors and
   WCAG rules, and 17 actions such as signing up, uploading, reporting and editing records
 
+## Datasets and training
+
+- `ROBOFLOW_API_KEY` is empty, so 12 of the 13 sources were skipped. `npm run datasets -- download` prints the
+  address of each one for downloading by hand. The Italian set (718 photos, Apache-2.0) is downloaded.
+- The whole path from raw photos to weights that the app loads is tested with made-up photos.
+- To train: follow [backend/training/colab.ipynb](backend/training/colab.ipynb). It ends with the command that
+  brings the weights back.
+
 ## To resume
 
-Phase 7 starts with `datasets/download.py`. `npm run train` still says that the phase is not built.
+Phase 8 measures what exists: text reading, matching, the decision rules, speed and memory.
 
 ## Needed from Musammil
 
