@@ -8,17 +8,22 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.errors import register_error_handlers
-from app.middleware import BodySizeLimit
+from app.middleware import BodySizeLimit, RequestLog
 from app.routes import admin, auth, health, reports, stats, verifications
+from app.services.limits import Limits
+from app.services.retention import clear_daily
 from app.services.verification import warm_up
 
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    stop = threading.Event()
     if settings.app_env != "test":
         threading.Thread(target=warm_up, args=(settings,), daemon=True).start()
+        threading.Thread(target=clear_daily, args=(settings, stop), daemon=True).start()
     yield
+    stop.set()
 
 
 def create_app() -> FastAPI:
@@ -34,14 +39,18 @@ def create_app() -> FastAPI:
             "Results are not laboratory confirmation."
         ),
     )
+    app.state.limits = Limits(settings)
     register_error_handlers(app)
+    # The last one added sees a request first.
     # Room for the form around the photo. The route checks the photo's own size exactly.
     app.add_middleware(BodySizeLimit, max_bytes=settings.max_upload_bytes + 64 * 1024)
+    app.add_middleware(RequestLog)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Check-Key"],
+        expose_headers=["Content-Disposition", "Retry-After"],
     )
     for module in (health, auth, verifications, reports, stats, admin):
         app.include_router(module.router, prefix="/api")

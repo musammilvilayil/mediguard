@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.database.models import User, Verification, VerificationDetail
 from app.errors import ApiError
+from app.middleware import without_text
 from app.services import classifier, detection, matching, ocr
 from app.services.classifier import ClassifierResult
 from app.services.decision import Decision, decide
@@ -145,7 +146,7 @@ def _gather_evidence(
     except SQLAlchemyError:
         raise  # answered as a database problem
     except Exception as exc:
-        logger.exception("The %s step failed: %s", step, type(exc).__name__)
+        logger.error("The %s step failed: %s", step, without_text(exc))
         raise ApiError(
             503,
             "analysis_unavailable",

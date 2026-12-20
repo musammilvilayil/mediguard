@@ -81,6 +81,7 @@ them. A model that recognises these edits has not shown that it recognises real 
 - They were mostly photographed by one team each. A model can learn the table or the camera instead of the
   medicine. Training with one source left out shows how much that matters.
 - The Italian set has product pictures from a shop, not phone photos, so reading them is easier than real use.
+  Five of its 718 files are web pages saved as `.jpg`. The other 713 are used.
 
 ## Credits
 

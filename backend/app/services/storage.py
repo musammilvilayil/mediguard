@@ -54,8 +54,11 @@ def small_copy(path: Path, side: int = 320) -> bytes:
     return buffer.getvalue()
 
 
-def delete_image(name: str, settings: Settings) -> None:
+def delete_image(name: str, settings: Settings) -> bool:
+    """True when the photo is gone."""
     try:
         (settings.storage_dir / name).unlink(missing_ok=True)
     except OSError as exc:
         logger.error("Could not delete a stored photo: %s", type(exc).__name__)
+        return False
+    return True

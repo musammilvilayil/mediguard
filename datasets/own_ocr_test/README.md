@@ -17,7 +17,7 @@ side of the package.
 Then run:
 
 ```powershell
-npm run evaluate -- ocr --own path/to/photos
+npm run evaluate -- own path/to/photos
 ```
 
 These photos are only for testing. They are never used to train anything, and they stay out of git.

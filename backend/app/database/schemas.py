@@ -120,6 +120,9 @@ class VerificationBrief(BaseModel):
     ocr_batch_number: str | None
     ocr_manufacturing_date: date | None
     ocr_expiry_date: date | None
+    cleared: bool = Field(
+        description="The photo and the text read from it were deleted on schedule"
+    )
 
 
 class HistoryItem(VerificationBrief):
@@ -138,6 +141,7 @@ class VerificationList(BaseModel):
 
 class VerificationOut(VerificationBrief):
     image_url: str
+    clear_date: UtcDatetime | None = Field(description="When the photo and text will be deleted")
     is_owner: bool
     explanation: str
     warnings: list[str]

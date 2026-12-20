@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -13,14 +13,17 @@ from app.database.connection import get_db
 from app.database.models import Role, User
 from app.database.schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from app.errors import ApiError
+from app.services.limits import Limits, get_limits
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 Db = Annotated[Session, Depends(get_db)]
+Limited = Annotated[Limits, Depends(get_limits)]
 
 
 @router.post("/register", status_code=201, response_model=UserOut)
-def register(body: RegisterRequest, db: Db) -> User:
+def register(body: RegisterRequest, request: Request, db: Db, limits: Limited) -> User:
     """Creates a CONSUMER account. Only an admin can give someone another role."""
+    limits.before_registration(request)
     user = User(
         full_name=body.full_name,
         email=body.email,
@@ -39,10 +42,13 @@ def register(body: RegisterRequest, db: Db) -> User:
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(body: LoginRequest, db: Db) -> TokenResponse:
+def login(body: LoginRequest, request: Request, db: Db, limits: Limited) -> TokenResponse:
+    """After too many wrong passwords, signing in is paused for up to 15 minutes."""
+    limits.before_sign_in(request, body.email)
     user = db.scalar(select(User).where(User.email == body.email))
     if not verify_password(body.password, user.password_hash if user else None):
         raise ApiError(401, "wrong_credentials", "The email or password is not correct.")
+    limits.after_sign_in(request, body.email)
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(body.password)
         db.commit()

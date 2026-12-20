@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import PhotoThumb from "../../components/PhotoThumb.jsx";
-import { count, describeConflicts, formatWait } from "../../text.js";
+import { checkName, count, describeConflicts, formatWait } from "../../text.js";
 
 /** Suspicious checks as a work list: the package, what differs, and how long ago. */
 export default function Queue({ data: { total, items }, more }) {
@@ -11,11 +11,11 @@ export default function Queue({ data: { total, items }, more }) {
       <ul>
         {items.map((item) => (
           <li key={item.verification_id}>
-            <PhotoThumb id={item.verification_id} />
+            <PhotoThumb id={item.verification_id} deleted={item.cleared} />
             <div>
               <h2>
                 <Link to={`/checks/${item.verification_id}`}>
-                  {item.ocr_medicine_name ?? `Check ${item.verification_id}, no name read`}
+                  {checkName(item)}
                 </Link>
               </h2>
               <p className="differs">{describeConflicts(item.conflicts) || "Differs from the record"}</p>

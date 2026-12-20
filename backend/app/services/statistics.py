@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.database.models import (
@@ -32,7 +32,11 @@ def verification_statistics(db: Session, days: int) -> dict:
     """Totals and the daily trend for the last `days` days, today included."""
     today = datetime.now(UTC).date()
     first = today - timedelta(days=days - 1)
-    recent = Verification.verification_date >= datetime.combine(first, time.min)
+    # The upper limit matters at midnight, when a check can arrive that is already tomorrow's.
+    recent = and_(
+        Verification.verification_date >= datetime.combine(first, time.min),
+        Verification.verification_date < datetime.combine(today + timedelta(days=1), time.min),
+    )
 
     day = func.date(Verification.verification_date)
     rows = db.execute(

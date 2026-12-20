@@ -15,3 +15,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
 # Tests use assert, throwaway passwords, and SQL built from names they made up themselves.
 "tests/*" = ["S101", "S105", "S106", "S608"]
 "*.ipynb" = ["E501", "S101"]
+# Mostly sentences for a page.
+# Every check in it is an assertion that the script itself reports.
+"scripts/acceptance.py" = ["S101"]
+"scripts/evaluation_report.py" = ["E501", "RUF001"]

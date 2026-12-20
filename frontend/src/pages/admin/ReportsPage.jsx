@@ -87,7 +87,7 @@ function Report({ report, onSaved }) {
       <header>
         <h2>
           <Link to={`/checks/${report.verification_id}`}>
-            {report.ocr_medicine_name ?? "No name read"}
+            {report.ocr_medicine_name ?? "No name"}
             {report.ocr_batch_number && `, batch ${report.ocr_batch_number}`}
           </Link>
         </h2>

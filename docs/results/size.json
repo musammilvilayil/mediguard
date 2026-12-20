@@ -1,0 +1,336 @@
+{
+  "run": {
+    "command": "npm run evaluate -- size --count 20",
+    "date": "2026-12-20 03:21 UTC",
+    "commit": "6964a32",
+    "python": "3.12.10",
+    "computer": "Windows AMD64",
+    "seconds": 266
+  },
+  "result": {
+    "240": {
+      "photos": 20,
+      "cer": 0.0143,
+      "wer": 0.1536,
+      "name": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      }
+    },
+    "320": {
+      "photos": 20,
+      "cer": 0.0143,
+      "wer": 0.1498,
+      "name": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      }
+    },
+    "400": {
+      "photos": 20,
+      "cer": 0.0089,
+      "wer": 0.0974,
+      "name": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      }
+    },
+    "480": {
+      "photos": 20,
+      "cer": 0.0068,
+      "wer": 0.0749,
+      "name": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      }
+    },
+    "640": {
+      "photos": 20,
+      "cer": 0.0061,
+      "wer": 0.0674,
+      "name": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      }
+    },
+    "960": {
+      "photos": 20,
+      "cer": 0.0061,
+      "wer": 0.0674,
+      "name": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 20,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.1611
+      }
+    }
+  }
+}

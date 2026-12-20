@@ -6,3 +6,5 @@
 onnxruntime==1.32.0
 psutil==7.2.2
 rapidocr==3.10.1
+# PyTorch needs it. Pinned because older versions have published weaknesses.
+setuptools==84.1.0

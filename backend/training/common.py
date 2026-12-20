@@ -86,14 +86,25 @@ def roc_auc(truth: np.ndarray, scores: np.ndarray) -> float | None:
     return round(float(wins) / (len(positive) * len(negative)), 4)
 
 
+def _git(*words: str) -> str | None:
+    result = subprocess.run(  # noqa: S603
+        ["git", *words],  # noqa: S607
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip() or None
+
+
 def run_details(command: str) -> dict:
     """Enough to repeat a run and to know where its numbers came from."""
-    ask = ["git", "rev-parse", "--short", "HEAD"]
-    commit = subprocess.run(ask, cwd=REPO, capture_output=True, text=True)  # noqa: S603
+    commit = _git("rev-parse", "--short", "HEAD")
+    if commit and _git("status", "--porcelain", "--", "backend", "scripts", "datasets"):
+        commit += " with later changes"
     return {
         "command": command,
         "date": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "commit": commit.stdout.strip() or None,
+        "commit": commit,
         "python": platform.python_version(),
         "computer": f"{platform.system()} {platform.machine()}",
     }

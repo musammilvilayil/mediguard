@@ -4,6 +4,7 @@ Uses two temporary databases and drops them afterwards. mediguard_db is never ch
 """
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from alembic import command
@@ -150,6 +151,46 @@ def test_mysql_enforces_the_constraints(root, databases, alembic_config):
             f"INSERT INTO {db}.users (full_name, email, password_hash, role)"
             " VALUES ('x', 'x@test.example', 'x', 'SUPERUSER')"
         )
+
+
+def test_old_checks_are_cleared_and_counted_on_mysql(databases, alembic_config, tmp_path):
+    from app.config import Settings
+    from app.database.models import FlaggedReport, ReviewStatus, Role, User
+    from app.services.retention import clear_old_checks
+    from app.services.statistics import admin_statistics, verification_statistics
+    from sqlalchemy.orm import Session
+    from test_retention import NOW, add_check
+
+    command.upgrade(alembic_config, "head")
+    engine = build_engine(_url("root", "MYSQL_ROOT_PASSWORD", databases["by_alembic"]))
+    settings = Settings(_env_file=None, jwt_secret="x" * 32, storage_dir=tmp_path)
+    with Session(engine) as db:
+        user = User(full_name="x", email="r@test.example", password_hash="x", role=Role.CONSUMER)
+        db.add(user)
+        db.flush()
+        for days_old, name in ((200, "old"), (200, "reported"), (5, "new")):
+            check = add_check(db, settings, user.user_id, days_old, name)
+            if name == "reported":
+                db.add(
+                    FlaggedReport(
+                        verification_id=check.verification_id,
+                        reported_by=user.user_id,
+                        report_reason="Looks odd",
+                        review_status=ReviewStatus.PENDING,
+                    )
+                )
+        db.commit()
+        assert clear_old_checks(db, settings, NOW) == 1
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["new.jpg", "reported.jpg"]
+
+        check.verification_date = datetime.now(UTC).replace(tzinfo=None)
+        db.commit()
+        numbers = verification_statistics(db, 30)
+        assert (numbers["total"], numbers["daily"][-1]["SUSPICIOUS"]) == (1, 1)
+        assert numbers["top_suspicious"] == [{"medicine_name": "Samplomol 500", "count": 1}]
+        assert numbers["conflicts"]["expiry_date"] == 1
+        assert admin_statistics(db, 30)
+    engine.dispose()
 
 
 def test_migration_can_be_undone(root, databases, alembic_config):

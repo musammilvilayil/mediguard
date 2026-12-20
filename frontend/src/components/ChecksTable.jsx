@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { describeConflicts, formatDay, formatMoment } from "../text.js";
+import { checkName, describeConflicts, formatDay, formatMoment } from "../text.js";
 import PhotoThumb from "./PhotoThumb.jsx";
 import ResultMark from "./ResultMark.jsx";
 
@@ -22,10 +22,8 @@ export default function ChecksTable({ items, label }) {
         {items.map((item) => (
           <tr key={item.verification_id}>
             <th scope="row">
-              <PhotoThumb id={item.verification_id} />
-              <Link to={`/checks/${item.verification_id}`}>
-                {item.ocr_medicine_name ?? `Check ${item.verification_id} (no name read)`}
-              </Link>
+              <PhotoThumb id={item.verification_id} deleted={item.cleared} />
+              <Link to={`/checks/${item.verification_id}`}>{checkName(item)}</Link>
               {item.flagged && <span className="aside">Reported</span>}
             </th>
             <td>
@@ -33,9 +31,11 @@ export default function ChecksTable({ items, label }) {
               <span className="aside">{describeConflicts(item.conflicts)}</span>
             </td>
             <td data-label="Batch" className={item.ocr_batch_number ? "print" : undefined}>
-              {item.ocr_batch_number ?? "Not read"}
+              {item.ocr_batch_number ?? (item.cleared ? "Deleted" : "Not read")}
             </td>
-            <td data-label="Expires">{formatDay(item.ocr_expiry_date) || "Not read"}</td>
+            <td data-label="Expires">
+              {formatDay(item.ocr_expiry_date) || (item.cleared ? "Deleted" : "Not read")}
+            </td>
             <td data-label="Checked">{formatMoment(item.verification_date)}</td>
           </tr>
         ))}

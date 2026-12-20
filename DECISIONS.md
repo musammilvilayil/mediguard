@@ -127,3 +127,28 @@ Choices made while building, and why. Newest phase last.
 - **No mirrored photos for anything that reads print.** Mirrored print does not exist.
 - **"No data" is written as empty, not as 0**, so a missing measurement cannot pass for a bad score.
 - **The print detector is trained but not connected.** It should be added only if it measurably improves reading.
+
+## Phase 8: measuring
+
+- **The evaluation page is written by a script from saved results.** A number without a results file cannot appear
+  on it, and a missing one shows as "Not trained" or "Not measured".
+- **Whole checks are measured on drawn boxes**, because no set of real photos has known batch numbers and dates. The
+  page says so at the top.
+- **Every share has a 95% confidence interval**, so that 20 of 20 is not read as perfect.
+- **The photo limits were loosened after measuring.** The first ones, set before text reading existed, refused photos
+  that could be read without mistakes. See [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+- **Sharpness is measured in four directions and the worst one counts.** A shaken photo keeps some edges sharp and got
+  nearly the same score as a good one before.
+- **Reading old app results as the truth was not done.** The text reader cannot be judged by its own earlier answers.
+
+## Phase 9: protection
+
+- **Limits are counted in memory**, because the app runs as one API process and the six tables have no place for them.
+- **Wrong passwords are counted per email and address together**, so nobody can lock another person out by guessing
+  wrong on purpose.
+- **Old photos are deleted, results are kept.** After 90 days the photo, the text and the link to the batch go. The
+  result, its date, its reports and which details differed stay, so the statistics remain correct.
+- **A check with an open report is not cleared**, because the admin still needs the photo.
+- **An empty `image_path` marks a cleared check.** The column may not be NULL, and a new column was not needed.
+- **The API writes its own short log** instead of the server's, so that addresses, search words and error texts
+  with private data never reach it.

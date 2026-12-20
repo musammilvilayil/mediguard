@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-20. **Next: Phase 8.**
+Last updated: 2026-12-20. **Next: the addendum, see docs/ADDENDUM_PLAN.md.**
 
 | Phase | State |
 |---|---|
@@ -12,8 +12,8 @@ Last updated: 2026-12-20. **Next: Phase 8.**
 | 5 Reports, admin editing, statistics, export | Done |
 | 6 Website | Done, with the redesign |
 | 7 Datasets and training | Scripts, notebook and model card done. **No model has been trained** |
-| 8 Evaluation and docs | Not started |
-| 9 Hardening and acceptance | Not started |
+| 8 Evaluation and docs | Scripts and documents written. Final measurements come after the addendum |
+| 9 Hardening and acceptance | Limits, deletion of old photos, private logs and security review done. Acceptance run comes after the addendum |
 
 ## How to run
 
@@ -36,7 +36,8 @@ Website http://localhost:5173, API docs http://localhost:8010/docs. Details are 
 ## Datasets and training
 
 - `ROBOFLOW_API_KEY` is empty, so 12 of the 13 sources were skipped. `npm run datasets -- download` prints the
-  address of each one for downloading by hand. The Italian set (718 photos, Apache-2.0) is downloaded.
+  address of each one for downloading by hand. The Italian set (Apache-2.0) is
+  downloaded: 718 files, of which 713 are usable and 5 are web pages saved as `.jpg`.
 - The whole path from raw photos to weights that the app loads is tested with made-up photos.
 - To train: follow [backend/training/colab.ipynb](backend/training/colab.ipynb). It ends with the command that
   brings the weights back.

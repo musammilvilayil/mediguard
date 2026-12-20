@@ -69,7 +69,7 @@ const tasks = {
   },
   backend() {
     runPython(
-      ["-m", "uvicorn", "app.main:create_app", "--factory", "--reload", "--port", process.env.BACKEND_PORT ?? "8010"],
+      ["-m", "uvicorn", "app.main:create_app", "--factory", "--reload", "--no-access-log", "--port", process.env.BACKEND_PORT ?? "8010"],
       { cwd: join(root, "backend") },
     );
   },
@@ -86,6 +86,12 @@ const tasks = {
   },
   datasets() {
     runPython([`datasets/${choose(["download", "prepare", "synthesize", "stats"])}.py`, ...process.argv.slice(4)]);
+  },
+  evaluate() {
+    runPython(["scripts/evaluate.py", ...process.argv.slice(3)]);
+  },
+  accept() {
+    runPython(["scripts/acceptance.py"]);
   },
   train() {
     runPython([`backend/training/train_${choose(["yolo", "cnn"])}.py`, ...process.argv.slice(4)]);

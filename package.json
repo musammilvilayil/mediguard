@@ -12,6 +12,8 @@
     "lint": "node scripts/tasks.mjs lint",
     "datasets": "node scripts/tasks.mjs datasets",
     "train": "node scripts/tasks.mjs train",
+    "evaluate": "node scripts/tasks.mjs evaluate",
+    "accept": "node scripts/tasks.mjs accept",
     "build": "npm --prefix frontend run build"
   }
 }

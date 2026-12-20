@@ -71,6 +71,11 @@ export const formatDay = (value) => (value ? day.format(new Date(`${value}T00:00
 /** For points in time, shown in the reader's own time zone. */
 export const formatMoment = (value) => (value ? moment.format(new Date(value)) : "");
 
+/** What to call a check in a list. Old checks lose the text that was read from their photo. */
+export const checkName = (item) =>
+  item.ocr_medicine_name ??
+  `Check ${item.verification_id}, ${item.cleared ? "details deleted" : "no name read"}`;
+
 export const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "");
 
 export const count = (number, one, many = `${one}s`) => `${number.toLocaleString("en-GB")} ${number === 1 ? one : many}`;

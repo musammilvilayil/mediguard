@@ -99,7 +99,8 @@ export default function AboutPage() {
           <h2>Your photos stay private</h2>
           <p>
             Only you and the admins can open them. If a result is suspicious, pharmacists and healthcare
-            professionals with an account can see that photo and result too, without your name.
+            professionals with an account can see that photo and result too, without your name. Old photos are
+            deleted. Each result says when.
           </p>
         </div>
       </section>

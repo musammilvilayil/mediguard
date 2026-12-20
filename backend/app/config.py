@@ -37,7 +37,13 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     access_token_minutes: int = Field(default=60, gt=0)
 
+    # Wrong passwords per email and address in 15 minutes, before signing in is paused.
+    max_wrong_passwords: int = Field(default=10, gt=0)
+    max_new_accounts_per_hour: int = Field(default=30, gt=0)
+
     frontend_origin: str = "http://localhost:5173"
+    # True only when every request comes through a proxy that sets X-Real-IP itself.
+    behind_proxy: bool = False
 
     # Uploads
     storage_dir: Path = BACKEND_DIR / "storage" / "uploads"
@@ -45,6 +51,9 @@ class Settings(BaseSettings):
     max_image_pixels: int = Field(default=50_000_000, gt=0)
     # Larger photos are shrunk to this before they are checked and stored.
     max_image_side: int = Field(default=4096, gt=0)
+    max_checks_per_10_minutes: int = Field(default=30, gt=0)
+    # Photos and the text read from them are deleted after this many days. 0 keeps them.
+    retention_days: int = Field(default=90, ge=0)
 
     # Image quality. How these were chosen: docs/QUALITY_THRESHOLDS.md
     quality_min_short_side: int = 480

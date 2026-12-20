@@ -5,7 +5,7 @@ import PhotoThumb from "../../components/PhotoThumb.jsx";
 import ResultMark from "../../components/ResultMark.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
 import { getHistory, getMyReports } from "../../services/api.js";
-import { count, describeConflicts, formatMoment, RESULTS, REVIEWS } from "../../text.js";
+import { checkName, count, describeConflicts, formatMoment, RESULTS, REVIEWS } from "../../text.js";
 import QuickCheck from "./QuickCheck.jsx";
 
 /** One thing to do, then what became of the earlier checks. */
@@ -39,12 +39,12 @@ function LatestChecks() {
             <ul className="photo-cards">
               {items.map((item) => (
                 <li key={item.verification_id} data-tone={RESULTS[item.verification_status].tone}>
-                  <PhotoThumb id={item.verification_id} />
+                  <PhotoThumb id={item.verification_id} deleted={item.cleared} />
                   <div>
                     <ResultMark status={item.verification_status} />
                     <h3>
                       <Link to={`/checks/${item.verification_id}`}>
-                        {item.ocr_medicine_name ?? `Check ${item.verification_id}, no name read`}
+                        {checkName(item)}
                       </Link>
                     </h3>
                     <p className="aside">

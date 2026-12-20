@@ -61,9 +61,9 @@ async def _validation_error(_request: Request, exc: RequestValidationError) -> J
     )
 
 
-async def _database_error(request: Request, exc: Exception) -> JSONResponse:
+async def _database_error(_request: Request, exc: Exception) -> JSONResponse:
     # The exception text can contain query values, so only its type is logged.
-    logger.error("Database unavailable on %s: %s", request.url.path, type(exc).__name__)
+    logger.error("Database unavailable: %s", type(exc).__name__)
     return error_response(
         503,
         "database_unavailable",
@@ -72,8 +72,7 @@ async def _database_error(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
-async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    logger.error("Unexpected %s on %s", type(exc).__name__, request.url.path)
+def unexpected_error() -> JSONResponse:
     return error_response(
         500,
         "internal_error",
@@ -88,4 +87,3 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _validation_error)
     for database_error in (OperationalError, InterfaceError, PoolTimeoutError):
         app.add_exception_handler(database_error, _database_error)
-    app.add_exception_handler(Exception, _unexpected_error)

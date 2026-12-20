@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import { getPhoto } from "../services/api.js";
 import { openPhoto, recentCheck } from "../services/recent.js";
 
-/** Photos need the sign-in, so an ordinary <img src> cannot load them. */
+/** Photos need the sign-in, so an ordinary <img src> cannot load them. No id: no photo. */
 export function usePhoto(id, small = false) {
   const [state, setState] = useState(() => ({ photo: recentCheck(id)?.photo ?? null, missing: false }));
 
   useEffect(() => {
-    if (recentCheck(id)?.photo) return undefined;
+    if (id === null || recentCheck(id)?.photo) return undefined;
     const controller = new AbortController();
     let opened = null;
     getPhoto(id, small, controller.signal)

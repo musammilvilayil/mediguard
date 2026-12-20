@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 README = Path(__file__).resolve().parents[1] / "README.md"
 DEMO_ACCOUNTS = re.findall(
-    r"^\| [\w ]+ \| `(\S+@mediguard\.example)` \| `(\S+)` \|$", README.read_text("utf-8"), re.M
+    r"^\| [\w ]+ \| `(\S+@mediguard\.example)` \| `(\S+)` \|", README.read_text("utf-8"), re.M
 )
 
 

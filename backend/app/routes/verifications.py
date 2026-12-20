@@ -25,6 +25,8 @@ from app.services import progress
 from app.services.access import DETAIL_ROLES, find_permitted, visible_verifications
 from app.services.classifier import SCORE_MEANING
 from app.services.export import to_csv, to_pdf
+from app.services.limits import Limits, get_limits
+from app.services.retention import clear_date, is_cleared
 from app.services.statistics import conflicting_fields
 from app.services.storage import MEDIA_TYPES, find_image, small_copy
 from app.services.verification import run_verification
@@ -83,12 +85,18 @@ Filter = Annotated[HistoryFilter, Depends()]
 
 @router.post("", status_code=201, response_model=VerificationOut)
 def create_verification(
-    image: UploadFile, user: Uploader, db: Db, settings: Config, check_key: CheckKey = None
+    image: UploadFile,
+    user: Uploader,
+    db: Db,
+    settings: Config,
+    limits: Annotated[Limits, Depends(get_limits)],
+    check_key: CheckKey = None,
 ) -> dict:
     """Upload one JPEG or PNG photo of a medicine package and check it.
 
     Send any random X-Check-Key, and /progress/{key} tells how far this check is.
     """
+    limits.before_check(user.user_id)
     data = image.file.read(settings.max_upload_bytes + 1)
     if check_key is None:
         return _full(db, run_verification(db, user, data, settings), user)
@@ -192,6 +200,7 @@ def _brief(verification: Verification) -> dict:
         "ocr_batch_number": details.ocr_batch_number,
         "ocr_manufacturing_date": details.ocr_manufacturing_date,
         "ocr_expiry_date": details.ocr_expiry_date,
+        "cleared": is_cleared(verification),
     }
 
 
@@ -206,6 +215,7 @@ def _full(db: Session, verification: Verification, viewer: User) -> dict:
     response = {
         **_brief(verification),
         "image_url": f"/api/verifications/{verification.verification_id}/image",
+        "clear_date": clear_date(verification, get_settings()),
         "is_owner": verification.user_id == viewer.user_id,
         "explanation": analysis["explanation"],
         "warnings": analysis["warnings"],

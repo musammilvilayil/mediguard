@@ -14,7 +14,7 @@ import { usePhoto } from "../hooks/usePhoto.js";
 import { useRequest } from "../hooks/useRequest.js";
 import { getCheck } from "../services/api.js";
 import { recentCheck } from "../services/recent.js";
-import { formatMoment, RESULTS } from "../text.js";
+import { formatDay, formatMoment, RESULTS } from "../text.js";
 
 export default function ResultPage() {
   const { id } = useParams();
@@ -31,7 +31,7 @@ export default function ResultPage() {
 
 function Result({ check, onChanged }) {
   const { user } = useAuth();
-  const { photo, missing } = usePhoto(check.verification_id);
+  const { photo, missing } = usePhoto(check.cleared ? null : check.verification_id);
   const [pointed, setPointed] = useState(null);
   const { label, tone } = RESULTS[check.verification_status];
   const { usable, issues } = check.quality;
@@ -64,7 +64,9 @@ function Result({ check, onChanged }) {
           </ViewTransition>
         ) : (
           <p className="photo-empty">
-            {missing ? "The photo is no longer stored, or could not be loaded." : "Loading the photo…"}
+            {check.cleared && "The photo was deleted on schedule."}
+            {!check.cleared &&
+              (missing ? "The photo is no longer stored, or could not be loaded." : "Loading the photo…")}
           </p>
         )}
         <figcaption>
@@ -82,7 +84,7 @@ function Result({ check, onChanged }) {
       </div>
 
       <div className="result-details">
-        {issues.length > 0 && (
+        {issues.length > 0 && !check.cleared && (
           <section>
             <h2>{usable ? "For a clearer photo next time" : "Take the photo again"}</h2>
             <ul className="tips">
@@ -92,17 +94,16 @@ function Result({ check, onChanged }) {
             </ul>
           </section>
         )}
-        {check.fields.length > 0 ? (
+        {check.fields.length > 0 && !check.cleared && (
           <section>
             <h2>Print and record</h2>
             <Comparison fields={check.fields} photo={photo} onPoint={setPointed} />
           </section>
-        ) : (
-          <PhotoTips />
         )}
+        {check.fields.length === 0 && !check.cleared && <PhotoTips />}
         <p>
           <Link to="/check" className="button main-action big">
-            {usable ? "Check another package" : "Take a new photo"}
+            {usable || check.cleared ? "Check another package" : "Take a new photo"}
           </Link>
         </p>
 
@@ -114,6 +115,12 @@ function Result({ check, onChanged }) {
             a medicine.
           </p>
           <VisualModel check={check} />
+          {check.clear_date && (
+            <p>
+              The photo and the text read from it are deleted on {formatDay(check.clear_date.slice(0, 10))}, unless
+              a report about this check is still open. The result stays.
+            </p>
+          )}
         </section>
         <ReportSection check={check} user={user} onSaved={onChanged} />
       </div>
