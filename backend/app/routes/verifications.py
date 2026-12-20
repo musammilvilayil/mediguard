@@ -2,7 +2,7 @@ import json
 from datetime import date, datetime, time, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Depends, Header, Path, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, func, or_, select
@@ -19,18 +19,23 @@ from app.database.models import (
     VerificationDetail,
     VerificationStatus,
 )
-from app.database.schemas import VerificationList, VerificationOut
+from app.database.schemas import CheckProgress, VerificationList, VerificationOut
 from app.errors import ApiError
+from app.services import progress
 from app.services.access import DETAIL_ROLES, find_permitted, visible_verifications
 from app.services.classifier import SCORE_MEANING
 from app.services.export import to_csv, to_pdf
-from app.services.storage import MEDIA_TYPES, find_image
+from app.services.storage import MEDIA_TYPES, find_image, small_copy
 from app.services.verification import run_verification
 
 router = APIRouter(prefix="/verifications", tags=["verifications"])
 Db = Annotated[Session, Depends(get_db)]
 Config = Annotated[Settings, Depends(get_settings)]
 Uploader = Annotated[User, Depends(require_roles(*Role))]
+
+
+KEY = r"^[A-Za-z0-9-]{16,64}$"
+CheckKey = Annotated[str | None, Header(alias="X-Check-Key", pattern=KEY)]
 
 
 class HistoryFilter(BaseModel):
@@ -76,10 +81,31 @@ Filter = Annotated[HistoryFilter, Depends()]
 
 
 @router.post("", status_code=201, response_model=VerificationOut)
-def create_verification(image: UploadFile, user: Uploader, db: Db, settings: Config) -> dict:
-    """Upload one JPEG or PNG photo of a medicine package and check it."""
+def create_verification(
+    image: UploadFile, user: Uploader, db: Db, settings: Config, check_key: CheckKey = None
+) -> dict:
+    """Upload one JPEG or PNG photo of a medicine package and check it.
+
+    Send any random X-Check-Key, and /progress/{key} tells how far this check is.
+    """
     data = image.file.read(settings.max_upload_bytes + 1)
-    return _full(db, run_verification(db, user, data, settings), user)
+    if check_key is None:
+        return _full(db, run_verification(db, user, data, settings), user)
+    user_id = user.user_id
+    progress.set_step(user_id, check_key, "waiting")
+    try:
+        verification = run_verification(
+            db, user, data, settings, lambda step: progress.set_step(user_id, check_key, step)
+        )
+        return _full(db, verification, user)
+    finally:
+        progress.clear(user_id, check_key)
+
+
+@router.get("/progress/{check_key}", response_model=CheckProgress)
+def check_progress(check_key: Annotated[str, Path(pattern=KEY)], user: CurrentUser) -> dict:
+    """The step one of your own running checks has reached, or null if none is running."""
+    return {"step": progress.get_step(user.user_id, check_key)}
 
 
 # Declared before /{verification_id}, or "history" would be read as an id.
@@ -136,17 +162,16 @@ def get_verification(verification_id: int, user: CurrentUser, db: Db) -> dict:
 
 @router.get("/{verification_id}/image", response_class=FileResponse)
 def get_verification_image(
-    verification_id: int, user: CurrentUser, db: Db, settings: Config
-) -> FileResponse:
-    """The only way to read a stored photo."""
+    verification_id: int, user: CurrentUser, db: Db, settings: Config, small: bool = False
+) -> Response:
+    """The only way to read a stored photo. `small` gives a preview for lists."""
     path = find_image(find_permitted(db, user, verification_id).image_path, settings)
     if path is None:
         raise ApiError(404, "image_not_found", "The photo for this check is no longer stored.")
-    return FileResponse(
-        path,
-        media_type=MEDIA_TYPES[path.suffix],
-        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
-    )
+    headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    if small:
+        return Response(small_copy(path), media_type="image/jpeg", headers=headers)
+    return FileResponse(path, media_type=MEDIA_TYPES[path.suffix], headers=headers)
 
 
 def _brief(verification: Verification) -> dict:

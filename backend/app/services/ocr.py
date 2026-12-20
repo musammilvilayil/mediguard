@@ -19,6 +19,10 @@ from app.config import Settings
 logger = logging.getLogger("mediguard")
 
 
+Point = tuple[float, float]
+Area = tuple[Point, ...]  # four corners, or empty when not known
+
+
 @dataclass(frozen=True)
 class TextLine:
     text: str
@@ -27,6 +31,29 @@ class TextLine:
     top: float
     right: float
     bottom: float
+    # The four corners, clockwise from the top left. Print in a photo is seldom level.
+    corners: tuple[Point, ...] = ()
+
+    def part(self, start: int, end: int) -> Area:
+        """The corners of some characters of this line, assuming they are equally wide."""
+        corners = self.corners or (
+            (self.left, self.top),
+            (self.right, self.top),
+            (self.right, self.bottom),
+            (self.left, self.bottom),
+        )
+        top_left, top_right, bottom_right, bottom_left = corners
+        first, last = (position / max(1, len(self.text)) for position in (start, end))
+
+        def along(a: Point, b: Point, share: float) -> Point:
+            return (a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share)
+
+        return (
+            along(top_left, top_right, first),
+            along(top_left, top_right, last),
+            along(bottom_left, bottom_right, last),
+            along(bottom_left, bottom_right, first),
+        )
 
     @property
     def height(self) -> float:
@@ -44,6 +71,7 @@ class Field:
     raw: str
     value: str
     confidence: float
+    area: Area = ()  # where it is in the photo, in pixels
 
 
 @dataclass(frozen=True)
@@ -53,6 +81,7 @@ class DateField:
     confidence: float
     # Most packages print only month and year. Comparisons then ignore the day.
     month_only: bool
+    area: Area = ()
 
 
 @dataclass(frozen=True)
@@ -79,7 +108,7 @@ class OcrResult:
                 {"text": line.text, "confidence": round(line.confidence, 3)} for line in self.lines
             ],
             **{
-                name: (asdict(value) | {"value": str(value.value)}) if value else None
+                name: _as_dict(value) if value else None
                 for name, value in (
                     ("batch_number", self.batch_number),
                     ("manufacturing_date", self.manufacturing_date),
@@ -89,13 +118,22 @@ class OcrResult:
         }
 
 
+def _as_dict(field: Field | DateField) -> dict:
+    values = asdict(field) | {"value": str(field.value)}
+    del values["area"]  # saved with the comparison, as a share of the photo's size
+    return values
+
+
 # --- Engines -----------------------------------------------------------------
 
 
 @lru_cache(maxsize=1)
 def _rapidocr():
+    import onnxruntime
     from rapidocr import RapidOCR
 
+    # Photos are private, so the library may not report anything about how it is used.
+    onnxruntime.disable_telemetry_events()
     return RapidOCR(params={"Global.log_level": "error"})
 
 
@@ -150,12 +188,30 @@ ENGINES: dict[str, Callable[[np.ndarray], list[TextLine]]] = {
 
 
 def _line(text: str, score: float, box) -> TextLine:
-    xs, ys = [float(point[0]) for point in box], [float(point[1]) for point in box]
-    return TextLine(str(text).strip(), float(score), min(xs), min(ys), max(xs), max(ys))
+    corners = tuple((float(x), float(y)) for x, y in box)
+    xs, ys = zip(*corners, strict=True)
+    bounds = (min(xs), min(ys), max(xs), max(ys))
+    return TextLine(str(text).strip(), float(score), *bounds, corners if len(corners) == 4 else ())
 
 
-def read_package(pixels: np.ndarray, settings: Settings) -> OcrResult:
-    return parse_fields(ENGINES[settings.ocr_engine](pixels))
+def read_package(
+    pixels: np.ndarray, settings: Settings, *, origin: Point = (0, 0), scale: float = 1
+) -> OcrResult:
+    """`origin` and `scale` say where an enlarged cut-out sits, so positions fit the whole photo."""
+    lines = ENGINES[settings.ocr_engine](pixels)
+    if origin != (0, 0) or scale != 1:
+        lines = [_moved(line, origin, scale) for line in lines]
+    return parse_fields(lines)
+
+
+def _moved(line: TextLine, origin: Point, scale: float) -> TextLine:
+    def move(x: float, y: float) -> Point:
+        return (x / scale + origin[0], y / scale + origin[1])
+
+    left, top = move(line.left, line.top)
+    right, bottom = move(line.right, line.bottom)
+    corners = tuple(move(*corner) for corner in line.corners)
+    return TextLine(line.text, line.confidence, left, top, right, bottom, corners)
 
 
 # --- Picking out the fields ---------------------------------------------------
@@ -239,7 +295,7 @@ def parse_fields(lines: list[TextLine]) -> OcrResult:
 
 
 def _values_for(lines: list[TextLine], label: re.Pattern):
-    """Text that could belong to a label, nearest first, with how sure the reading was.
+    """(text, confidence, line, start in that line) for each text that could belong to a label.
 
     The value is after the label on the same line, or on the line to its right or below.
     """
@@ -249,11 +305,12 @@ def _values_for(lines: list[TextLine], label: re.Pattern):
             following = _ANY_LABEL.search(rest)
             own = rest[: following.start()] if following else rest
             if own.strip():
-                yield own, line.confidence
+                yield own, line.confidence, line, match.end()
             elif following is None:
                 for neighbour in _neighbours(line, lines):
                     if not _ANY_LABEL.match(neighbour.text):
-                        yield neighbour.text, min(line.confidence, neighbour.confidence)
+                        sure = min(line.confidence, neighbour.confidence)
+                        yield neighbour.text, sure, neighbour, 0
 
 
 def _neighbours(line: TextLine, lines: list[TextLine]) -> list[TextLine]:
@@ -276,21 +333,24 @@ def _neighbours(line: TextLine, lines: list[TextLine]) -> list[TextLine]:
 
 
 def _find_date(lines: list[TextLine], label: re.Pattern, *, end_of_month: bool) -> DateField | None:
-    for text, confidence in _values_for(lines, label):
+    for text, confidence, line, start in _values_for(lines, label):
         found = parse_date(text, end_of_month=end_of_month)
         if found:
             raw, value, month_only = found
-            return DateField(raw, value, confidence, month_only)
+            start += max(0, text.find(raw))
+            area = line.part(start, start + len(raw))
+            return DateField(raw, value, confidence, month_only, area)
     return None
 
 
 def _find_batch(lines: list[TextLine]) -> Field | None:
-    for text, confidence in _values_for(lines, _BATCH_LABEL):
+    for text, confidence, line, start in _values_for(lines, _BATCH_LABEL):
         match = re.match(r"[\s.:#\-]*([A-Z0-9][A-Z0-9/\-]{2,24})", text, re.IGNORECASE)
         # A batch number always has a digit. This skips words such as "BATCH SIZE".
         if match and re.search(r"\d", match.group(1)):
             raw = match.group(1).rstrip("-/")
-            return Field(raw, normalize_batch(raw), confidence)
+            start += match.start(1)
+            return Field(raw, normalize_batch(raw), confidence, line.part(start, start + len(raw)))
     return None
 
 

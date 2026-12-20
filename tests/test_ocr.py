@@ -156,3 +156,29 @@ def test_no_text_gives_empty_fields(monkeypatch):
     result = ocr.read_package(np.zeros((30, 60, 3), np.uint8), SETTINGS)
     assert result.lines == ()
     assert result.batch_number is result.expiry_date is result.manufacturing_date is None
+
+
+# --- Where each detail is in the photo ------------------------------------------------
+
+
+def test_a_detail_is_located_inside_its_line():
+    line = TextLine("EXP 02/2028", 0.9, 100, 10, 210, 30)
+    area = ocr.parse_fields([line]).expiry_date.area
+    assert area == ((140, 10), (210, 10), (210, 30), (140, 30))
+
+
+def test_a_tilted_line_gives_a_tilted_area():
+    corners = ((0, 100), (100, 0), (110, 10), (10, 110))
+    line = TextLine("LOT AB1234", 0.9, 0, 0, 110, 110, corners)
+    area = ocr.parse_fields([line]).batch_number.area
+    assert area[0] == pytest.approx((40, 60))
+    assert area[1] == (100, 0)
+
+
+def test_positions_from_an_enlarged_cut_out_fit_the_whole_photo(monkeypatch):
+    line = TextLine("LOT AB1234", 0.9, 0, 0, 200, 40, ((0, 0), (200, 0), (200, 40), (0, 40)))
+    monkeypatch.setitem(ocr.ENGINES, "rapidocr", lambda _pixels: [line])
+    settings = Settings(_env_file=None, jwt_secret="x" * 32)
+    found = ocr.read_package(np.zeros((9, 9, 3)), settings, origin=(50, 60), scale=2)
+    assert found.lines[0].corners[2] == (150, 80)
+    assert found.batch_number.area[0] == (90, 60)

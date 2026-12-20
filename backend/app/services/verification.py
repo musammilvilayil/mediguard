@@ -4,7 +4,7 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
@@ -20,7 +20,7 @@ from app.errors import ApiError
 from app.services import classifier, detection, matching, ocr
 from app.services.classifier import ClassifierResult
 from app.services.decision import Decision, decide
-from app.services.detection import DetectionResult
+from app.services.detection import Box, DetectionResult
 from app.services.matching import MatchResult
 from app.services.ocr import OcrResult
 from app.services.quality import QualityReport, assess_quality
@@ -44,14 +44,21 @@ class Evidence:
     cnn: ClassifierResult = classifier.UNAVAILABLE
 
 
-def run_verification(db: Session, user: User, data: bytes, settings: Settings) -> Verification:
+def run_verification(
+    db: Session,
+    user: User,
+    data: bytes,
+    settings: Settings,
+    report: Callable[[str], None] = lambda _step: None,
+) -> Verification:
+    """`report` is told the name of each step as it starts."""
     timings: dict[str, int] = {}
     # Ends the transaction that loaded the user, so waiting uploads do not hold connections.
     db.commit()
     with _one_at_a_time(settings):
         with _timed("prepare", timings):
             image = prepare_upload(data, settings)
-        evidence = _gather_evidence(db, image, settings, timings)
+        evidence = _gather_evidence(db, image, settings, timings, report)
     decision = decide(
         evidence.quality,
         evidence.detection,
@@ -99,12 +106,17 @@ def _timed(step: str, timings: dict[str, int]) -> Iterator[None]:
 
 
 def _gather_evidence(
-    db: Session, image: PreparedImage, settings: Settings, timings: dict[str, int]
+    db: Session,
+    image: PreparedImage,
+    settings: Settings,
+    timings: dict[str, int],
+    report: Callable[[str], None],
 ) -> Evidence:
     """A model that is not installed is skipped. A model that breaks stops the check."""
     step = "quality"
     try:
         pixels = image.pixels
+        report(step)
         with _timed(step, timings):
             size = (image.original_width, image.original_height)
             evidence = Evidence(assess_quality(pixels, settings, original_size=size))
@@ -112,18 +124,22 @@ def _gather_evidence(
             return evidence
 
         step = "detection"
+        report(step)
         with _timed(step, timings):
             evidence.detection = detection.detect_package(pixels, settings)
         if evidence.detection.rules_out_a_package:
             return evidence
 
         step = "ocr"
+        report(step)
         with _timed(step, timings):
             evidence.text = _read_text(pixels, evidence.detection, settings)
         step = "cnn"
+        report(step)
         with _timed(step, timings):
             evidence.cnn = classifier.classify(_package_view(pixels, evidence.detection), settings)
         step = "matching"
+        report(step)
         with _timed(step, timings):
             evidence.match = matching.match_package(db, evidence.text, settings)
     except SQLAlchemyError:
@@ -141,10 +157,13 @@ def _gather_evidence(
 
 
 def _package_view(pixels: np.ndarray, found: DetectionResult) -> np.ndarray:
-    if found.package is None:
-        return pixels
+    area = _package_area(pixels, found)
+    return area.crop(pixels) if area else pixels
+
+
+def _package_area(pixels: np.ndarray, found: DetectionResult) -> Box | None:
     height, width = pixels.shape[:2]
-    return found.package.padded(0.04, width, height).crop(pixels)
+    return found.package.padded(0.04, width, height) if found.package else None
 
 
 def _read_text(pixels: np.ndarray, found: DetectionResult, settings: Settings) -> OcrResult:
@@ -156,7 +175,10 @@ def _read_text(pixels: np.ndarray, found: DetectionResult, settings: Settings) -
     first = ocr.read_package(pixels, settings)
     if first.batch_number and first.expiry_date:
         return first
-    second = ocr.read_package(_enhance(_package_view(pixels, found)), settings)
+    area = _package_area(pixels, found)
+    closer, scale = _enhance(_package_view(pixels, found))
+    origin = (area.left, area.top) if area else (0, 0)
+    second = ocr.read_package(closer, settings, origin=origin, scale=scale)
     return replace(
         first,
         lines=first.lines or second.lines,
@@ -166,13 +188,13 @@ def _read_text(pixels: np.ndarray, found: DetectionResult, settings: Settings) -
     )
 
 
-def _enhance(pixels: np.ndarray) -> np.ndarray:
+def _enhance(pixels: np.ndarray) -> tuple[np.ndarray, float]:
     gray = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
     scale = min(2.0, 2400 / max(gray.shape))
     if scale > 1:
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     clearer = cv2.createCLAHE(clipLimit=3, tileGridSize=(8, 8)).apply(gray)
-    return cv2.cvtColor(clearer, cv2.COLOR_GRAY2RGB)
+    return cv2.cvtColor(clearer, cv2.COLOR_GRAY2RGB), max(1.0, scale)
 
 
 def _save(
@@ -198,7 +220,7 @@ def _save(
             yolo_detected=bool(evidence.detection and evidence.detection.yolo_detected),
             cnn_score=cnn.score,
             database_match=_database_match(match),
-            ai_analysis=json.dumps(_analysis(evidence, decision, timings, settings)),
+            ai_analysis=json.dumps(_analysis(image, evidence, decision, timings, settings)),
         ),
     )
     try:
@@ -226,8 +248,30 @@ def _database_match(match: MatchResult | None) -> bool | None:
     return True if match.batch else None
 
 
+def _fields(image: PreparedImage, text: OcrResult, match: MatchResult) -> list[dict]:
+    """The comparison, with where each detail is in the photo as shares of its width and height."""
+    height, width = image.pixels.shape[:2]
+    name = next((line for line in text.name_candidates if line.text == match.name_read), None)
+    areas = {
+        "medicine_name": name.part(0, len(name.text)) if name else (),
+        **{
+            field: getattr(text, field).area if getattr(text, field) else ()
+            for field in ("batch_number", "manufacturing_date", "expiry_date")
+        },
+    }
+    return [
+        asdict(field)
+        | {"area": [[round(x / width, 4), round(y / height, 4)] for x, y in areas[field.field]]}
+        for field in match.fields
+    ]
+
+
 def _analysis(
-    evidence: Evidence, decision: Decision, timings: dict[str, int], settings: Settings
+    image: PreparedImage,
+    evidence: Evidence,
+    decision: Decision,
+    timings: dict[str, int],
+    settings: Settings,
 ) -> dict:
     found, text, match, cnn = evidence.detection, evidence.text, evidence.match, evidence.cnn
     read = text.to_dict() if text else None
@@ -250,7 +294,7 @@ def _analysis(
             "matching": "done" if match else skipped,
         },
         "quality": evidence.quality.to_dict(),
-        "fields": [asdict(field) for field in match.fields] if match else [],
+        "fields": _fields(image, text, match) if match else [],
         "detection": asdict(found) if found else None,
         "ocr": {"engine": settings.ocr_engine, **read} if read else None,
         "cnn": asdict(cnn),

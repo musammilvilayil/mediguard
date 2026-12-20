@@ -95,6 +95,10 @@ class FieldMatchOut(BaseModel):
     read: str | None = Field(description="As printed on the package")
     reference: str | None = Field(description="As recorded")
     note: str
+    area: list[tuple[float, float]] = Field(
+        default=[],
+        description="Corners of the print in the photo, as shares of its width and height",
+    )
 
 
 class ReportBrief(BaseModel):
@@ -120,6 +124,10 @@ class VerificationBrief(BaseModel):
 
 class HistoryItem(VerificationBrief):
     flagged: bool
+
+
+class CheckProgress(BaseModel):
+    step: Literal["waiting", "quality", "detection", "ocr", "cnn", "matching"] | None
 
 
 class VerificationList(BaseModel):

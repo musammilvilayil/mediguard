@@ -17,6 +17,9 @@ COPY backend/requirements.txt backend/requirements-ai.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-ai.txt \
     && pip install --no-cache-dir --no-deps ultralytics==8.4.249
 
+# Below the installs on purpose: changing a line above them downloads PyTorch again.
+ENV YOLO_OFFLINE=true
+
 COPY backend/ /srv/backend/
 COPY database/ /srv/database/
 

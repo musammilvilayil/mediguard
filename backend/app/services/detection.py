@@ -23,6 +23,7 @@ from app.config import Settings
 
 logger = logging.getLogger("mediguard")
 os.environ.setdefault("YOLO_AUTOINSTALL", "false")  # never install packages while running
+os.environ.setdefault("YOLO_OFFLINE", "true")  # no usage reports and no downloads
 
 # Everyday objects that a medicine box, bottle or strip is commonly mistaken for.
 _BOX_LIKE = {"book", "bottle", "cell phone", "remote", "suitcase", "handbag", "toothbrush", "cup"}

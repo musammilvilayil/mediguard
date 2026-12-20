@@ -2,6 +2,7 @@
 
 import threading
 from datetime import date
+from io import BytesIO
 
 import fakes
 import numpy as np
@@ -15,6 +16,7 @@ from app.services import classifier, detection, ocr, verification
 from app.services.classifier import ClassifierResult
 from app.services.detection import DetectionResult
 from helpers import add_user, headers_for, sign_in
+from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -292,3 +294,51 @@ def test_unknown_filter_values_are_refused(client):
     for params in ({"status": "FAKE"}, {"scope": "everyone"}, {"limit": 1000}):
         url = "/api/verifications/history"
         assert client.get(url, headers=headers, params=params).status_code == 422
+
+
+# --- What the website shows on the photo, and while waiting -------------------------------
+
+
+def test_each_detail_says_where_it_is_in_the_photo(client, monkeypatch):
+    fakes.package_says(monkeypatch, *fakes.GENUINE)
+    fields = {
+        field["field"]: field["area"] for field in check(client, headers_for(client))["fields"]
+    }
+    assert fields["medicine_name"][0] == [0.0, 0.0]
+    for area in fields.values():
+        assert len(area) == 4
+        assert all(0 <= share <= 1 for corner in area for share in corner)
+    made, expires = fields["manufacturing_date"], fields["expiry_date"]
+    assert made[1][0] < expires[0][0]  # printed on one line, marked separately
+
+
+def test_progress_follows_the_check_and_is_private(client, monkeypatch):
+    headers, key = headers_for(client), "a-random-key-0123456789"
+    add_user(email="other@test.example")
+    other = sign_in(client, "other@test.example")
+    url, seen = f"/api/verifications/progress/{key}", {}
+
+    def look(_pixels):
+        seen["mine"] = client.get(url, headers=headers).json()
+        seen["theirs"] = client.get(url, headers=other).json()
+        return fakes.lines(*fakes.GENUINE)
+
+    monkeypatch.setitem(ocr.ENGINES, "rapidocr", look)
+    files = {"image": ("a.jpg", CLEAR)}
+    sent = {**headers, "X-Check-Key": key}
+    assert client.post("/api/verifications", headers=sent, files=files).status_code == 201
+    assert seen == {"mine": {"step": "ocr"}, "theirs": {"step": None}}
+    assert client.get(url, headers=headers).json() == {"step": None}
+    assert client.get(url).status_code == 401
+
+
+def test_small_photos_are_small_and_follow_the_same_access_rules(client, monkeypatch):
+    fakes.package_says(monkeypatch, *fakes.GENUINE)
+    headers = headers_for(client)
+    url = check(client, headers)["image_url"] + "?small=true"
+    response = client.get(url, headers=headers)
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.headers["cache-control"] == "private, no-store"
+    with Image.open(BytesIO(response.content)) as small:
+        assert max(small.size) == 320
+    assert client.get(url, headers=headers_for(client, Role.PHARMACIST)).status_code == 404
