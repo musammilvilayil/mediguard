@@ -1,6 +1,7 @@
 # Decisions
 
-Choices made while building, and why. Newest phase last.
+Choices made while building, and why. Newest last. The [addendum](#addendum) changed some earlier ones, and those are
+marked.
 
 ## Phase 0: scaffold
 
@@ -22,7 +23,7 @@ Choices made while building, and why. Newest phase last.
 
 - **MySQL 8.4**, the long-term support release of MySQL 8.
 - **Alembic's version table is in a second database, `mediguard_meta`.** Otherwise `mediguard_db` would have
-  seven tables, and the specification says exactly six.
+  one table more than the specification allows.
 - **Three MySQL accounts.** Root is only for set-up. `mediguard_migrator` may change tables and is used by the
   one-off `migrate` step. `mediguard_app`, used by the API, can only read and write rows.
 - **Roles are checked against the database on every request**, not against the role inside the token. A role
@@ -52,13 +53,14 @@ Choices made while building, and why. Newest phase last.
   refused too.
 - **Sharpness is a contrast-corrected Laplacian variance.** The plain version refused sharp photos taken in
   dim light. See [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+  *Changed by the addendum: it asks for the plain variance and a score.*
 - **Glare is a warning, not a refusal.** The batch number may still be readable, and Phase 3 will show
   whether it is.
 - **Who can open a check and its photo:** the owner, any admin, and pharmacists and healthcare professionals
   when the result is `SUSPICIOUS`. Everyone else gets the same "not found" as for an id that does not exist.
 - **All four roles can upload**, so an admin can demonstrate the system too.
 - **`ai_analysis` holds JSON** with a version number: the explanation, the outcome of each step and the
-  quality figures. The six tables have no other column for them.
+  quality figures. *Since the addendum, issues and evidence have their own table.*
 
 ## Phase 3: reading the package
 
@@ -89,8 +91,8 @@ Choices made while building, and why. Newest phase last.
 
 ## Phase 5: reports, records, statistics
 
-- **Staff notes are reports too.** With exactly six tables, a pharmacist's note on a suspicious check is a row in
-  `flagged_reports`. An admin sees it in the same list.
+- **Staff notes are reports too.** *Changed by the addendum: professional notes are their own column, and a staff member can
+  still request a review.*
 - **One open report per person and check.** A second one is refused until the first is answered.
 - **An admin cannot change their own role**, so the last admin cannot lock everyone out by accident.
 - **A medicine with batches, and a batch used by a check, cannot be deleted.** Old results must keep pointing at
@@ -143,7 +145,7 @@ Choices made while building, and why. Newest phase last.
 
 ## Phase 9: protection
 
-- **Limits are counted in memory**, because the app runs as one API process and the six tables have no place for them.
+- **Limits are counted in memory**, because the app runs as one API process and no table is meant for them.
 - **Wrong passwords are counted per email and address together**, so nobody can lock another person out by guessing
   wrong on purpose.
 - **Old photos are deleted, results are kept.** After 90 days the photo, the text and the link to the batch go. The
@@ -152,3 +154,69 @@ Choices made while building, and why. Newest phase last.
 - **An empty `image_path` marks a cleared check.** The column may not be NULL, and a new column was not needed.
 - **The API writes its own short log** instead of the server's, so that addresses, search words and error texts
   with private data never reach it.
+
+## Addendum
+
+Where it differs from the first instructions, the addendum wins.
+
+### Tables and accounts
+
+- **Tests that expected six tables, or a sign-in before a check, were changed on purpose.** Both were rules of the first
+  instructions, and the addendum replaces them.
+- **An anonymous check is opened with a signed pass**, not by its number. Numbers can be guessed. The pass is kept in the
+  browser tab for 24 hours and opens nothing else.
+- **Visitors without an account are limited by address**, 15 checks in 10 minutes. The address is held in memory only and
+  is never saved.
+- **Accounts are switched off, not deleted**, so that old checks and the activity log keep their owner.
+- **Changing the password was added**, although nobody asked for it: an admin sets the first password of a staff account,
+  so that person must be able to replace it.
+- **The activity log holds numbers and record names only.** A failed sign-in for an unknown email is logged too, without the
+  email. Otherwise the time to answer would show which emails exist.
+
+### Reading and findings
+
+- **A guess is weaker than print with a label.** A date or batch number that stands on the package without "EXP" or "BATCH"
+  can support a match, but a difference in it is never a conflict. The same goes for what Gemini reads.
+- **A blurry photo can neither accuse nor confirm.** A difference in it gives `UNABLE_TO_VERIFY`, and so does a match.
+- **A name that is nearly right is suspicious only if** it was read very clearly, the letters are not ones that look alike,
+  and the batch number belongs to that medicine. Otherwise it is listed as a possible misspelling, and the answer is
+  `UNABLE_TO_VERIFY`.
+- **An expired package that matches its record keeps its answer.** Whether it is expired and whether it is genuine are two
+  questions. The result says first that it is expired.
+- **An expiry date before the manufacturing date is suspicious without any record**, if both are printed with labels.
+- **A QR code can hold back "Appears genuine", nothing more.** Codes are read at double size: of 24 drawn photos, the reader
+  found the code in 6 at normal size and in 18 at double size.
+- **The company-name note is only information.** Words like "Pharma" or "Labs" never count for or against a package.
+- **The evidence number adds up what was read and compared**: name 25, batch 25, expiry 20, made 10, manufacturer 10, photo
+  quality 10. It was not calibrated against real counterfeits, so the page says that it is not a probability.
+
+### Corrections in the form
+
+- **A correction cannot turn a suspicious package into a genuine one.** If clear print says one thing and the typed value
+  another, and the typed one fits the record, the answer is `UNABLE_TO_VERIFY`.
+- **A typed value that differs, where the print agrees with the record, counts as a typing error**, not as suspicious.
+- **Dates are typed as they are printed**, such as `02/2028`, because that is what people see.
+- **The second request sends the photo again.** The API remembers for ten minutes what it read in a file, so the photo is
+  not read twice, and nobody has to trust a reading that comes back from the browser.
+
+### Photo quality
+
+- **The score follows the addendum exactly.** Only photos under 120 pixels or without contrast are refused. The plain
+  Laplacian variance also falls in dim light. That costs points, but the print is still read. See
+  [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+
+### Gemini and the web
+
+- **Gemini can only make a result stricter.** If all details come from Gemini, the answer cannot be `APPEARS_GENUINE`.
+- **Gemini's spelling never replaces clear print.** Language models tend to write the usual spelling, which would hide a
+  misspelled brand.
+- **The API container stays offline unless `KEEP_OFFLINE=false`.** A key alone does not open it, so nobody sends photos out by
+  accident.
+- **The web lookup runs only with a key**, as a separate request after the result, and never changes it.
+
+### Starting without Docker
+
+- **`START-MEDIGUARD.bat` uses SQLite**, because MySQL would need its own installation. Its data is in
+  `~/.mediguard/local`, outside the folder that OneDrive copies.
+- **It builds the website and serves the finished files.** That loads faster than the development server, and the two can run
+  at the same time. If a port is taken, it uses the next free one.

@@ -1,13 +1,27 @@
 # MediGuard
 
-MediGuard checks a photo of a medicine package. It reads the name, batch number and dates, compares them with
-reference records, and answers **Appears genuine**, **Suspicious** or **Unable to verify**, with the reasons.
+MediGuard checks a photo of a medicine package. It reads the name, strength, manufacturer, batch number and dates,
+fills them into a form that you can correct, compares them with reference records, and answers **Appears genuine**,
+**Suspicious** or **Unable to verify**, with the reasons. No account is needed.
 
 > **Preliminary screening only.** MediGuard cannot confirm that a medicine is genuine or counterfeit.
 > Ask a pharmacist, the manufacturer or your medicines regulator, and do not change your medication
 > because of a result.
 
 ## Run it
+
+There are two ways. Both store their data on your computer only.
+
+### On Windows, with one file
+
+You need [Node](https://nodejs.org) 22.12 or newer and [Python](https://www.python.org/downloads/) 3.11 or 3.12. Tick
+"Add python.exe to PATH" when you install Python. Then double-click **`START-MEDIGUARD.bat`**.
+
+It installs what is missing, creates the database with the sample data, starts the API and the website, and opens
+http://localhost:5173, or the next free port. Closing its window stops MediGuard. It uses one SQLite file in
+`%USERPROFILE%\.mediguard\local`, so it does not share its data with the Docker version.
+
+### With Docker
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Node](https://nodejs.org) 22.12 or
 newer, [Python](https://www.python.org/downloads/) 3.11 or 3.12, and about 10 GB of free disk space.
@@ -31,34 +45,59 @@ every uploaded photo.
 
 ## Try it
 
-Sign in with a demo account, open **Check**, and pick one of the sample photos on that page. One matches the
-records, one has a wrong expiry date, one has a batch that is not in the records, and one is blurry.
+1. Open **Check a package** and pick one of the eight sample photos. They are also in [samples](samples/README.md),
+   with the answer that each one should get.
+2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Verify package**.
+3. Below the result, **Request a review** sends it to an admin.
+
+Without an account you can open the result in the same browser tab for a day. An account keeps all your checks in one
+list, which you can download as CSV or PDF.
+
+Staff need an account. The sign-in page has a button for each of these:
 
 | Role | Email | Password | Can also |
 |---|---|---|---|
 | Consumer | `consumer@mediguard.example` | `Consumer-Demo-2026` | |
-| Pharmacist | `pharmacist@mediguard.example` | `Pharmacist-Demo-2026` | See all suspicious checks, add review notes, see statistics |
+| Pharmacist | `pharmacist@mediguard.example` | `Pharmacist-Demo-2026` | See all suspicious checks, write professional notes, see statistics |
 | Healthcare professional | `clinician@mediguard.example` | `Clinician-Demo-2026` | The same, and see the detailed analysis |
-| Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Answer reports, change records and roles, see all checks |
+| Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Answer reviews, change records, manage accounts, see all checks and the activity log |
 
-Everyone can check packages, keep a history, download it as CSV or PDF, and report a result.
-
-These passwords are public. The demo accounts are created only when `APP_ENV` is not `production` and
-`SEED_DEMO_DATA` is `true`. Registering always creates a consumer account.
+These passwords are public. The demo accounts are created and shown only when `APP_ENV` is not `production` and
+`SEED_DEMO_DATA` is `true`. Registering always creates a consumer account. Staff accounts are added by an admin.
 
 The sample medicines and batches are invented and labelled `SAMPLE`. Never use them to judge a real medicine. An
-admin can add real records on the **Medicines** page.
+admin can add real records on the **Records** page.
 
 ## How it decides
 
 | Answer | When |
 |---|---|
-| Suspicious | The batch number or a date on the package differs from the record |
-| Appears genuine | Name, batch number and expiry date match the record, and nothing else speaks against it |
-| Unable to verify | Everything else: a bad photo, unreadable print, or no record |
+| Suspicious | Clear print differs from the record, such as another date, a batch of another medicine or a misspelled brand, or the package expires before it was made |
+| Appears genuine | Name, batch number and expiry date match the record, the photo is clear, and nothing else speaks against it |
+| Unable to verify | Everything else: a bad photo, unreadable print, no record, or a QR code that names another batch |
 
-An unreadable photo or a missing record never makes a package suspicious. [How it is built](docs/ARCHITECTURE.md) has
-the diagrams.
+An unreadable photo or a missing record never makes a package suspicious. A package that matches its record but is
+past its expiry date still appears genuine, and the result says first that it has expired. The **evidence** number
+says how much could be read and compared. It is not the chance that a medicine is genuine.
+
+[How it is built](docs/ARCHITECTURE.md) has the diagrams.
+
+## Second opinion from Gemini (optional, off)
+
+With a [Gemini key](https://aistudio.google.com/apikey) in `.env`, Google's Gemini also looks at each photo, fills in
+print that the app missed, and looks up what is publicly known about the medicine's name:
+
+```
+GEMINI_API_KEY=your key
+KEEP_OFFLINE=false
+```
+
+`KEEP_OFFLINE` matters only for Docker, where the API otherwise has no internet access. Without Docker, the key can
+also be in a file named `config.txt` next to `.env`.
+
+**Every photo is then sent to Google**, and the upload page says so. Names, accounts and addresses are never sent.
+Gemini can make a result stricter, but it can never make a package appear genuine by itself. This part was tested with
+recorded answers only, because there was no key to try it with.
 
 ## What it cannot do
 
@@ -83,7 +122,9 @@ Every setting is listed with its default in [.env.example](.env.example). Change
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` opens the site to other devices on your network |
 | `APP_ENV` | `development` | `production` leaves out the demo accounts |
 | `RETENTION_DAYS` | 90 | When photos and the text read from them are deleted. 0 keeps them |
-| `MAX_WRONG_PASSWORDS`, `MAX_CHECKS_PER_10_MINUTES` | 10, 30 | Limits against misuse |
+| `MAX_WRONG_PASSWORDS`, `MAX_CHECKS_PER_10_MINUTES`, `MAX_ANONYMOUS_CHECKS_PER_10_MINUTES` | 10, 30, 15 | Limits against misuse |
+| `CHECK_PASS_HOURS` | 24 | How long a visitor without an account can open their own result |
+| `GEMINI_API_KEY`, `KEEP_OFFLINE` | empty, `true` | The optional second opinion, see above |
 | `CNN_ARCH` | `efficientnet_b0` | Which visual model is used: this one or `resnet50` |
 | `ROBOFLOW_API_KEY` | empty | Needed only to download training photos |
 
@@ -141,9 +182,10 @@ npm run accept
 ```
 
 `npm run accept` starts a second, empty copy of everything, goes through the acceptance checklist against it, and
-removes it again. The last outcome is in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
+removes it again. It writes the outcome to `docs/ACCEPTANCE.md`.
 
-`npm run evaluate -- --help` lists the measurements.
+`npm run check:samples` runs the sample photos through the app and compares the answers with
+[samples/README.md](samples/README.md). `npm run evaluate -- --help` lists the measurements.
 
 ## Change the code
 
@@ -167,6 +209,8 @@ folder outside it, so that private photos are not copied to the cloud.
 | `datasets` | Downloading and preparing the training photos |
 | `docs` | [Architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md), [evaluation](docs/EVALUATION.md), [security](docs/SECURITY.md) |
 | `frontend` | The website |
+| `samples` | Photos of made-up packages to try the app with |
+| `scripts` | Setup, the one-click start, sample photos, measurements and the acceptance run |
 | `tests` | Automated tests |
 
 [DECISIONS.md](DECISIONS.md) explains why things are the way they are, and [PROGRESS.md](PROGRESS.md) shows where the

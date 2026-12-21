@@ -1,16 +1,16 @@
 {
   "run": {
     "command": "npm run evaluate -- size --count 20",
-    "date": "2026-12-20 03:21 UTC",
-    "commit": "6964a32",
+    "date": "2026-12-20 17:00 UTC",
+    "commit": "face669",
     "python": "3.12.10",
     "computer": "Windows AMD64",
-    "seconds": 266
+    "seconds": 189
   },
   "result": {
     "240": {
       "photos": 20,
-      "cer": 0.0143,
+      "cer": 0.0204,
       "wer": 0.1536,
       "name": {
         "hits": 20,
@@ -64,8 +64,8 @@
     },
     "320": {
       "photos": 20,
-      "cer": 0.0143,
-      "wer": 0.1498,
+      "cer": 0.0089,
+      "wer": 0.0974,
       "name": {
         "hits": 20,
         "of": 20,
@@ -118,8 +118,8 @@
     },
     "400": {
       "photos": 20,
-      "cer": 0.0089,
-      "wer": 0.0974,
+      "cer": 0.0068,
+      "wer": 0.0749,
       "name": {
         "hits": 20,
         "of": 20,

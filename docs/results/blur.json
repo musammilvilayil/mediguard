@@ -1,0 +1,826 @@
+{
+  "run": {
+    "command": "npm run evaluate -- blur",
+    "date": "2026-12-20 16:57 UTC",
+    "commit": "face669",
+    "python": "3.12.10",
+    "computer": "Windows AMD64",
+    "seconds": 489
+  },
+  "result": {
+    "unfocused": {
+      "5 to 10": {
+        "photos": 46,
+        "cer": 0.3561,
+        "wer": 0.4356,
+        "name": {
+          "hits": 46,
+          "of": 46,
+          "share": 1.0,
+          "low": 0.9229,
+          "high": 1
+        },
+        "batch": {
+          "hits": 30,
+          "of": 46,
+          "share": 0.6522,
+          "low": 0.5077,
+          "high": 0.7732
+        },
+        "mfg": {
+          "hits": 32,
+          "of": 46,
+          "share": 0.6957,
+          "low": 0.5519,
+          "high": 0.8092
+        },
+        "expiry": {
+          "hits": 31,
+          "of": 46,
+          "share": 0.6739,
+          "low": 0.5297,
+          "high": 0.7913
+        },
+        "all_four": {
+          "hits": 27,
+          "of": 46,
+          "share": 0.587,
+          "low": 0.4434,
+          "high": 0.7171
+        },
+        "batch_wrong": {
+          "hits": 3,
+          "of": 46,
+          "share": 0.0652,
+          "low": 0.0224,
+          "high": 0.175
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 46,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.0771
+        }
+      },
+      "10 to 15": {
+        "photos": 12,
+        "cer": 0.0099,
+        "wer": 0.0769,
+        "name": {
+          "hits": 12,
+          "of": 12,
+          "share": 1.0,
+          "low": 0.7575,
+          "high": 1.0
+        },
+        "batch": {
+          "hits": 12,
+          "of": 12,
+          "share": 1.0,
+          "low": 0.7575,
+          "high": 1.0
+        },
+        "mfg": {
+          "hits": 12,
+          "of": 12,
+          "share": 1.0,
+          "low": 0.7575,
+          "high": 1.0
+        },
+        "expiry": {
+          "hits": 12,
+          "of": 12,
+          "share": 1.0,
+          "low": 0.7575,
+          "high": 1.0
+        },
+        "all_four": {
+          "hits": 12,
+          "of": 12,
+          "share": 1.0,
+          "low": 0.7575,
+          "high": 1.0
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 12,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.2425
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 12,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.2425
+        }
+      },
+      "15 to 20": {
+        "photos": 8,
+        "cer": 0.0112,
+        "wer": 0.0965,
+        "name": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "batch": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 8,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3244
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 8,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3244
+        }
+      },
+      "20 to 25": {
+        "photos": 4,
+        "cer": 0.0066,
+        "wer": 0.0702,
+        "name": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "batch": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 4,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.4899
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 4,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.4899
+        }
+      },
+      "25 to 40": {
+        "photos": 6,
+        "cer": 0.0044,
+        "wer": 0.0488,
+        "name": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "batch": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 6,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3903
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 6,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3903
+        }
+      },
+      "40 to 60": {
+        "photos": 6,
+        "cer": 0.0022,
+        "wer": 0.0244,
+        "name": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "batch": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 6,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3903
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 6,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3903
+        }
+      },
+      "60 to 100": {
+        "photos": 6,
+        "cer": 0.0021,
+        "wer": 0.0235,
+        "name": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "batch": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 6,
+          "of": 6,
+          "share": 1.0,
+          "low": 0.6097,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 6,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3903
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 6,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3903
+        }
+      },
+      "100 to 200": {
+        "photos": 8,
+        "cer": 0.0099,
+        "wer": 0.0811,
+        "name": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "batch": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 8,
+          "of": 8,
+          "share": 1.0,
+          "low": 0.6756,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 8,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3244
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 8,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3244
+        }
+      }
+    },
+    "shaken": {
+      "5 to 10": {
+        "photos": 14,
+        "cer": 0.7228,
+        "wer": 0.8392,
+        "name": {
+          "hits": 7,
+          "of": 14,
+          "share": 0.5,
+          "low": 0.268,
+          "high": 0.732
+        },
+        "batch": {
+          "hits": 1,
+          "of": 14,
+          "share": 0.0714,
+          "low": 0.0127,
+          "high": 0.3147
+        },
+        "mfg": {
+          "hits": 1,
+          "of": 14,
+          "share": 0.0714,
+          "low": 0.0127,
+          "high": 0.3147
+        },
+        "expiry": {
+          "hits": 1,
+          "of": 14,
+          "share": 0.0714,
+          "low": 0.0127,
+          "high": 0.3147
+        },
+        "all_four": {
+          "hits": 1,
+          "of": 14,
+          "share": 0.0714,
+          "low": 0.0127,
+          "high": 0.3147
+        },
+        "batch_wrong": {
+          "hits": 5,
+          "of": 14,
+          "share": 0.3571,
+          "low": 0.1634,
+          "high": 0.6124
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 14,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.2153
+        }
+      },
+      "10 to 15": {
+        "photos": 15,
+        "cer": 0.2974,
+        "wer": 0.5116,
+        "name": {
+          "hits": 15,
+          "of": 15,
+          "share": 1.0,
+          "low": 0.7961,
+          "high": 1
+        },
+        "batch": {
+          "hits": 5,
+          "of": 15,
+          "share": 0.3333,
+          "low": 0.1518,
+          "high": 0.5829
+        },
+        "mfg": {
+          "hits": 6,
+          "of": 15,
+          "share": 0.4,
+          "low": 0.1982,
+          "high": 0.6425
+        },
+        "expiry": {
+          "hits": 8,
+          "of": 15,
+          "share": 0.5333,
+          "low": 0.3012,
+          "high": 0.7519
+        },
+        "all_four": {
+          "hits": 5,
+          "of": 15,
+          "share": 0.3333,
+          "low": 0.1518,
+          "high": 0.5829
+        },
+        "batch_wrong": {
+          "hits": 6,
+          "of": 15,
+          "share": 0.4,
+          "low": 0.1982,
+          "high": 0.6425
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 15,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.2039
+        }
+      },
+      "15 to 20": {
+        "photos": 7,
+        "cer": 0.1599,
+        "wer": 0.3776,
+        "name": {
+          "hits": 6,
+          "of": 7,
+          "share": 0.8571,
+          "low": 0.4869,
+          "high": 0.9743
+        },
+        "batch": {
+          "hits": 3,
+          "of": 7,
+          "share": 0.4286,
+          "low": 0.1582,
+          "high": 0.7495
+        },
+        "mfg": {
+          "hits": 4,
+          "of": 7,
+          "share": 0.5714,
+          "low": 0.2505,
+          "high": 0.8418
+        },
+        "expiry": {
+          "hits": 5,
+          "of": 7,
+          "share": 0.7143,
+          "low": 0.3589,
+          "high": 0.9178
+        },
+        "all_four": {
+          "hits": 3,
+          "of": 7,
+          "share": 0.4286,
+          "low": 0.1582,
+          "high": 0.7495
+        },
+        "batch_wrong": {
+          "hits": 4,
+          "of": 7,
+          "share": 0.5714,
+          "low": 0.2505,
+          "high": 0.8418
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 7,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.3543
+        }
+      },
+      "20 to 25": {
+        "photos": 2,
+        "cer": 0.0065,
+        "wer": 0.069,
+        "name": {
+          "hits": 2,
+          "of": 2,
+          "share": 1.0,
+          "low": 0.3424,
+          "high": 1
+        },
+        "batch": {
+          "hits": 2,
+          "of": 2,
+          "share": 1.0,
+          "low": 0.3424,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 2,
+          "of": 2,
+          "share": 1.0,
+          "low": 0.3424,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 2,
+          "of": 2,
+          "share": 1.0,
+          "low": 0.3424,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 2,
+          "of": 2,
+          "share": 1.0,
+          "low": 0.3424,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 2,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.6576
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 2,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.6576
+        }
+      },
+      "25 to 40": {
+        "photos": 4,
+        "cer": 0.0789,
+        "wer": 0.283,
+        "name": {
+          "hits": 3,
+          "of": 4,
+          "share": 0.75,
+          "low": 0.3006,
+          "high": 0.9544
+        },
+        "batch": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 3,
+          "of": 4,
+          "share": 0.75,
+          "low": 0.3006,
+          "high": 0.9544
+        },
+        "expiry": {
+          "hits": 4,
+          "of": 4,
+          "share": 1.0,
+          "low": 0.5101,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 3,
+          "of": 4,
+          "share": 0.75,
+          "low": 0.3006,
+          "high": 0.9544
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 4,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.4899
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 4,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.4899
+        }
+      },
+      "40 to 60": {
+        "photos": 5,
+        "cer": 0.0078,
+        "wer": 0.0725,
+        "name": {
+          "hits": 5,
+          "of": 5,
+          "share": 1.0,
+          "low": 0.5655,
+          "high": 1
+        },
+        "batch": {
+          "hits": 5,
+          "of": 5,
+          "share": 1.0,
+          "low": 0.5655,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 5,
+          "of": 5,
+          "share": 1.0,
+          "low": 0.5655,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 5,
+          "of": 5,
+          "share": 1.0,
+          "low": 0.5655,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 5,
+          "of": 5,
+          "share": 1.0,
+          "low": 0.5655,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 5,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.4345
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 5,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.4345
+        }
+      },
+      "60 to 100": {
+        "photos": 1,
+        "cer": 0.0,
+        "wer": 0.0,
+        "name": {
+          "hits": 1,
+          "of": 1,
+          "share": 1.0,
+          "low": 0.2065,
+          "high": 1
+        },
+        "batch": {
+          "hits": 1,
+          "of": 1,
+          "share": 1.0,
+          "low": 0.2065,
+          "high": 1
+        },
+        "mfg": {
+          "hits": 1,
+          "of": 1,
+          "share": 1.0,
+          "low": 0.2065,
+          "high": 1
+        },
+        "expiry": {
+          "hits": 1,
+          "of": 1,
+          "share": 1.0,
+          "low": 0.2065,
+          "high": 1
+        },
+        "all_four": {
+          "hits": 1,
+          "of": 1,
+          "share": 1.0,
+          "low": 0.2065,
+          "high": 1
+        },
+        "batch_wrong": {
+          "hits": 0,
+          "of": 1,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.7935
+        },
+        "expiry_wrong": {
+          "hits": 0,
+          "of": 1,
+          "share": 0.0,
+          "low": 0,
+          "high": 0.7935
+        }
+      }
+    }
+  }
+}

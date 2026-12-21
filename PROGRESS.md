@@ -1,6 +1,7 @@
 # Progress
 
-Last updated: 2026-12-20. **Next: the addendum, see docs/ADDENDUM_PLAN.md.**
+Last updated: 2026-12-21. Everything from the first instructions and the [addendum](docs/ADDENDUM_PLAN.md) is built.
+**No model has been trained**, because there is no Roboflow key and no graphics card.
 
 | Phase | State |
 |---|---|
@@ -11,11 +12,27 @@ Last updated: 2026-12-20. **Next: the addendum, see docs/ADDENDUM_PLAN.md.**
 | 4 Pipeline, decision rules, failures | Done |
 | 5 Reports, admin editing, statistics, export | Done |
 | 6 Website | Done, with the redesign |
-| 7 Datasets and training | Scripts, notebook and model card done. **No model has been trained** |
-| 8 Evaluation and docs | Scripts and documents written. Final measurements come after the addendum |
-| 9 Hardening and acceptance | Limits, deletion of old photos, private logs and security review done. Acceptance run comes after the addendum |
+| 7 Datasets and training | Scripts, notebook and model card done. Nothing trained |
+| 8 Evaluation and docs | Done, except the measurement of time and memory |
+| 9 Hardening and acceptance | Limits, deletion of old photos, private logs and security review done. `npm run accept` is written but was not run |
+
+| Addendum | State |
+|---|---|
+| X0 Nine tables, checks without an account, `START-MEDIGUARD.bat` | Done |
+| X1 Manufacturers, findings, activity log | Done |
+| X2 Photo quality score | Done |
+| X3 Reading rules | Done |
+| X4 QR codes | Done |
+| X5 Spelling and tampering | Done |
+| X6 Gemini and web lookup | Done, tested with recorded answers only. There is no key |
+| X7 Form filled in from the photo | Done |
+| X8 Result page, staff and admin pages | Done |
+| X9 Landing page, demo sign-in, 16 medicines, 42 batches, 8 sample photos | Done |
+| X10 Tests | Written, see below |
 
 ## How to run
+
+Double-click `START-MEDIGUARD.bat`, or with Docker:
 
 ```powershell
 npm run setup
@@ -24,14 +41,27 @@ npm run dev
 
 Website http://localhost:5173, API docs http://localhost:8010/docs. Details are in [README.md](README.md).
 
-## Last test run
+## What was tested
 
-2026-12-20, Windows 11, Python 3.12 locally and 3.11 in Docker:
+**The workflow, 2026-12-21, in Chrome against a separate copy with its own database: 23 of 23 steps passed**, without script
+errors.
 
-- `npm test`: 304 passed
-- Website build: clean
-- In a real browser: 54 page views (every page, every role, phone and desktop) for layout, script errors and
-  WCAG rules, and 17 actions such as signing up, uploading, reporting and editing records
+- *Visitor without an account, on a phone:* photo, filled-in form, "Appears genuine", another photo, "Suspicious", review
+  request, reload, closed to other browsers, a corrected date, a blurry photo, a wrong file, a lost connection.
+- *New consumer:* register, sign in, check, history.
+- *Pharmacist and healthcare professional:* list of suspicious checks, notes, CSV and PDF, statistics.
+- *Admin:* answer the review (the visitor sees it, but not the professional note), add a manufacturer, medicine and batch, add a
+  staff account and switch it off, activity log, sign out.
+
+**Automatic tests, 2026-12-20:** 586 of 588 passed, and the two others expected an old way of writing dates. They were corrected and
+passed on their own.
+
+**Not run after the last changes of 2026-12-21**, because only the workflow test was wanted:
+
+- the complete `npm test` (the changed test file was run in part)
+- `npm run test:mysql`, last passed on 2026-12-20
+- `npm run accept`, which was extended for the addendum and has never run in this form
+- `npm run evaluate -- speed`
 
 ## Datasets and training
 
@@ -44,7 +74,7 @@ Website http://localhost:5173, API docs http://localhost:8010/docs. Details are 
 
 ## To resume
 
-Phase 8 measures what exists: text reading, matching, the decision rules, speed and memory.
+Run what is listed above under "Not run", then train the models.
 
 ## Needed from Musammil
 
@@ -52,3 +82,4 @@ Phase 8 measures what exists: text reading, matching, the decision rules, speed 
 - The 63 sample images (`data/uploads/*.png` from the earlier project) with their true name, batch number and
   dates. They were not found on this computer.
 - A run on Colab or another computer with a graphics card. This one has none.
+- If wanted: `GEMINI_API_KEY`, for the second opinion.

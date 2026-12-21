@@ -26,7 +26,29 @@ Until a model is trained, the app finds the package with a general model or by i
 
 ## Reading the name on real product photos
 
-**Not measured.** Run `npm run evaluate -- names`.
+Real product photos from an Italian online shop: one clean package on white, 450 × 450 pixels. The shop's list gives each name. The brand is the part before the star, such as `BUSCOPAN` in `BUSCOPAN*6SUPP 10MG`. The records held all 487 brands of the list, so each photo could be mistaken for any other.
+
+| Of 713 photos | Share |
+| --- | --- |
+| The brand is in the text that was read | **85.5%** (610 of 713; 83 to 88%) |
+| The same, allowing a small misreading | **92.2%** (657 of 713; 90 to 94%) |
+| Matched to the right record | **68.0%** (485 of 713; 65 to 71%) |
+| Matched to a record of the same family | **9.4%** (67 of 713; 7 to 12%) |
+| Matched to a different brand | **6.3%** (45 of 713; 5 to 8%) |
+| Not matched to any record | **16.3%** (116 of 713; 14 to 19%) |
+
+5 more files of the set are web pages saved as `.jpg` and were left out. Same family means the first five letters are the same, such as `ACTIGRIP` for `ACTIGRIP GIORNO NOTTE`. These photos show no batch number or dates, so they measure the name only. The image-quality checks complained about some of these photos. This is how often the brand could be read anyway, allowing a small misreading:
+
+| Complaint | Brand read anyway |
+| --- | --- |
+| blurry | **0.0%** (0 of 1; 0 to 79%) |
+| glare | **91.9%** (511 of 556; 89 to 94%) |
+| low_contrast | **76.5%** (13 of 17; 53 to 90%) |
+| slightly_blurry | **100.0%** (4 of 4; 51 to 100%) |
+| too_bright | **90.2%** (222 of 246; 86 to 93%) |
+| too_dark | **87.0%** (40 of 46; 74 to 94%) |
+
+Measured on 2026-12-20 at commit `face669` with `npm run evaluate -- names`.
 
 ## Reading the project's own photos
 
@@ -34,51 +56,87 @@ Until a model is trained, the app finds the package with a general model or by i
 
 ## Reading all fields on drawn boxes
 
-**Not measured.** Run `npm run evaluate -- text`.
+Drawn boxes with random names, batch numbers, dates, label styles and font sizes. *Hard* photos are smaller, more tilted, dimmer, softer, noisier and have paler print. CER and WER are the share of characters and words that were read wrong. A field counts only when it is exactly right.
+
+| Photos | CER | WER | Name | Batch | Made | Expiry | All four |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Clear | 0.4% | 4.2% | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) |
+| Hard | 0.4% | 4.5% | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) |
+
+A value that is read wrong matters more than one that is not read, because it can cause a false alert. Read, but wrong: clear: batch **0.0%** (0 of 60; 0 to 6%), expiry date **0.0%** (0 of 60; 0 to 6%); hard: batch **0.0%** (0 of 60; 0 to 6%), expiry date **0.0%** (0 of 60; 0 to 6%).
+
+Measured on 2026-12-20 at commit `face669` with `npm run evaluate -- text`.
 
 ## How small a photo can be
 
-The same clear boxes, shrunk. The box fills about 70% of the width. This decides `QUALITY_MIN_SHORT_SIDE`, below which a photo is refused.
+The same clear boxes, shrunk. The box fills about 70% of the width. Photos with a shorter side below `QUALITY_LOW_SIDE` lose points, and those below `QUALITY_MIN_SIDE` are refused.
 
 | Shorter side | CER | Batch right | Expiry right |
 | --- | --- | --- | --- |
-| 240 px | 1.4% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
-| 320 px | 1.4% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
-| 400 px | 0.9% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
+| 240 px | 2.0% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
+| 320 px | 0.9% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
+| 400 px | 0.7% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
 | 480 px | 0.7% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
 | 640 px | 0.6% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
 | 960 px | 0.6% | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
 
-Measured on 2026-12-20 at commit `6964a32` with `npm run evaluate -- size --count 20`.
+Measured on 2026-12-20 at commit `face669` with `npm run evaluate -- size --count 20`.
 
 ## How blurry a photo can be
 
-Drawn boxes, half of them hard, more and more out of focus or shaken in a random direction, grouped by the sharpness the app measures. This decides `QUALITY_MIN_SHARPNESS`, below which a photo is refused.
+Drawn boxes, half of them hard, more and more out of focus or shaken in a random direction, grouped by the sharpness the app measures. A photo below `QUALITY_BLURRY` loses 30 points, and one below `QUALITY_SOFT` 10. A difference from the records in a blurry photo is never called suspicious, because it may be a reading error.
 
 | Blur | Sharpness | Photos | CER | Batch right | Expiry right | Expiry read, but wrong |
 | --- | --- | --- | --- | --- | --- | --- |
-| unfocused | 0 to 0.01 | 11 | 49.3% | **45.5%** (5 of 11; 21 to 72%) | **45.5%** (5 of 11; 21 to 72%) | **0.0%** (0 of 11; 0 to 26%) |
-| unfocused | 0.01 to 0.02 | 14 | 37.4% | **64.3%** (9 of 14; 39 to 84%) | **57.1%** (8 of 14; 33 to 79%) | **0.0%** (0 of 14; 0 to 22%) |
-| unfocused | 0.02 to 0.03 | 10 | 29.1% | **70.0%** (7 of 10; 40 to 89%) | **70.0%** (7 of 10; 40 to 89%) | **0.0%** (0 of 10; 0 to 28%) |
-| unfocused | 0.03 to 0.045 | 12 | 22.1% | **83.3%** (10 of 12; 55 to 95%) | **83.3%** (10 of 12; 55 to 95%) | **0.0%** (0 of 12; 0 to 24%) |
-| unfocused | 0.045 to 0.06 | 10 | 1.2% | **100.0%** (10 of 10; 72 to 100%) | **100.0%** (10 of 10; 72 to 100%) | **0.0%** (0 of 10; 0 to 28%) |
-| unfocused | 0.06 to 0.09 | 13 | 0.9% | **100.0%** (13 of 13; 77 to 100%) | **100.0%** (13 of 13; 77 to 100%) | **0.0%** (0 of 13; 0 to 23%) |
-| unfocused | 0.09 to 0.15 | 14 | 0.6% | **100.0%** (14 of 14; 78 to 100%) | **100.0%** (14 of 14; 78 to 100%) | **0.0%** (0 of 14; 0 to 22%) |
-| unfocused | 0.15 to 1 | 12 | 0.5% | **100.0%** (12 of 12; 76 to 100%) | **100.0%** (12 of 12; 76 to 100%) | **0.0%** (0 of 12; 0 to 24%) |
-| shaken | 0 to 0.01 | 3 | 76.8% | **0.0%** (0 of 3; 0 to 56%) | **0.0%** (0 of 3; 0 to 56%) | **0.0%** (0 of 3; 0 to 56%) |
-| shaken | 0.01 to 0.02 | 2 | 80.5% | **0.0%** (0 of 2; 0 to 66%) | **0.0%** (0 of 2; 0 to 66%) | **0.0%** (0 of 2; 0 to 66%) |
-| shaken | 0.02 to 0.03 | 5 | 83.7% | **0.0%** (0 of 5; 0 to 43%) | **0.0%** (0 of 5; 0 to 43%) | **0.0%** (0 of 5; 0 to 43%) |
-| shaken | 0.03 to 0.045 | 10 | 52.2% | **10.0%** (1 of 10; 2 to 40%) | **20.0%** (2 of 10; 6 to 51%) | **0.0%** (0 of 10; 0 to 28%) |
-| shaken | 0.045 to 0.06 | 9 | 14.2% | **44.4%** (4 of 9; 19 to 73%) | **66.7%** (6 of 9; 35 to 88%) | **0.0%** (0 of 9; 0 to 30%) |
-| shaken | 0.06 to 0.09 | 8 | 7.0% | **75.0%** (6 of 8; 41 to 93%) | **87.5%** (7 of 8; 53 to 98%) | **0.0%** (0 of 8; 0 to 32%) |
-| shaken | 0.09 to 0.15 | 5 | 11.1% | **80.0%** (4 of 5; 38 to 96%) | **80.0%** (4 of 5; 38 to 96%) | **0.0%** (0 of 5; 0 to 43%) |
-| shaken | 0.15 to 1 | 6 | 5.3% | **100.0%** (6 of 6; 61 to 100%) | **100.0%** (6 of 6; 61 to 100%) | **0.0%** (0 of 6; 0 to 39%) |
+| unfocused | 5 to 10 | 46 | 35.6% | **65.2%** (30 of 46; 51 to 77%) | **67.4%** (31 of 46; 53 to 79%) | **0.0%** (0 of 46; 0 to 8%) |
+| unfocused | 10 to 15 | 12 | 1.0% | **100.0%** (12 of 12; 76 to 100%) | **100.0%** (12 of 12; 76 to 100%) | **0.0%** (0 of 12; 0 to 24%) |
+| unfocused | 15 to 20 | 8 | 1.1% | **100.0%** (8 of 8; 68 to 100%) | **100.0%** (8 of 8; 68 to 100%) | **0.0%** (0 of 8; 0 to 32%) |
+| unfocused | 20 to 25 | 4 | 0.7% | **100.0%** (4 of 4; 51 to 100%) | **100.0%** (4 of 4; 51 to 100%) | **0.0%** (0 of 4; 0 to 49%) |
+| unfocused | 25 to 40 | 6 | 0.4% | **100.0%** (6 of 6; 61 to 100%) | **100.0%** (6 of 6; 61 to 100%) | **0.0%** (0 of 6; 0 to 39%) |
+| unfocused | 40 to 60 | 6 | 0.2% | **100.0%** (6 of 6; 61 to 100%) | **100.0%** (6 of 6; 61 to 100%) | **0.0%** (0 of 6; 0 to 39%) |
+| unfocused | 60 to 100 | 6 | 0.2% | **100.0%** (6 of 6; 61 to 100%) | **100.0%** (6 of 6; 61 to 100%) | **0.0%** (0 of 6; 0 to 39%) |
+| unfocused | 100 to 200 | 8 | 1.0% | **100.0%** (8 of 8; 68 to 100%) | **100.0%** (8 of 8; 68 to 100%) | **0.0%** (0 of 8; 0 to 32%) |
+| shaken | 5 to 10 | 14 | 72.3% | **7.1%** (1 of 14; 1 to 31%) | **7.1%** (1 of 14; 1 to 31%) | **0.0%** (0 of 14; 0 to 22%) |
+| shaken | 10 to 15 | 15 | 29.7% | **33.3%** (5 of 15; 15 to 58%) | **53.3%** (8 of 15; 30 to 75%) | **0.0%** (0 of 15; 0 to 20%) |
+| shaken | 15 to 20 | 7 | 16.0% | **42.9%** (3 of 7; 16 to 75%) | **71.4%** (5 of 7; 36 to 92%) | **0.0%** (0 of 7; 0 to 35%) |
+| shaken | 20 to 25 | 2 | 0.7% | **100.0%** (2 of 2; 34 to 100%) | **100.0%** (2 of 2; 34 to 100%) | **0.0%** (0 of 2; 0 to 66%) |
+| shaken | 25 to 40 | 4 | 7.9% | **100.0%** (4 of 4; 51 to 100%) | **100.0%** (4 of 4; 51 to 100%) | **0.0%** (0 of 4; 0 to 49%) |
+| shaken | 40 to 60 | 5 | 0.8% | **100.0%** (5 of 5; 57 to 100%) | **100.0%** (5 of 5; 57 to 100%) | **0.0%** (0 of 5; 0 to 43%) |
+| shaken | 60 to 100 | 1 | 0.0% | **100.0%** (1 of 1; 21 to 100%) | **100.0%** (1 of 1; 21 to 100%) | **0.0%** (0 of 1; 0 to 79%) |
 
-Measured on 2026-12-20 at commit `6964a32` with `npm run evaluate -- blur`.
+Measured on 2026-12-20 at commit `face669` with `npm run evaluate -- blur`.
 
 ## Whole checks
 
-**Not measured.** Run `npm run evaluate -- decisions`.
+Complete checks, from the uploaded file to the answer, against 60 made-up records. Half the photos are clear and half are hard. No trained detector, visual model or Gemini took part.
+
+| What the photo shows | Right answer | Genuine | Suspicious | Unable |
+| --- | --- | --- | --- | --- |
+| matches the record | APPEARS_GENUINE | 40 | 0 | 0 |
+| wrong expiry date | SUSPICIOUS | 0 | 40 | 0 |
+| wrong manufacturing date | SUSPICIOUS | 0 | 40 | 0 |
+| batch of another medicine | SUSPICIOUS | 0 | 40 | 0 |
+| misspelled name | SUSPICIOUS | 0 | 36 | 4 |
+| expired, matches the record | APPEARS_GENUINE | 40 | 0 | 0 |
+| batch not in the records | UNABLE_TO_VERIFY | 0 | 0 | 40 |
+| medicine not in the records | UNABLE_TO_VERIFY | 0 | 0 | 40 |
+| blurry photo | UNABLE_TO_VERIFY | 0 | 0 | 40 |
+| no package | UNABLE_TO_VERIFY | 0 | 0 | 40 |
+
+|  | Clear photos | Hard photos |
+| --- | --- | --- |
+| The right record was found, when there is one | **100.0%** (60 of 60; 94 to 100%) | **100.0%** (60 of 60; 94 to 100%) |
+| Sensitivity: a box that differs from its record is called suspicious | **97.5%** (78 of 80; 91 to 99%) | **97.5%** (78 of 80; 91 to 99%) |
+| A box that differs from its record appears genuine | **0.0%** (0 of 80; 0 to 5%) | **0.0%** (0 of 80; 0 to 5%) |
+| False alerts: any other photo is called suspicious | **0.0%** (0 of 120; 0 to 3%) | **0.0%** (0 of 120; 0 to 3%) |
+| False alerts on boxes that match their record | **0.0%** (0 of 40; 0 to 9%) | **0.0%** (0 of 40; 0 to 9%) |
+| Appears genuine without a matching record | **0.0%** (0 of 80; 0 to 5%) | **0.0%** (0 of 80; 0 to 5%) |
+| An expired box is reported as expired | **100.0%** (20 of 20; 84 to 100%) | **100.0%** (20 of 20; 84 to 100%) |
+| Inconclusive, although the photo shows a recorded batch | **1.7%** (2 of 120; 0 to 6%) | **1.7%** (2 of 120; 0 to 6%) |
+
+A suspicious box here is one whose printed batch, dates or name differ from its record. That is all the app can notice. **A copy with the right batch number and dates would pass.**
+
+Measured on 2026-12-20 at commit `face669` with `npm run evaluate -- decisions`.
 
 ## Time and memory
 

@@ -1,0 +1,282 @@
+{
+  "run": {
+    "command": "npm run evaluate -- decisions",
+    "date": "2026-12-20 16:32 UTC",
+    "commit": "face669",
+    "python": "3.12.10",
+    "computer": "Windows AMD64",
+    "seconds": 1402
+  },
+  "result": {
+    "records": 60,
+    "cases": {
+      "matches the record": {
+        "expected": "APPEARS_GENUINE",
+        "APPEARS_GENUINE": 40,
+        "SUSPICIOUS": 0,
+        "UNABLE_TO_VERIFY": 0,
+        "reasons": {
+          "record_match": 40
+        }
+      },
+      "wrong expiry date": {
+        "expected": "SUSPICIOUS",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 40,
+        "UNABLE_TO_VERIFY": 0,
+        "reasons": {
+          "record_conflict": 40
+        }
+      },
+      "wrong manufacturing date": {
+        "expected": "SUSPICIOUS",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 40,
+        "UNABLE_TO_VERIFY": 0,
+        "reasons": {
+          "record_conflict": 40
+        }
+      },
+      "batch of another medicine": {
+        "expected": "SUSPICIOUS",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 40,
+        "UNABLE_TO_VERIFY": 0,
+        "reasons": {
+          "record_conflict": 40
+        }
+      },
+      "misspelled name": {
+        "expected": "SUSPICIOUS",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 36,
+        "UNABLE_TO_VERIFY": 4,
+        "reasons": {
+          "not_confirmed": 4,
+          "record_conflict": 36
+        }
+      },
+      "expired, matches the record": {
+        "expected": "APPEARS_GENUINE",
+        "APPEARS_GENUINE": 40,
+        "SUSPICIOUS": 0,
+        "UNABLE_TO_VERIFY": 0,
+        "reasons": {
+          "record_match": 40
+        }
+      },
+      "batch not in the records": {
+        "expected": "UNABLE_TO_VERIFY",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 0,
+        "UNABLE_TO_VERIFY": 40,
+        "reasons": {
+          "not_confirmed": 40
+        }
+      },
+      "medicine not in the records": {
+        "expected": "UNABLE_TO_VERIFY",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 0,
+        "UNABLE_TO_VERIFY": 40,
+        "reasons": {
+          "not_confirmed": 40
+        }
+      },
+      "blurry photo": {
+        "expected": "UNABLE_TO_VERIFY",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 0,
+        "UNABLE_TO_VERIFY": 40,
+        "reasons": {
+          "evidence_missing": 18,
+          "not_confirmed": 3,
+          "photo_unclear": 19
+        }
+      },
+      "no package": {
+        "expected": "UNABLE_TO_VERIFY",
+        "APPEARS_GENUINE": 0,
+        "SUSPICIOUS": 0,
+        "UNABLE_TO_VERIFY": 40,
+        "reasons": {
+          "image_unusable": 40
+        }
+      }
+    },
+    "all": {
+      "record_found": {
+        "hits": 120,
+        "of": 120,
+        "share": 1.0,
+        "low": 0.969,
+        "high": 1
+      },
+      "sensitivity": {
+        "hits": 156,
+        "of": 160,
+        "share": 0.975,
+        "low": 0.9375,
+        "high": 0.9902
+      },
+      "conflict_called_genuine": {
+        "hits": 0,
+        "of": 160,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0234
+      },
+      "false_alerts": {
+        "hits": 0,
+        "of": 240,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0158
+      },
+      "false_alerts_on_matching": {
+        "hits": 0,
+        "of": 80,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0458
+      },
+      "inconclusive_on_readable": {
+        "hits": 4,
+        "of": 240,
+        "share": 0.0167,
+        "low": 0.0065,
+        "high": 0.0421
+      },
+      "expired_noticed": {
+        "hits": 40,
+        "of": 40,
+        "share": 1.0,
+        "low": 0.9124,
+        "high": 1
+      },
+      "genuine_without_match": {
+        "hits": 0,
+        "of": 160,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0234
+      }
+    },
+    "clear": {
+      "record_found": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "sensitivity": {
+        "hits": 78,
+        "of": 80,
+        "share": 0.975,
+        "low": 0.9134,
+        "high": 0.9931
+      },
+      "conflict_called_genuine": {
+        "hits": 0,
+        "of": 80,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0458
+      },
+      "false_alerts": {
+        "hits": 0,
+        "of": 120,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.031
+      },
+      "false_alerts_on_matching": {
+        "hits": 0,
+        "of": 40,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0876
+      },
+      "inconclusive_on_readable": {
+        "hits": 2,
+        "of": 120,
+        "share": 0.0167,
+        "low": 0.0046,
+        "high": 0.0587
+      },
+      "expired_noticed": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "genuine_without_match": {
+        "hits": 0,
+        "of": 80,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0458
+      }
+    },
+    "hard": {
+      "record_found": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "sensitivity": {
+        "hits": 78,
+        "of": 80,
+        "share": 0.975,
+        "low": 0.9134,
+        "high": 0.9931
+      },
+      "conflict_called_genuine": {
+        "hits": 0,
+        "of": 80,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0458
+      },
+      "false_alerts": {
+        "hits": 0,
+        "of": 120,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.031
+      },
+      "false_alerts_on_matching": {
+        "hits": 0,
+        "of": 40,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0876
+      },
+      "inconclusive_on_readable": {
+        "hits": 2,
+        "of": 120,
+        "share": 0.0167,
+        "low": 0.0046,
+        "high": 0.0587
+      },
+      "expired_noticed": {
+        "hits": 20,
+        "of": 20,
+        "share": 1.0,
+        "low": 0.8389,
+        "high": 1.0
+      },
+      "genuine_without_match": {
+        "hits": 0,
+        "of": 80,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0458
+      }
+    }
+  }
+}

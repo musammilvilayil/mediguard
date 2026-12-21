@@ -1,0 +1,263 @@
+{
+  "run": {
+    "command": "npm run evaluate -- names",
+    "date": "2026-12-20 16:43 UTC",
+    "commit": "face669",
+    "python": "3.12.10",
+    "computer": "Windows AMD64",
+    "seconds": 632
+  },
+  "result": {
+    "photos": 713,
+    "not_an_image": 5,
+    "brands_in_records": 487,
+    "brand_read_exactly": {
+      "hits": 610,
+      "of": 713,
+      "share": 0.8555,
+      "low": 0.8278,
+      "high": 0.8794
+    },
+    "brand_read_nearly": {
+      "hits": 657,
+      "of": 713,
+      "share": 0.9215,
+      "low": 0.8994,
+      "high": 0.939
+    },
+    "identified_right": {
+      "hits": 485,
+      "of": 713,
+      "share": 0.6802,
+      "low": 0.6451,
+      "high": 0.7134
+    },
+    "identified_family": {
+      "hits": 67,
+      "of": 713,
+      "share": 0.094,
+      "low": 0.0747,
+      "high": 0.1176
+    },
+    "identified_other": {
+      "hits": 45,
+      "of": 713,
+      "share": 0.0631,
+      "low": 0.0475,
+      "high": 0.0834
+    },
+    "not_identified": {
+      "hits": 116,
+      "of": 713,
+      "share": 0.1627,
+      "low": 0.1374,
+      "high": 0.1916
+    },
+    "brand_read_despite": {
+      "blurry": {
+        "hits": 0,
+        "of": 1,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.7935
+      },
+      "glare": {
+        "hits": 511,
+        "of": 556,
+        "share": 0.9191,
+        "low": 0.8934,
+        "high": 0.939
+      },
+      "low_contrast": {
+        "hits": 13,
+        "of": 17,
+        "share": 0.7647,
+        "low": 0.5274,
+        "high": 0.9045
+      },
+      "slightly_blurry": {
+        "hits": 4,
+        "of": 4,
+        "share": 1.0,
+        "low": 0.5101,
+        "high": 1
+      },
+      "too_bright": {
+        "hits": 222,
+        "of": 246,
+        "share": 0.9024,
+        "low": 0.8589,
+        "high": 0.9336
+      },
+      "too_dark": {
+        "hits": 40,
+        "of": 46,
+        "share": 0.8696,
+        "low": 0.7433,
+        "high": 0.9388
+      }
+    },
+    "confused": [
+      [
+        "acetamol",
+        "paracetamolo nov"
+      ],
+      [
+        "actifed decongest",
+        "actigrip"
+      ],
+      [
+        "acular",
+        "allergan"
+      ],
+      [
+        "alkaeffer",
+        "geffer"
+      ],
+      [
+        "argento proteinato",
+        "gocce"
+      ],
+      [
+        "argento proteinato",
+        "gocce"
+      ],
+      [
+        "aspigoladolact",
+        "aspi gola"
+      ],
+      [
+        "brufen analges",
+        "ibuprofene eg"
+      ],
+      [
+        "brufen analges",
+        "ibuprofene eg"
+      ],
+      [
+        "brufenkids feb dol",
+        "ibuprofene eg"
+      ],
+      [
+        "cibalgina due fast",
+        "ibuprofene eg"
+      ],
+      [
+        "coryfin mucolitico",
+        "carbocisteina"
+      ],
+      [
+        "dicloreum unidie",
+        "ibuprofene eg"
+      ],
+      [
+        "dicloreum unidie",
+        "ibuprofene eg"
+      ],
+      [
+        "fastum antidolorifico",
+        "diclofenac eg"
+      ],
+      [
+        "fluifort",
+        "carbocisteina"
+      ],
+      [
+        "fluifort",
+        "carbocisteina"
+      ],
+      [
+        "fluifort",
+        "carbocisteina"
+      ],
+      [
+        "fluifort",
+        "carbocisteina"
+      ],
+      [
+        "fluimucil influenza raffr",
+        "paracetamolo sella"
+      ],
+      [
+        "fluimucil mucol",
+        "rinofluimucil"
+      ],
+      [
+        "fluimucil mucol",
+        "rinofluimucil"
+      ],
+      [
+        "fluimucil mucol",
+        "rinofluimucil"
+      ],
+      [
+        "fluimucil mucol",
+        "rinofluimucil"
+      ],
+      [
+        "gaviscon",
+        "sodio bicarbonato"
+      ],
+      [
+        "gaviscon",
+        "sodio bicarbonato"
+      ],
+      [
+        "gynocanesten mono",
+        "canesten"
+      ],
+      [
+        "gynocanesten",
+        "canesten"
+      ],
+      [
+        "gynocanesten",
+        "canesten"
+      ],
+      [
+        "iberogastadvance",
+        "gocce"
+      ],
+      [
+        "laevolac",
+        "lattulosio"
+      ],
+      [
+        "lisomucil tosse muc",
+        "carbocisteina"
+      ],
+      [
+        "magnesia bisurata arom",
+        "sodio bicarbonato"
+      ],
+      [
+        "narhimed naso chiuso",
+        "gocce"
+      ],
+      [
+        "nurofenkid febbre d",
+        "ibuprofene eg"
+      ],
+      [
+        "paracetamolo nov",
+        "nova"
+      ],
+      [
+        "preparazione h",
+        "supposte"
+      ],
+      [
+        "seki",
+        "gocce"
+      ],
+      [
+        "sodio fosfato sel",
+        "clismalax"
+      ],
+      [
+        "supposte",
+        "glicerolo"
+      ]
+    ]
+  }
+}

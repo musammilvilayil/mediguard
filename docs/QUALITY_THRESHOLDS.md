@@ -1,53 +1,55 @@
-# Image quality limits
+# Photo quality score
 
-How the limits in `.env` were chosen. Every number here was measured with:
+Every photo starts with 100 points and loses some for each problem. The measures are taken on a copy of at most 1024
+pixels, so that the size of the photo does not change them. The limits and points come from the addendum.
 
-```powershell
-python scripts/measure_quality.py
-```
+| Problem | Setting | Default | Points |
+|---|---|---|---|
+| Very small | `QUALITY_LOW_SIDE` | shorter side under 180 pixels | 35 |
+| Blurry | `QUALITY_BLURRY` | sharpness under 25 | 30 |
+| Slightly blurry | `QUALITY_SOFT` | sharpness under 60 | 10 |
+| Too dark | `QUALITY_DARK` | average brightness under 45 of 255 | 20 |
+| Too bright | `QUALITY_BRIGHT` | average brightness over 235 | 20 |
+| Glare | `QUALITY_GLARE` | more than 28% of the photo is pure white | 15 |
+| Little contrast | `QUALITY_LOW_CONTRAST` | contrast under 18 | 15 |
 
-Run it with the Python in `~/.mediguard/venv`. Measured on 2026-12-19, 296 photos, about a minute.
+**Only two things stop a photo from being read**: a shorter side under 120 pixels (`QUALITY_MIN_SIDE`) or a contrast under 8
+(`QUALITY_MIN_CONTRAST`). For everything else the app reads what it can, lists the problem and gives a tip.
 
-> **These are computer-drawn photos, not real ones.** The limits separate them well, but real packages,
-> cameras and lighting vary more. Check the limits again when real photos are available:
+Sharpness is the variance of the Laplacian, brightness the average and contrast the standard deviation of the grey photo.
+The app also reports how much of the photo the package fills. That costs no points.
+
+## What the score changes
+
+- A **blurry** photo never gives "Appears genuine" or "Suspicious", because a difference may be a reading error.
+- All other problems only lower the evidence number and are shown with the result.
+
+## Do the limits fit?
+
+Measured on drawn boxes. The full tables, with the commands that made them, are in [EVALUATION.md](EVALUATION.md).
+
+| Photos | Batch right | Expiry right | Batch read, but wrong | Expiry read, but wrong |
+|---|---|---|---|---|
+| Shorter side of 240 pixels, sharp | 20 of 20 | 20 of 20 | not counted | not counted |
+| Out of focus, sharpness 5 to 10 | 30 of 46 | 31 of 46 | 3 of 46 | 0 of 46 |
+| Out of focus, sharpness 10 to 25 | 24 of 24 | 24 of 24 | 0 of 24 | 0 of 24 |
+| Out of focus, sharpness 25 to 200 | 26 of 26 | 26 of 26 | 0 of 26 | 0 of 26 |
+| Shaken, sharpness 5 to 20 | 9 of 36 | 14 of 36 | 15 of 36 | 0 of 36 |
+| Shaken, sharpness 20 to 25 | 2 of 2 | 2 of 2 | 0 of 2 | 0 of 2 |
+| Shaken, sharpness 25 to 100 | 10 of 10 | 10 of 10 | 0 of 10 | 0 of 10 |
+
+- **Below 25, shaken photos are dangerous.** In 15 of 36, the app read a wrong batch number. That is why a blurry photo never
+  leads to a verdict.
+- **The limit is on the safe side for photos out of focus.** Between 10 and 25 they were all read correctly, and still get
+  "Unable to verify".
+- **A photo between 120 and 240 pixels was not measured.**
+
+> **These are computer-drawn photos, not real ones.** Real packages, cameras and lighting vary more. When you have real
+> photos, look at their scores with the Python in `~/.mediguard/venv`:
 > `python scripts/measure_quality.py path/to/photos`
 
-## Limits
+## A known weakness
 
-| Setting | Default | Photo is refused when |
-|---|---|---|
-| `QUALITY_MIN_SHORT_SIDE` | 480 | its shorter side has fewer pixels |
-| `QUALITY_MIN_SHARPNESS` | 0.09 | sharpness is lower: blurry |
-| `QUALITY_MIN_BRIGHTNESS` | 30 | average brightness (0 to 255) is lower: too dark |
-| `QUALITY_MAX_BRIGHTNESS` with `QUALITY_MIN_CONTRAST` | 225 and 18 | it is brighter **and** has less contrast: washed out |
-| `QUALITY_MAX_GLARE_RATIO` | 0.05 | never. A larger pure-white patch only gives a warning |
-
-`QUALITY_MIN_SHORT_SIDE` is a starting value. Whether print is readable at that size can only be measured
-once text reading exists (Phase 3).
-
-## Measurements
-
-| Photos | Count | Sharpness | Brightness | Contrast | Glare | Refused | Issues found |
-|---|---|---|---|---|---|---|---|
-| good | 24 | 0.224 to 0.242 | 87.8 to 178.4 | 20.3 to 51.5 | 0 to 0 | 0 | none |
-| good, 12 MP phone size | 8 | 0.455 to 0.472 | 99.1 to 147.2 | 22.8 to 51.4 | 0 to 0 | 0 | none |
-| good, package far away | 24 | 0.29 to 0.415 | 134.5 to 157 | 20.2 to 28.6 | 0 to 0 | 0 | none |
-| slightly soft (sigma 1.5) | 24 | 0.113 to 0.125 | 87.3 to 177.9 | 19.1 to 50.5 | 0 to 0 | 0 | none |
-| blurry (sigma 3) | 24 | 0.019 to 0.031 | 87.3 to 177.9 | 17.6 to 49.4 | 0 to 0 | 24 | blurry 24 |
-| blurry (sigma 6) | 24 | 0.003 to 0.006 | 87.3 to 178 | 15.9 to 48 | 0 to 0 | 24 | blurry 24 |
-| motion blur (35 px) | 24 | 0.061 to 0.075 | 87.8 to 178.5 | 16.6 to 48.6 | 0 to 0 | 24 | blurry 24 |
-| noisy but sharp | 24 | 0.227 to 0.245 | 87.3 to 177.9 | 20.8 to 51.6 | 0 to 0 | 0 | none |
-| blurry (sigma 6) and noisy | 24 | 0.009 to 0.016 | 86.8 to 177.4 | 16.5 to 48.2 | 0 to 0 | 24 | blurry 24 |
-| dim room (40% light) | 24 | 0.224 to 0.243 | 34.7 to 71 | 8.1 to 20.6 | 0 to 0 | 0 | none |
-| very dark (15% light) | 24 | 0.075 to 0.233 | 12.8 to 26.3 | 3.1 to 7.7 | 0 to 0 | 24 | blurry 16, too_dark 24 |
-| washed out | 24 | 0 to 0.094 | 236.4 to 245.4 | 2.1 to 5.2 | 0 to 0.357 | 24 | blurry 23, glare 5, too_bright 24 |
-| glare on the box | 24 | 0.072 to 0.211 | 130.6 to 193.6 | 45.4 to 65.3 | 0.108 to 0.2977 | 4 | blurry 4, glare 24 |
-
-4 of the 24 glare photos were refused as blurry, because the reflection covered most of the print.
-
-## Why sharpness is not the plain Laplacian variance
-
-The plain measure falls with light and with empty background, not only with blur. With a limit of 60 it
-refused 30 of 30 sharp photos taken in dim light and 25 of 30 with the package further away. Dividing by
-local contrast, and measuring only where there is print, fixes both. The lowest sharp photo without
-glare scores 0.113 and the highest blurry one 0.075, so the limit is between them.
+This sharpness also falls in dim light and with a large empty background, not only with blur. A sharp photo in a dim room can
+therefore be called blurry. An earlier version corrected for this. The addendum asks for the plain measure, so that is
+what the app uses now. `QUALITY_BLURRY` can be lowered if this happens often.

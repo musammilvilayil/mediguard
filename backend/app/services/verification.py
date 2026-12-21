@@ -39,6 +39,8 @@ Report = Callable[[str], None]
 # Reading a photo uses every processor core, and the models are not safe to share between
 # threads, so photos are checked one at a time.
 _turn = threading.Lock()
+# Opening a large photo takes much memory. One that was read before does not wait for its turn.
+_opening = threading.Lock()
 
 
 def _nobody(_step: str) -> None:
@@ -159,10 +161,6 @@ def forget_readings() -> None:
         _recent.clear()
 
 
-def is_remembered(data: bytes) -> bool:
-    return _recall(_fingerprint(data)) is not None
-
-
 def _fingerprint(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -186,7 +184,8 @@ def _read(
     timings: dict[str, int] = {}
     key = _fingerprint(data)
     if known := _recall(key):
-        return prepare_upload(data, settings), known
+        with _opening:
+            return prepare_upload(data, settings), known
     with _one_at_a_time(settings):
         with _timed("prepare", timings):
             image = prepare_upload(data, settings)

@@ -1,5 +1,7 @@
 """Scans without an account, the preview, corrections, notes and the activity log (addendum)."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import fakes
@@ -18,7 +20,7 @@ from app.database.models import (
     VerificationFinding,
 )
 from app.main import create_app
-from app.services import ocr
+from app.services import ocr, verification
 from fastapi.testclient import TestClient
 from helpers import PASSWORD, add_user, headers_for, sign_in
 from sqlalchemy import func, select
@@ -184,6 +186,25 @@ def test_the_check_after_a_preview_does_not_read_again(client, monkeypatch):
     assert looks == []
     assert body["verification_status"] == "APPEARS_GENUINE"
     assert body["fields_edited_by_user"] == {}
+
+
+def test_photos_that_were_read_before_are_opened_one_at_a_time(client, monkeypatch):
+    """Each large photo needs over 100 MB, and nothing else limits how many arrive at once."""
+    assert send(client, "/preview").status_code == 200
+    opened, most, real = [], [], verification.prepare_upload
+
+    def slow(data, settings):
+        opened.append(1)
+        most.append(len(opened))
+        time.sleep(0.05)
+        opened.pop()
+        return real(data, settings)
+
+    monkeypatch.setattr(verification, "prepare_upload", slow)
+    with ThreadPoolExecutor(4) as pool:
+        answers = list(pool.map(lambda _: send(client, "/preview").status_code, range(4)))
+    assert answers == [200] * 4
+    assert most == [1] * 4
 
 
 def test_a_preview_of_an_unusable_photo_explains_why(client):

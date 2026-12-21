@@ -1,6 +1,7 @@
 .git
 .env
 .env.*
+config.txt
 **/__pycache__
 **/.venv
 **/.pytest_cache

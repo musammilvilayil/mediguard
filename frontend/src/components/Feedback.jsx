@@ -23,7 +23,11 @@ export function ErrorNote({ error, onRetry, retryLabel = "Try again" }) {
 
 /** Shows the right state of a useRequest result, then the data. */
 export function Loaded({ request, children }) {
-  if (request.error) return <ErrorNote error={request.error} onRetry={request.reload} />;
+  if (request.error) {
+    // A check that does not exist, or is not yours, will not be there on a second try either.
+    const { error, reload } = request;
+    return <ErrorNote error={error} onRetry={error.retryable ? reload : undefined} />;
+  }
   if (!request.data) return <Loading />;
   return (
     <div className="loaded" aria-busy={request.loading}>

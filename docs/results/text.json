@@ -1,0 +1,120 @@
+{
+  "run": {
+    "command": "npm run evaluate -- text",
+    "date": "2026-12-20 16:49 UTC",
+    "commit": "face669",
+    "python": "3.12.10",
+    "computer": "Windows AMD64",
+    "seconds": 350
+  },
+  "result": {
+    "clear": {
+      "photos": 60,
+      "cer": 0.0038,
+      "wer": 0.0416,
+      "name": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 60,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0602
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 60,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0602
+      }
+    },
+    "hard": {
+      "photos": 60,
+      "cer": 0.0045,
+      "wer": 0.0452,
+      "name": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "batch": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "mfg": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "expiry": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "all_four": {
+        "hits": 60,
+        "of": 60,
+        "share": 1.0,
+        "low": 0.9398,
+        "high": 1.0
+      },
+      "batch_wrong": {
+        "hits": 0,
+        "of": 60,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0602
+      },
+      "expiry_wrong": {
+        "hits": 0,
+        "of": 60,
+        "share": 0.0,
+        "low": 0,
+        "high": 0.0602
+      }
+    }
+  }
+}
