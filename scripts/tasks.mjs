@@ -96,7 +96,7 @@ const tasks = {
     runPython(["scripts/evaluate.py", ...process.argv.slice(3)]);
   },
   samples() {
-    runPython(["scripts/check_samples.py"]);
+    runPython(["scripts/check_samples.py", ...process.argv.slice(3)]);
   },
   accept() {
     runPython(["scripts/acceptance.py"]);

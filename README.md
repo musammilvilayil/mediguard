@@ -45,8 +45,8 @@ every uploaded photo.
 
 ## Try it
 
-1. Open **Check a package** and pick one of the eight sample photos. They are also in [samples](samples/README.md),
-   with the answer that each one should get.
+1. Open **Check a package** and pick a sample: eight made-up packages or eight photos of real ones. They are also in
+   [samples](samples/README.md) and [samples/real](samples/real/README.md), with the answer that each one should get.
 2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Verify package**.
 3. Below the result, **Request a review** sends it to an admin.
 
@@ -65,8 +65,8 @@ Staff need an account. The sign-in page has a button for each of these:
 These passwords are public. The demo accounts are created and shown only when `APP_ENV` is not `production` and
 `SEED_DEMO_DATA` is `true`. Registering always creates a consumer account. Staff accounts are added by an admin.
 
-The sample medicines and batches are invented and labelled `SAMPLE`. Never use them to judge a real medicine. An
-admin can add real records on the **Records** page.
+The sample medicines and batches are invented and labelled `SAMPLE`, except three that were copied from the photos of real
+packages to test them. Never use any of them to judge a real medicine. An admin can add real records on the **Records** page.
 
 ## How it decides
 
@@ -209,7 +209,7 @@ folder outside it, so that private photos are not copied to the cloud.
 | `datasets` | Downloading and preparing the training photos |
 | `docs` | [Architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md), [evaluation](docs/EVALUATION.md), [security](docs/SECURITY.md) |
 | `frontend` | The website |
-| `samples` | Photos of made-up packages to try the app with |
+| `samples` | Photos to try the app with: made-up packages, and real ones in `samples/real` with their authors and licenses |
 | `scripts` | Setup, the one-click start, sample photos, measurements and the acceptance run |
 | `tests` | Automated tests |
 

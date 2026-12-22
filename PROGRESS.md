@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-21. Everything from the first instructions and the [addendum](docs/ADDENDUM_PLAN.md) is built.
+Last updated: 2026-12-22. Everything from the first instructions and the [addendum](docs/ADDENDUM_PLAN.md) is built.
 **No model has been trained**, because there is no Roboflow key and no graphics card.
 
 | Phase | State |
@@ -30,6 +30,11 @@ Last updated: 2026-12-21. Everything from the first instructions and the [addend
 | X9 Landing page, demo sign-in, 16 medicines, 42 batches, 8 sample photos | Done |
 | X10 Tests | Written, see below |
 
+**2026-12-22:** eight photos of real packages were added to `samples/real` and to the check page, with their authors and licenses.
+To read them, the app now looks for stamped print on its side, knows German labels, accepts batch numbers in two parts and
+measures letters on slanted lines. A file that is not a photo made the server fail once the package finder was loaded. It now gets
+the proper message.
+
 ## How to run
 
 Double-click `START-MEDIGUARD.bat`, or with Docker:
@@ -43,25 +48,32 @@ Website http://localhost:5173, API docs http://localhost:8010/docs. Details are 
 
 ## What was tested
 
-**The workflow, 2026-12-21, in Chrome against a separate copy with its own database: 23 of 23 steps passed**, without script
+**The workflow, 2026-12-22, in Chrome against a separate copy with its own database: 33 of 33 steps passed**, without script
 errors.
 
 - *Visitor without an account, on a phone:* photo, filled-in form, "Appears genuine", another photo, "Suspicious", review
-  request, reload, closed to other browsers, a corrected date, a blurry photo, a wrong file, a lost connection.
+  request, reload, closed to other browsers, a corrected date, a blurry photo, wrong files, a lost connection.
+- *Eight real packages, picked on the check page:* all eight answers as listed in [samples/real](samples/real/README.md). Batch
+  number and expiry date were read correctly on the four where both are complete and legible to the app (Cetcip, chlordiazepoxide,
+  oxycodon, Iverheal). The stamp on the Neorelax strip was not read, and of the torn Welset strip only the batch number.
 - *New consumer:* register, sign in, check, history.
 - *Pharmacist and healthcare professional:* list of suspicious checks, notes, CSV and PDF, statistics.
 - *Admin:* answer the review (the visitor sees it, but not the professional note), add a manufacturer, medicine and batch, add a
   staff account and switch it off, activity log, sign out.
 
-**Automatic tests, 2026-12-20:** 586 of 588 passed, and the two others expected an old way of writing dates. They were corrected and
-passed on their own.
+**Automatic tests, 2026-12-22:** all 620 passed, not all in one run. 611 passed in the complete run. One new test had a mistake and
+was corrected, and the 8 tests that need MySQL were run on their own once Docker was started (`npm run test:mysql`). After that, one rule
+for letters that look alike was changed, and only the tests of the comparison and the decision were run again.
 
-**Not run after the last changes of 2026-12-21**, because only the workflow test was wanted:
+**Sample photos, 2026-12-22:** `npm run check:samples` gave the expected answer for all 16.
 
-- the complete `npm test` (the changed test file was run in part)
-- `npm run test:mysql`, last passed on 2026-12-20
+**Not run:**
+
 - `npm run accept`, which was extended for the addendum and has never run in this form
-- `npm run evaluate -- speed`
+- `npm run evaluate`, since the reading of stamped print was changed. The numbers in [docs/EVALUATION.md](docs/EVALUATION.md) are from
+  before. The extra looks only happen when batch or date are missing after the first one. On 18 soft photos of drawn boxes they
+  changed no answer.
+- `npm run evaluate -- speed`. In the browser test, on a busy computer, reading a real photo took 10 to 43 seconds.
 
 ## Datasets and training
 

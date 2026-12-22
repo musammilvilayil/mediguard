@@ -303,18 +303,30 @@ def _package_area(pixels: np.ndarray, found: DetectionResult) -> Box | None:
 
 
 def _read_text(pixels: np.ndarray, found: DetectionResult, settings: Settings) -> OcrResult:
-    """Reads the whole photo, then looks closer only if something important is missing.
+    """Reads the whole photo, then looks again only while something important is missing.
 
-    The closer look is the package area, enlarged and with more contrast, which helps with
-    small or faint batch strips.
+    First for stamped print, which often runs along the edge of a strip, turned and level.
+    Then closer: the package area, enlarged and with more contrast, which helps with small or
+    faint print.
     """
-    first = ocr.read_photo(pixels, settings)
-    if not first.available or (_labelled(first.batch_number) and _labelled(first.expiry_date)):
-        return first
+    text = ocr.read_photo(pixels, settings)
+    if _is_enough(text):
+        return text
+    for turned in (True, False):
+        text = _completed(text, ocr.read_stamp(pixels, settings, turned=turned))
+        if _is_enough(text):
+            return text
     area = _package_area(pixels, found)
     closer, scale = _enhance(_package_view(pixels, found))
     origin = (area.left, area.top) if area else (0, 0)
-    second = ocr.read_package(closer, settings, origin=origin, scale=scale)
+    return _completed(text, ocr.read_package(closer, settings, origin=origin, scale=scale))
+
+
+def _is_enough(text: OcrResult) -> bool:
+    return not text.available or (_labelled(text.batch_number) and _labelled(text.expiry_date))
+
+
+def _completed(first: OcrResult, second: OcrResult) -> OcrResult:
     names = ("batch_number", "manufacturing_date", "expiry_date", "composition", "manufacturer")
     better = {
         name: getattr(second, name)

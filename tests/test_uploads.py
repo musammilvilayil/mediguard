@@ -37,6 +37,17 @@ def test_jpeg_and_png_are_accepted(image_format, extension):
     assert Image.open(BytesIO(image.encode())).format == image_format
 
 
+def test_other_files_are_refused_after_yolo_changed_how_pillow_opens_them(monkeypatch):
+    """It looks for a HEIC reader when Pillow does not know a file, and none is installed."""
+
+    def patched(*_args, **_kwargs):
+        raise ModuleNotFoundError("No module named 'pi_heif'")
+
+    data = to_bytes(_photo(), "GIF")
+    monkeypatch.setattr(Image, "open", patched)
+    assert _refusal(data).code == "unsupported_file_type"
+
+
 @pytest.mark.parametrize("image_format", ["GIF", "BMP", "WEBP", "TIFF"])
 def test_other_image_types_are_refused(image_format):
     error = _refusal(to_bytes(_photo(), image_format))

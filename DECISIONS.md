@@ -220,3 +220,22 @@ Where it differs from the first instructions, the addendum wins.
   `~/.mediguard/local`, outside the folder that OneDrive copies.
 - **It builds the website and serves the finished files.** That loads faster than the development server, and the two can run
   at the same time. If a port is taken, it uses the next free one.
+
+### Photos of real packages
+
+- **The photos come from Wikimedia Commons**, because every file there names its license. Authors, licenses and changes are
+  listed in [samples/real](samples/real/README.md) and below the photos on the check page.
+- **Three photos have a record that was copied from the photo by eye**, with the reference code `SAMPLE-PHOTO-…`. Without a
+  record every real package gets "Unable to verify", and the rest of the check could not be shown. One record has a wrong date
+  on purpose. The records say nothing about the real products.
+- **They are added to existing databases too**, but only while their manufacturer is missing. What an admin changes or deletes
+  stays that way.
+- **When batch or date is missing, the app looks again at a small copy (800 pixels), turned by a quarter and level.** Stamps on
+  strips often run along the edge. Five sizes were tried on eight photos of seven packages. Turned, 800 pixels gave 11 correct
+  details next to their labels, 1200 also 11, 1000 gave 10 and 1600 gave 9. Level, 1000 pixels gave 9 and 800 gave 7, but together
+  with the turned look both complete the same five photos. 800 is the faster one. Eight photos are few, so this should be tested
+  again with more.
+- **The name is chosen by the height of the letters**, not of the box around the line, which is tall for any slanted line.
+- **A label may be followed by a batch number in two parts**, such as `B.No. DF 8262`. Without a label that stays unread.
+- **A misread stamp stays "Unable to verify".** The batch number of the purple stamp on the Neorelax strip is not read at any
+  size that was tried. It is in the samples so that this limit can be seen.

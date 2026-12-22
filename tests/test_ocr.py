@@ -186,3 +186,28 @@ def test_positions_from_an_enlarged_cut_out_fit_the_whole_photo(monkeypatch):
     found = ocr.read_package(np.zeros((9, 9, 3)), settings, origin=(50, 60), scale=2)
     assert found.lines[0].corners[2] == (150, 80)
     assert found.batch_number.area[0] == pytest.approx((91, 60), abs=1)
+
+
+def test_print_on_its_side_is_located_in_the_upright_photo(monkeypatch):
+    """The photo is 1600 wide and 800 high, so the small copy is half as large, then turned."""
+    seen = []
+
+    def engine(pixels):
+        seen.append(pixels.shape[:2])
+        corners = ((100, 40), (300, 40), (300, 60), (100, 60))
+        return [TextLine("LOT AB1234", 0.9, 100, 40, 300, 60, corners)]
+
+    monkeypatch.setitem(ocr.ENGINES, "rapidocr", engine)
+    settings = Settings(_env_file=None, jwt_secret="x" * 32)
+    found = ocr.read_stamp(np.zeros((800, 1600, 3), np.uint8), settings, turned=True)
+    assert seen == [(800, 400)]
+    line = found.lines[0]
+    assert line.corners == ((80, 600), (80, 200), (120, 200), (120, 600))
+    assert (line.left, line.top, line.right, line.bottom) == (80, 200, 120, 600)
+    # "AB1234" is the upper part of the line, because the print runs upwards.
+    xs, ys = zip(*found.batch_number.area, strict=True)
+    assert (min(xs), max(xs), min(ys)) == (80, 120, 200)
+    assert max(ys) < 450
+
+    level = ocr.read_stamp(np.zeros((800, 1600, 3), np.uint8), settings, turned=False)
+    assert level.lines[0].corners[0] == (200, 80)

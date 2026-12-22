@@ -74,7 +74,8 @@ def _open(data: bytes) -> Image.Image:
     """Decides the type from the content. The file name and declared type are ignored."""
     try:
         return Image.open(BytesIO(data), formats=ALLOWED_FORMATS)
-    except UnidentifiedImageError:
+    except (UnidentifiedImageError, ImportError):
+        # ImportError: once YOLO is loaded, it makes Pillow try a HEIC reader that is not installed.
         raise ApiError(
             415,
             "unsupported_file_type",

@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from app.config import Settings
 from app.database.connection import get_engine
-from app.database.seed import seed_reference_data
+from app.database.seed import seed_photo_tests, seed_reference_data
 from app.services.matching import Match, match_package, normalize_name
 from app.services.ocr import TextLine, parse_fields
 from sqlalchemy.orm import Session
@@ -70,6 +70,19 @@ def test_misspelled_brand_with_other_words_is_still_partial(db, name):
     result, found = statuses(db, name, "B.No. SMP2401A")
     assert found[0] == "partial"
     assert result.medicine.medicine_name == "Samplomol 500"
+
+
+def test_a_misread_letter_is_not_called_a_misspelling_when_the_strength_is_apart(db):
+    """The strength stands on its own line, and a small l was read as a capital I."""
+    result, found = statuses(db, "ExampIostatin", "10 mg", "B.No. EXS1003")
+    assert found[0] == "partial"
+    assert "misspelling" not in result.fields[0].note
+    seed_photo_tests(db)
+    real, _ = statuses(db, "Oxycodon-HCI Winthrop", "10 mg Retardtabletten", "Ch.-B.: 6230058")
+    assert real.batch.reference_code == "SAMPLE-PHOTO-0003-WRONG-DATE"
+    assert "misspelling" not in real.fields[0].note
+    wrong, _ = statuses(db, "Exampkostatin", "10 mg", "B.No. EXS1003")
+    assert "misspelling" in wrong.fields[0].note
 
 
 @pytest.mark.parametrize(("batch", "name"), [("SMP2401A", "500"), ("SML6501", "650")])

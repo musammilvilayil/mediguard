@@ -51,6 +51,44 @@ def test_other_codes_are_not_taken_for_a_batch_number(text):
     assert read("Samplomol", text).batch_number is None
 
 
+# The next four come from photos of real packages, see samples/real.
+
+
+@pytest.mark.parametrize(
+    ("text", "batch"),
+    [
+        ("B.No.DF 8262 MPD:JUL.08", "DF8262"),  # in two parts, MFD read as MPD
+        ("B.MO.SHY 0180", "SHY0180"),
+        ("B.NO.TI-490009", "TI490009"),
+        ("Ch.-B.: 6230058", "6230058"),
+        ("Ch.B. 77A01", "77A01"),
+        ("Chargen-Nr. 77A01", "77A01"),
+    ],
+)
+def test_batch_numbers_as_printed_on_real_packages(text, batch):
+    found = read("Samplomol", text).batch_number
+    assert (found.value, found.labelled) == (batch, True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["LOT RS 1250", "LOT JUN 2021", "LOT 04-2010", "BATCH SIZE 1000", "Free of charge 77A01"],
+)
+def test_prices_dates_and_sizes_are_not_batch_numbers(text):
+    found = read("Samplomol", text).batch_number
+    assert found is None or not found.labelled
+
+
+def test_the_date_in_the_row_below_is_not_the_batch_number():
+    lines = [line("DEPON", 0, height=36), line("LOT", 1), line("04-2010", 1.5, left=20)]
+    assert parse_fields(lines).batch_number is None
+
+
+@pytest.mark.parametrize("text", ["WELSET-650", "DOLO650", "D-89150 Laichingen"])
+def test_brands_with_a_strength_and_postcodes_are_not_guessed_as_batch(text):
+    assert read("Samplomol", text).batch_number is None
+
+
 # --- Dates ------------------------------------------------------------------------
 
 
@@ -83,6 +121,15 @@ def test_manufacturing_labels(label):
 def test_expiry_labels(label):
     found = read("X", f"{label} 02/2028").expiry_date
     assert (found.value, found.labelled) == (date(2028, 2, 29), True)
+
+
+def test_labels_on_real_packages():
+    german = read("X", "Verw. bis 02/2020").expiry_date
+    assert (german.value, german.labelled) == (date(2020, 2, 29), True)
+    assert read("X", "verwendbar bis: 02/2020").expiry_date.value == date(2020, 2, 29)
+    strip = read("X", "B.No.DF 8262 MPD:JUL.08", "EXP.JUN.11 M.R.P.")
+    assert strip.manufacturing_date.value == date(2008, 7, 1)
+    assert strip.expiry_date.value == date(2011, 6, 30)
 
 
 def test_two_dates_without_labels_are_made_and_expires_in_any_order():
@@ -151,6 +198,17 @@ def test_the_name_is_the_largest_print_without_strength_and_form():
     assert found.medicine_name.raw == "Demoxil 250 mg Capsules IP"
 
 
+def test_a_long_slanted_line_is_not_large_print():
+    """Its box is tall, but its letters are small."""
+    slanted = TextLine(
+        "Store in a dark cupboard", 0.95, 0, 0, 300, 200,
+        corners=((0, 180), (290, 0), (300, 18), (10, 200)),
+    )  # fmt: skip
+    assert parse_fields([slanted, line("Samplomol", 9, height=40)]).medicine_name.value == (
+        "Samplomol"
+    )
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -183,6 +241,7 @@ def test_a_name_that_is_only_a_form_is_kept():
         (("X", "Marketed by Riverbend"), "Riverbend", False),
         (("X", "Marketed by Riverbend", "Mfd. by Northfield"), "Northfield", True),
         (("X", "Riverbend Healthcare"), "Riverbend Healthcare", False),
+        (("X", "Mitvertrieb: Riverbend"), "Riverbend", False),
     ],
 )
 def test_manufacturer(texts, maker, labelled):

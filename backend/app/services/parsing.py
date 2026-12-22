@@ -9,6 +9,7 @@ import calendar
 import re
 from dataclasses import asdict, dataclass, replace
 from datetime import date
+from math import dist
 
 Point = tuple[float, float]
 Area = tuple[Point, ...]  # four corners, or empty when not known
@@ -72,6 +73,14 @@ class TextLine:
     @property
     def height(self) -> float:
         return self.bottom - self.top
+
+    @property
+    def print_height(self) -> float:
+        """How tall the letters are. A long slanted line has a tall box, but not large print."""
+        if not self.corners:
+            return self.height
+        top_left, top_right, _, bottom_left = self.corners
+        return min(dist(top_left, bottom_left), dist(top_left, top_right))
 
     @property
     def middle(self) -> float:
@@ -163,17 +172,20 @@ def _as_dict(field: Field | DateField | None) -> dict | None:
 # --- Labels -------------------------------------------------------------------
 
 _BATCH_LABEL = re.compile(
-    r"(?<![A-Z])(?:BATCH|BTCH|LOTTO|LOT|B\s*[./]\s*N(?:O|0)?|BN)(?![A-Z]{2})"
+    # "B.MO" is "B.NO" as text reading often returns it. "Ch.-B." is German.
+    r"(?<![A-Z])(?:BATCH|BTCH|LOTTO|LOT|B\s*[./]\s*(?:N(?:O|0)?|M[O0])|BN"
+    r"|CH\s*\.\s*-?\s*B(?:EZ)?|CHARGEN?\s*-?\s*(?:BEZ|NR|(?=:)))(?![A-Z]{2})"
     r"\s*(?:N(?:O|0|UMBER|UM)?\b)?\s*[.:#\-]*\s*",
     re.IGNORECASE,
 )
 _MADE_LABEL = re.compile(
-    r"(?<![A-Z])(?:MFG|MFD|MANUFACTURED|MANUFACTURING|MANUF|PROD|PRODUCED)"
+    r"(?<![A-Z])(?:MFG|M[FP]D|MANUFACTURED|MANUFACTURING|MANUF|PROD|PRODUCED)"
     r"(?:\s*\.?\s*(?:DATE|DT|ON))?\s*[.:\-]*\s*",
     re.IGNORECASE,
 )
 _EXPIRY_LABEL = re.compile(
-    r"(?<![A-Z])(?:EXPIRY|EXPIRES|EXPIRATION|EXP|USE\s*(?:BEFORE|BY)|BEST\s*BEFORE|SCADENZA|SCAD)"
+    r"(?<![A-Z])(?:EXPIRY|EXPIRES|EXPIRATION|EXP|USE\s*(?:BEFORE|BY)|BEST\s*BEFORE|SCADENZA|SCAD"
+    r"|VERW(?:ENDBAR)?\s*\.?\s*BIS)"
     r"(?:\s*\.?\s*(?:DATE|DT|ON))?\s*[.:\-]*\s*",
     re.IGNORECASE,
 )
@@ -188,7 +200,7 @@ _COMPOSITION_LABEL = re.compile(
 )
 # "by" tells a company apart from a date: "Mfg by X" and "Mfg 03/2025".
 _MAKER_LABEL = re.compile(
-    r"(?<![A-Z])(?:(?P<sold>MARKETED|MKTD|MKT|DISTRIBUTED)\s*\.?\s*BY"
+    r"(?<![A-Z])(?:(?P<sold>(?:MARKETED|MKTD|MKT|DISTRIBUTED)\s*\.?\s*BY|(?:MIT)?VERTRIEB(?=\s*:))"
     r"|(?:MFG|MFD|MANUFACTURED|MANUF|MADE|PRODUCED)\s*\.?\s*BY"
     r"|(?:MFR|MANUFACTURER|COMPANY)(?:\s+NAME)?(?=\s*[:.\-]))\s*[:.\-]*\s*",
     re.IGNORECASE,
@@ -211,6 +223,12 @@ _TRAILING = re.compile(rf"(?:\s+(?:{_DOSES}|{_FORM}\b)\W*)+$", re.IGNORECASE)
 # Not a batch number, although it has letters and digits: "500MG", "10TABLETS", "10X15".
 _NOT_A_BATCH = re.compile(
     rf"\d+(?:[.,]\d+)?(?:MCG|MG|ML|IU|GM|G|KG|CM|MM|S|{_FORM}|X\d+\w*)", re.IGNORECASE
+)
+# Codes that are never a batch number unless a label says so: "WELSET-650" is a brand with its
+# strength, "D-89150 Laichingen" a postcode with its town.
+_BRAND_OR_PLACE = re.compile(
+    r"[A-Z]{4,}-?(?:5|10|20|25|40|50|100|120|125|150|200|250|300|325|400|500|600|625|650|800|1000)"
+    r"(?![A-Z0-9])|[A-Z]{1,2}-\d{4,5}\s+[A-Z][a-z]",
 )
 _PRICE_OR_LICENCE = re.compile(
     r"M\.?\s?R\.?\s?P|\bRS\b|₹|€|\$|PRICE|LIC(?:EN[CS]E)?\b|M\.?\s?L\.?\s?NO|REG\.?\s?NO|WWW|@|"
@@ -395,14 +413,30 @@ def _dates_without_labels(
 
 
 _BATCH_TOKEN = re.compile(r"[A-Z0-9][A-Z0-9/\-]{3,19}(?![A-Z0-9])", re.IGNORECASE)
+# Some are printed in two parts: "B.No. DF 8262". Only a label makes that certain.
+_BATCH_IN_PARTS = r"[A-Z]{1,3} \d{3,8}(?![A-Z0-9])"
+
+
+def _is_a_whole_date(token: str) -> bool:
+    """ "04-2010" below the word LOT is the expiry date of the next row, not the batch."""
+    found = parse_date(token, end_of_month=True)
+    return bool(found and found[0] == token and re.search(r"(?<!\d)20\d\d(?!\d)", token))
 
 
 def _find_batch(lines: list[TextLine]) -> Field | None:
     for text, confidence, line, start in _values_for(lines, _BATCH_LABEL):
-        match = re.match(rf"[\s.:#\-]*({_BATCH_TOKEN.pattern})", text, re.IGNORECASE)
+        match = re.match(
+            rf"[\s.:#\-]*({_BATCH_IN_PARTS}|{_BATCH_TOKEN.pattern})", text, re.IGNORECASE
+        )
         # A batch number always has a digit. This skips words such as "BATCH SIZE".
-        if match and re.search(r"\d", match.group(1)) and not _NOT_A_BATCH.fullmatch(match[1]):
-            return _batch(match.group(1), confidence, line, start + match.start(1))
+        if (
+            match
+            and re.search(r"\d", match[1])
+            and not _NOT_A_BATCH.fullmatch(match[1])
+            and not _PRICE_OR_LICENCE.search(match[1])
+            and not _is_a_whole_date(match[1])
+        ):
+            return _batch(match[1], confidence, line, start + match.start(1))
     return None
 
 
@@ -422,6 +456,7 @@ def _batch_without_label(lines: list[TextLine]) -> Field | None:
                 mixed
                 and token == token.upper()
                 and not _NOT_A_BATCH.fullmatch(token)
+                and not _BRAND_OR_PLACE.match(line.text, match.start())
                 and not parse_date(token, end_of_month=True)
             ):
                 found = _batch(token, line.confidence, line, match.start())
@@ -522,12 +557,14 @@ def name_candidates(lines: tuple[TextLine, ...] | list[TextLine]) -> tuple[TextL
         if label := _NAME_LABEL.match(line.text):
             named.append(line.cut(label.end(), len(line.text)))
     possible = [line for line in lines if _could_be_a_name(line.text)]
-    largest = max((line.height for line in possible), default=1) or 1
+    largest = max((line.print_height for line in possible), default=1) or 1
 
     def score(line: TextLine) -> float:
         letters = sum(c.isalpha() for c in line.text) / max(1, len(line.text.replace(" ", "")))
         return (
-            0.7 * line.height / largest + 0.2 * letters + 0.1 * bool(_DOSE_TOKEN.search(line.text))
+            0.7 * line.print_height / largest
+            + 0.2 * letters
+            + 0.1 * bool(_DOSE_TOKEN.search(line.text))
         )
 
     return (*named, *sorted(possible, key=score, reverse=True))

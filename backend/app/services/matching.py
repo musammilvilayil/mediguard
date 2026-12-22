@@ -174,6 +174,7 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
         reference = normalize_name(medicine.medicine_name)
         words = {word for word in reference.split() if not word[0].isdigit()}
         strength = _numbers(reference)
+        brand = " ".join(word for word in reference.split() if word not in strength)
         for line in lines:
             read = normalize_name(line.text)
             printed = _numbers(read)
@@ -186,7 +187,7 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
                 # 500 and 650 look alike as text but are different medicines, hence the check.
                 extra = set(DESCRIPTIONS.findall(read)) - words
                 core = " ".join(word for word in read.split() if word not in extra)
-                misspelled = not same_words and _shape(core) != _shape(reference)
+                misspelled = not same_words and _shape(core) not in map(_shape, (reference, brand))
                 close.append((fuzz.ratio(reference, core), medicine, line, misspelled))
     if exact:
         _, medicine, line = max(exact, key=lambda item: item[0])
@@ -205,7 +206,9 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
 
 def _shape(text: str) -> str:
     """The text with letters and digits that look alike made equal."""
-    text = normalize_batch(text).replace("RN", "M").replace("VV", "W").replace("CL", "D")
+    text = normalize_batch(text).replace("RN", "M").replace("VV", "W")
+    # "CL" looks like a D, and like "CI", as in "HCl".
+    text = text.replace("CL", "D").replace("CI", "D")
     return text.translate(str.maketrans("OQDILSBZG", "000115826"))
 
 

@@ -6,6 +6,7 @@ the rules in parsing.py.
 
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from functools import lru_cache
 
 import cv2
@@ -14,6 +15,7 @@ import numpy as np
 from app.config import Settings
 from app.services.parsing import (
     DESCRIPTIONS,
+    FIELDS,
     DateField,
     Field,
     OcrResult,
@@ -35,11 +37,14 @@ __all__ = [
     "parse_fields",
     "read_package",
     "read_photo",
+    "read_stamp",
 ]
 
 logger = logging.getLogger("mediguard")
 # Letters in a smaller photo are too small for the reader, so it is enlarged first.
 _SMALL_SIDE, _ENLARGED_SIDE = 600, 1200
+# Stamped print is made of dots or wide thin strokes, which a smaller picture joins to letters.
+_STAMP_SIDE = 800
 
 
 # --- Engines -----------------------------------------------------------------
@@ -135,11 +140,42 @@ def read_photo(pixels: np.ndarray, settings: Settings) -> OcrResult:
     return read_package(larger, settings, scale=scale)
 
 
-def _moved(line: TextLine, origin: Point, scale: float) -> TextLine:
-    def move(x: float, y: float) -> Point:
-        return (x / scale + origin[0], y / scale + origin[1])
+def read_stamp(pixels: np.ndarray, settings: Settings, *, turned: bool) -> OcrResult:
+    """Reads a small copy of the photo, for stamped batch numbers and dates.
 
-    left, top = move(line.left, line.top)
-    right, bottom = move(line.right, line.bottom)
+    `turned` is for print that runs up or down the package, often along the edge of a strip.
+    The engine turns upside down lines by itself, so one quarter is enough.
+    """
+    height = pixels.shape[0]
+    scale = _STAMP_SIDE / max(pixels.shape[:2])
+    way = cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC
+    small = cv2.resize(pixels, None, fx=scale, fy=scale, interpolation=way)
+    if not turned:
+        return read_package(small, settings, scale=scale)
+    # Labels and values are matched while the print is level. Only then are places turned back.
+    found = read_package(cv2.rotate(small, cv2.ROTATE_90_CLOCKWISE), settings)
+
+    def back(x: float, y: float) -> Point:
+        return (y / scale, height - x / scale)
+
+    fields = {name: getattr(found, name) for name in FIELDS}
+    return replace(
+        found,
+        lines=tuple(_placed(line, back) for line in found.lines),
+        **{
+            name: replace(field, area=tuple(back(*corner) for corner in field.area))
+            for name, field in fields.items()
+            if field
+        },
+    )
+
+
+def _moved(line: TextLine, origin: Point, scale: float) -> TextLine:
+    return _placed(line, lambda x, y: (x / scale + origin[0], y / scale + origin[1]))
+
+
+def _placed(line: TextLine, move: Callable[[float, float], Point]) -> TextLine:
+    ends = (move(line.left, line.top), move(line.right, line.bottom))
+    (left, right), (top, bottom) = (sorted(values) for values in zip(*ends, strict=True))
     corners = tuple(move(*corner) for corner in line.corners)
     return TextLine(line.text, line.confidence, left, top, right, bottom, corners)
