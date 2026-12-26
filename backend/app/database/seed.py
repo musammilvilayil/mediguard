@@ -3,6 +3,7 @@
 Safe to run on every start: existing rows are never changed.
 """
 
+import csv
 import logging
 from datetime import date
 from typing import NamedTuple
@@ -16,6 +17,10 @@ from app.database.models import Manufacturer, Medicine, MedicineBatch, Role, Use
 
 logger = logging.getLogger("mediguard.seed")
 REFERENCE_SQL = REPO_DIR / "database" / "seed_reference_data.sql"
+# Records for the real photos in samples/real and tests/real_photos, copied from them by eye. They
+# only show how a check works, and do not say that a real product is genuine. The endings
+# -WRONG-DATE, -WRONG-MEDICINE and -OTHER-SPELLING mark what is different on purpose.
+PHOTO_TESTS_CSV = REPO_DIR / "database" / "seed_photo_tests.csv"
 
 
 class DemoUser(NamedTuple):
@@ -64,38 +69,6 @@ DEMO_USERS = (
 )
 
 
-class PhotoTest(NamedTuple):
-    """A record for one of the real photos in samples/real, copied from the photo by eye."""
-
-    code: str
-    medicine: str
-    generic: str
-    maker: str
-    form: str
-    strength: str
-    batch: str
-    made: date | None
-    expires: date
-
-
-# They only show how a check works. They do not say that the real product is genuine.
-PHOTO_TESTS = (
-    PhotoTest(
-        "SAMPLE-PHOTO-0001", "Cetcip 10", "Cetirizine hydrochloride", "SAMPLE Cipla",
-        "Tablet", "10 mg", "DF8262", date(2008, 7, 1), date(2011, 6, 30),
-    ),
-    PhotoTest(
-        "SAMPLE-PHOTO-0002", "Chlordiazepoxide 5", "Chlordiazepoxide", "SAMPLE Dr. Reddy's",
-        "Capsule", "5 mg", "1067B", None, date(2009, 4, 30),
-    ),
-    # Wrong on purpose: 02/2020 is printed. It shows what a conflict looks like.
-    PhotoTest(
-        "SAMPLE-PHOTO-0003-WRONG-DATE", "Oxycodon-HCl Winthrop 10", "Oxycodone hydrochloride",
-        "SAMPLE Zentiva", "Tablet", "10 mg", "6230058", None, date(2019, 2, 28),
-    ),
-)  # fmt: skip
-
-
 def _statements(sql: str) -> list[str]:
     lines = [line for line in sql.splitlines() if not line.lstrip().startswith("--")]
     return [statement.strip() for statement in "\n".join(lines).split(";") if statement.strip()]
@@ -114,29 +87,42 @@ def seed_reference_data(session: Session) -> bool:
 def seed_photo_tests(session: Session) -> int:
     """Adds the records for the real photos, also next to records that are already there.
 
-    Once the manufacturer exists nothing is added again, so what an admin changed or deleted
-    stays that way.
+    Once a manufacturer exists nothing is added for it, so what an admin changed or deleted
+    stays that way. Returns the number of new batches.
     """
+    known = set(session.scalars(select(Manufacturer.name)))
+    makers: dict[str, Manufacturer] = {}
+    medicines: dict[str, Medicine] = {}
     added = 0
-    for test in PHOTO_TESTS:
-        if session.scalar(select(Manufacturer).where(Manufacturer.name == test.maker)):
-            continue
-        medicine = Medicine(
-            medicine_name=test.medicine,
-            generic_name=test.generic,
-            maker=Manufacturer(name=test.maker),
-            dosage_form=test.form,
-            strength=test.strength,
-        )
-        batch = MedicineBatch(
-            medicine=medicine,
-            batch_number=test.batch,
-            manufacturing_date=test.made,
-            expiry_date=test.expires,
-            reference_code=test.code,
-        )
-        session.add_all((medicine, batch))
-        added += 1
+    with PHOTO_TESTS_CSV.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            maker, name = row["manufacturer"], row["medicine_name"]
+            if maker in known:
+                continue
+            if maker not in makers:
+                makers[maker] = Manufacturer(name=maker)
+            if name not in medicines:
+                medicines[name] = Medicine(
+                    medicine_name=name,
+                    generic_name=row["generic_name"],
+                    maker=makers[maker],
+                    dosage_form=row["dosage_form"],
+                    strength=row["strength"],
+                )
+                session.add(medicines[name])
+            if not row["batch_number"]:
+                continue  # for the photos whose batch the records do not know
+            made = row["manufacturing_date"]
+            session.add(
+                MedicineBatch(
+                    medicine=medicines[name],
+                    batch_number=row["batch_number"],
+                    manufacturing_date=date.fromisoformat(made) if made else None,
+                    expiry_date=date.fromisoformat(row["expiry_date"]),
+                    reference_code=row["reference_code"],
+                )
+            )
+            added += 1
     return added
 
 

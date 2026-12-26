@@ -63,6 +63,12 @@ def test_other_codes_are_not_taken_for_a_batch_number(text):
         ("Ch.-B.: 6230058", "6230058"),
         ("Ch.B. 77A01", "77A01"),
         ("Chargen-Nr. 77A01", "77A01"),
+        ("LOT:053", "053"),  # the next five are on French boxes, see tests/real_photos
+        ("Lot: 003", "003"),
+        ("LOT N°25004", "25004"),
+        ("Lot No25001", "25001"),
+        ("Lot N: 1P0981B", "1P0981B"),
+        ("Lot N0123", "N0123"),  # here the N belongs to the number
     ],
 )
 def test_batch_numbers_as_printed_on_real_packages(text, batch):
@@ -77,6 +83,36 @@ def test_batch_numbers_as_printed_on_real_packages(text, batch):
 def test_prices_dates_and_sizes_are_not_batch_numbers(text):
     found = read("Samplomol", text).batch_number
     assert found is None or not found.labelled
+
+
+@pytest.mark.parametrize("text", ["LOT 100 TABLETS", "Boite BTE/40", "BT/30", "MEFOR850mg"])
+def test_box_sizes_and_brands_on_french_boxes_are_not_batch_numbers(text):
+    assert read("Samplomol", text).batch_number is None
+
+
+def test_the_batch_number_that_is_printed_clearly_wins():
+    found = read("Samplomol", "LOT1053", "MFG:09/24", "EXP:09/26", "Lot: 053").batch_number
+    assert (found.value, found.labelled) == ("053", True)
+    # Alone it is a guess, because the 1 can be a colon.
+    assert not read("Samplomol", "LOT1053").batch_number.labelled
+
+
+def test_a_detail_that_is_shown_twice_is_read_once_correctly():
+    found = read("Samplomol", "EXP: 11/25", "Per: 11/26", "EXP: 11/26")
+    assert found.expiry_date.value == date(2026, 11, 30)
+
+
+def test_a_number_above_the_dates_is_a_guess():
+    sticker = [
+        line("Samplomol", height=60),
+        TextLine("240460", 1.0, 0, 100, 60, 120),
+        TextLine("FAB:08.24", 1.0, 0, 122, 80, 142),
+        TextLine("EXP:08.27", 1.0, 0, 144, 80, 164),
+        TextLine("9353041", 1.0, 400, 500, 470, 520),
+    ]
+    found = parse_fields(sticker).batch_number
+    assert (found.value, found.labelled) == ("240460", False)
+    assert parse_fields([sticker[0], *sticker[2:]]).batch_number is None
 
 
 def test_the_date_in_the_row_below_is_not_the_batch_number():
@@ -101,6 +137,11 @@ def test_brands_with_a_strength_and_postcodes_are_not_guessed_as_batch(text):
         ("FEB 2028", date(2028, 2, 29)),
         ("25 FEB 2028", date(2028, 2, 25)),
         ("02/2028", date(2028, 2, 29)),
+        ("Déc 2027", date(2027, 12, 31)),
+        ("FÉVRIER 2027", date(2027, 2, 28)),
+        ("JUIL. 2027", date(2027, 7, 31)),
+        ("Juin 2027", date(2027, 6, 30)),
+        ("Août 2027", date(2027, 8, 31)),
     ],
 )
 def test_date_styles(text, expected):
@@ -130,6 +171,34 @@ def test_labels_on_real_packages():
     strip = read("X", "B.No.DF 8262 MPD:JUL.08", "EXP.JUN.11 M.R.P.")
     assert strip.manufacturing_date.value == date(2008, 7, 1)
     assert strip.expiry_date.value == date(2011, 6, 30)
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        ("Fab:08/24", "Per:08/27"),
+        ("FAB: 08/2024", "U.AV:08/2027"),
+        ("D.PROD:08.24", "D.EXP:08.27"),
+        ("Date Fab: 08/24", "A UuLav: 08/27"),  # "A Util. av:" as it was read
+        ("Man. Date 08/2024", "Péremption 08/2027"),
+    ],
+)
+def test_labels_on_french_boxes(texts):
+    found = read("X", *texts)
+    assert (found.manufacturing_date.value, found.manufacturing_date.labelled) == (
+        date(2024, 8, 1),
+        True,
+    )
+    assert (found.expiry_date.value, found.expiry_date.labelled) == (date(2027, 8, 31), True)
+
+
+@pytest.mark.parametrize(
+    "text", ["Fabriqué par Samplab 08/2027", "Take 2 per day 08/2027", "Perilium 08/2027"]
+)
+def test_french_words_that_look_like_labels_are_none(text):
+    found = read("X", text)
+    dates = [found.manufacturing_date, found.expiry_date]
+    assert not any(field.labelled for field in dates if field)
 
 
 def test_two_dates_without_labels_are_made_and_expires_in_any_order():
@@ -177,6 +246,11 @@ def test_a_price_is_not_a_date():
 def test_composition(texts, expected):
     found = read(*texts).composition
     assert (found.value if found else None) == expected
+
+
+def test_two_strengths_with_one_unit_and_a_decimal_comma():
+    assert doses("150/12,5 mg") == doses("150 mg / 12.5 mg") == {"150mg", "12.5mg"}
+    assert doses("120 mg/5 ml") == {"120mg", "5ml"}
 
 
 def test_doses_are_compared_without_spaces():

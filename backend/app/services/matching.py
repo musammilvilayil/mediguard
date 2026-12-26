@@ -122,9 +122,16 @@ def normalize_name(text: str) -> str:
     One digit inside a word ("Samplomo1") stays there: it is usually a misread letter.
     """
     plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    plain = re.sub(r"(?<=\d),(?=\d{1,2}\b)", ".", plain)  # "12,5 mg"
     plain = re.sub(r"(?<=[a-z])(?=\d{2,}|\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b)", " ", plain)
     plain = re.sub(r"\b(\d+(?:\.\d+)?)(?=[a-z])", r"\1 ", plain)
     return " ".join(re.findall(r"[a-z][a-z0-9]*|\d+(?:\.\d+)?", plain))
+
+
+def _words(text: str) -> list[str]:
+    """The words of a name, without its strength and form."""
+    words = normalize_name(DESCRIPTIONS.sub(" ", normalize_name(text))).split()
+    return [word for word in words if not word[0].isdigit()]
 
 
 def _numbers(name: str) -> set[str]:
@@ -188,7 +195,10 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
                 extra = set(DESCRIPTIONS.findall(read)) - words
                 core = " ".join(word for word in read.split() if word not in extra)
                 misspelled = not same_words and _shape(core) not in map(_shape, (reference, brand))
-                close.append((fuzz.ratio(reference, core), medicine, line, misspelled))
+                # The strength can be printed elsewhere, so the brand is compared alone too.
+                alone = brand if not printed and strength <= strengths else reference
+                score = max(fuzz.ratio(reference, core), fuzz.ratio(alone, core))
+                close.append((score, medicine, line, misspelled))
     if exact:
         _, medicine, line = max(exact, key=lambda item: item[0])
         return _Name(Match.EXACT, medicine, line.text, line.confidence, source)
@@ -198,9 +208,9 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
         number = ocr.batch_number.value if ocr.batch_number else ""
         owners = {batch.medicine_id for batch in _batches_numbered(db, number)} if number else set()
         _, medicine, line, misspelled = max(close, key=lambda i: (i[1].medicine_id in owners, i[0]))
-        return _Name(
-            Match.PARTIAL, medicine, line.text, line.confidence, source, misspelled=misspelled
-        )
+        # The same spelling in large print and on a sticker: the clearest one counts.
+        confidence = max(o.confidence for o in lines if _words(o.text) == _words(line.text))
+        return _Name(Match.PARTIAL, medicine, line.text, confidence, source, misspelled=misspelled)
     return _Name(Match.UNAVAILABLE, None, largest, source=source)
 
 
@@ -324,10 +334,25 @@ def _date_field(
         return result(Match.UNAVAILABLE, "There is no recorded date to compare with.")
     if same_date(read, reference):
         return result(Match.EXACT, "The same as the record.")
+    if _may_miss_a_digit(read, reference):
+        note = "Different from the record, but the first digit may not have been read."
+        return result(Match.PARTIAL, note)
     if is_certain(read):
         return result(Match.CONFLICTING, "Different from the record.")
     note = "Different from the record, but it is not certain which date this is."
     return result(Match.PARTIAL, note)
+
+
+def _may_miss_a_digit(read: DateField, reference: date) -> bool:
+    """ "1/26" is what is left of "11/26" when one digit is not read."""
+    first = re.match(r"\d(?=\s*[./\-])", read.raw)
+    return bool(
+        first
+        and read.month_only
+        and read.value.year == reference.year
+        and reference.month >= 10
+        and first[0] in str(reference.month)
+    )
 
 
 def same_date(read: DateField, reference: date) -> bool:
@@ -368,7 +393,7 @@ def _composition_field(ocr: OcrResult, medicine: Medicine | None, settings: Sett
 
 # Words that many company names share, so they say nothing about which company it is.
 _COMMON_WORDS = re.compile(
-    r"\b(?:pharma\w*|labs?|laborator\w*|health ?care|health|care|life ?sciences?|biotech\w*|"
+    r"\b(?:pharma\w*|labs?|laborato\w*|health ?care|health|care|life ?sciences?|biotech\w*|"
     r"remedies|therapeutics|drugs|ltd|limited|pvt|private|inc|llc|gmbh|co|company|corp\w*|"
     r"india|sample|the|and)\b"
 )
@@ -376,7 +401,7 @@ _COMMON_WORDS = re.compile(
 
 def _company(text: str) -> str:
     words = " ".join(re.findall(r"[a-z0-9]+", text.lower()))
-    return " ".join(_COMMON_WORDS.sub(" ", words).split()) or words
+    return " ".join(_COMMON_WORDS.sub(" ", words).split())
 
 
 def _maker_field(ocr: OcrResult, medicine: Medicine | None, settings: Settings) -> FieldMatch:
@@ -395,7 +420,10 @@ def _maker_field(ocr: OcrResult, medicine: Medicine | None, settings: Settings) 
         return result(Match.UNAVAILABLE, "There is no recorded manufacturer to compare with.")
     # One company often makes a medicine and another sells it. Either may be in the record.
     printed = [read.value] if read.source == "typed" else [read.value, *ocr.companies]
-    score = max(fuzz.ratio(_company(name), _company(reference)) for name in printed)
+    printed = [company for name in printed if (company := _company(name))]
+    if not printed:
+        return result(Match.UNAVAILABLE, "Only a general word was read, such as “Pharma”.", False)
+    score = max(fuzz.ratio(name, _company(reference) or reference.lower()) for name in printed)
     if score >= settings.maker_same_score:
         return result(Match.EXACT, "The same company as in the record.")
     if score >= settings.maker_partial_score:

@@ -50,6 +50,8 @@ every uploaded photo.
 2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Verify package**.
 3. Below the result, **Request a review** sends it to an admin.
 
+Fifty more real photos, five for every kind of answer, are in [tests/real_photos](tests/real_photos/README.md).
+
 Without an account you can open the result in the same browser tab for a day. An account keeps all your checks in one
 list, which you can download as CSV or PDF.
 
@@ -187,6 +189,13 @@ removes it again. It writes the outcome to `docs/ACCEPTANCE.md`.
 `npm run check:samples` runs the sample photos through the app and compares the answers with
 [samples/README.md](samples/README.md). `npm run evaluate -- --help` lists the measurements.
 
+```powershell
+npm run test:photos
+```
+
+`npm run test:photos` reads the fifty photos in [tests/real_photos](tests/real_photos/README.md) and checks the answer for each
+one. It takes several minutes, so `npm test` leaves it out.
+
 ## Change the code
 
 ```powershell
@@ -211,7 +220,7 @@ folder outside it, so that private photos are not copied to the cloud.
 | `frontend` | The website |
 | `samples` | Photos to try the app with: made-up packages, and real ones in `samples/real` with their authors and licenses |
 | `scripts` | Setup, the one-click start, sample photos, measurements and the acceptance run |
-| `tests` | Automated tests |
+| `tests` | Automated tests, and fifty real photos in `tests/real_photos` with their authors and licenses |
 
 [DECISIONS.md](DECISIONS.md) explains why things are the way they are, and [PROGRESS.md](PROGRESS.md) shows where the
 project stands.

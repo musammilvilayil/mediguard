@@ -17,6 +17,7 @@ Photos of made-up packages, drawn by [scripts/make_samples.py](../scripts/make_s
 The expired box still “appears genuine”, because the question is whether the package agrees with its record. The result says
 first that it is past its expiry date and tells you to ask a pharmacist.
 
-Photos of real packages are in [real](real/README.md).
+Photos of real packages are in [real](real/README.md). Fifty more, five for every case, are in
+[tests/real_photos](../tests/real_photos/README.md).
 
 `npm run check:samples` runs all of them through the app and compares the answers with this table.

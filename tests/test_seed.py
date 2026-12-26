@@ -1,3 +1,4 @@
+import csv
 import re
 from pathlib import Path
 
@@ -5,7 +6,7 @@ import pytest
 from app.config import get_settings
 from app.database.connection import get_engine
 from app.database.models import Manufacturer, Medicine, MedicineBatch, Role, User
-from app.database.seed import DEMO_USERS, PHOTO_TESTS, seed, seed_reference_data
+from app.database.seed import DEMO_USERS, PHOTO_TESTS_CSV, seed, seed_reference_data
 from helpers import sign_in
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -49,7 +50,9 @@ def test_records_for_real_photos_join_an_older_database_and_change_nothing_in_it
     with Session(get_engine()) as session:
         after = {m.medicine_id: m.medicine_name for m in session.scalars(select(Medicine))}
     assert after.items() >= before.items()
-    assert {after[i] for i in after.keys() - before.keys()} == {t.medicine for t in PHOTO_TESTS}
+    with PHOTO_TESTS_CSV.open(encoding="utf-8", newline="") as file:
+        names = {row["medicine_name"] for row in csv.DictReader(file)}
+    assert sorted(after[i] for i in after.keys() - before.keys()) == sorted(names)
 
 
 def test_a_photo_record_that_an_admin_deleted_does_not_come_back():

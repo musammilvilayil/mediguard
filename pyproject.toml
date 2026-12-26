@@ -2,7 +2,10 @@
 testpaths = ["tests"]
 pythonpath = ["backend", "tests", "datasets"]
 addopts = "-ra --strict-markers"
-markers = ["mysql: needs the MySQL container from docker compose"]
+markers = [
+    "mysql: needs the MySQL container from docker compose",
+    "real_photos: reads the photos in tests/real_photos for real, which takes several minutes",
+]
 
 [tool.ruff]
 line-length = 100

@@ -79,7 +79,11 @@ const tasks = {
     );
   },
   test() {
-    runPython(["-m", "pytest", "-n", "4", "-m", "not mysql", ...process.argv.slice(3)]);
+    runPython(["-m", "pytest", "-n", "4", "-m", "not mysql and not real_photos", ...process.argv.slice(3)]);
+  },
+  "test-photos"() {
+    // One at a time: each reading already uses all processor cores.
+    runPython(["-m", "pytest", "-v", "tests/test_real_photos.py", ...process.argv.slice(3)]);
   },
   "test-mysql"() {
     runPython(["-m", "pytest", "-m", "mysql", ...process.argv.slice(3)]);

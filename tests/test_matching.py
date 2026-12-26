@@ -127,6 +127,17 @@ def test_different_dates_conflict(db):
     assert result.fields[3].reference == "2028-02-29"
 
 
+@pytest.mark.parametrize(
+    ("printed", "status"),
+    [("1/26", "partial"), ("11/26", "exact"), ("01/26", "conflicting"), ("1/27", "conflicting")],
+)
+def test_a_month_that_may_miss_a_digit_is_no_conflict(db, printed, status):
+    """Read on a real box of Levorec 500 that says 11/26."""
+    seed_photo_tests(db)
+    _, found = statuses(db, "Levorec 750", "Lot: 003", f"Per:{printed}")
+    assert found[3] == status
+
+
 def test_full_dates_are_compared_to_the_day(db):
     _, right = statuses(db, "Mockazole 20", "B.No. MKZ1102", "EXP 14/01/2028")
     _, wrong = statuses(db, "Mockazole 20", "B.No. MKZ1102", "EXP 15/01/2028")
@@ -153,6 +164,38 @@ def test_nothing_read(db):
 def test_name_normalisation():
     assert normalize_name("  Demoxil®250MG ") == "demoxil 250 mg"
     assert normalize_name("Crème 0.5%") == "creme 0.5"
+
+
+def test_a_decimal_comma_in_the_strength(db):
+    seed_photo_tests(db)
+    result, _ = statuses(db, "SAMPLEX", "COARAVEN 150/12,5 mg", "LOT:P093", "EXP:11/2026")
+    assert result.medicine.medicine_name == "Coaraven 150/12.5"
+    assert result.status("composition") is Match.EXACT
+
+
+@pytest.mark.parametrize(
+    ("maker", "status"),
+    [("Laboratoires GALPHARMA", "exact"), ("Pharma", "unavailable"), ("Hikma Pharma", "partial")],
+)
+def test_general_words_in_a_company_name_are_not_compared(db, maker, status):
+    seed_photo_tests(db)
+    result, _ = statuses(db, "Clamycine 250", "LOT: G253", maker)
+    assert result.status("manufacturer").value == status
+
+
+def test_a_misspelled_brand_whose_strength_is_printed_elsewhere(db):
+    """The brand appears twice, and the clearest print decides how certain it is."""
+    seed_photo_tests(db)
+    ocr = parse_fields(
+        [
+            TextLine("ESTRADO", 1.0, 0, 0, 400, 60),
+            TextLine("Lot :4007", 0.99, 0, 200, 90, 220),
+            TextLine("ESTRADO 2mg", 0.96, 0, 300, 110, 320),
+        ]
+    )
+    result = match_package(db, ocr, SETTINGS)
+    assert result.misspelling_of == "Estrada 2"
+    assert result.status("medicine_name") is Match.CONFLICTING
 
 
 def test_month_only_expiry_matches_any_day_of_that_month(db):

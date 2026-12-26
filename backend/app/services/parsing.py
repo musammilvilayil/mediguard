@@ -7,6 +7,7 @@ differs from a record never makes a package suspicious.
 
 import calendar
 import re
+from collections import Counter
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from math import dist
@@ -85,6 +86,10 @@ class TextLine:
     @property
     def middle(self) -> float:
         return (self.top + self.bottom) / 2
+
+    @property
+    def center(self) -> Point:
+        return ((self.left + self.right) / 2, self.middle)
 
 
 @dataclass(frozen=True)
@@ -175,17 +180,22 @@ _BATCH_LABEL = re.compile(
     # "B.MO" is "B.NO" as text reading often returns it. "Ch.-B." is German.
     r"(?<![A-Z])(?:BATCH|BTCH|LOTTO|LOT|B\s*[./]\s*(?:N(?:O|0)?|M[O0])|BN"
     r"|CH\s*\.\s*-?\s*B(?:EZ)?|CHARGEN?\s*-?\s*(?:BEZ|NR|(?=:)))(?![A-Z]{2})"
-    r"\s*(?:N(?:O|0|UMBER|UM)?\b)?\s*[.:#\-]*\s*",
+    # "Lot N°25004" has no space before the number, so the sign itself ends the label.
+    r"\s*(?:N[°º]|N(?-i:o)(?=\d)|N(?:O|0|UMBER|UM)?\b)?\s*[.:#\-]*\s*",
     re.IGNORECASE,
 )
 _MADE_LABEL = re.compile(
-    r"(?<![A-Z])(?:MFG|M[FP]D|MANUFACTURED|MANUFACTURING|MANUF|PROD|PRODUCED)"
+    # "Fab:" is French. It needs its colon, because "Fabriqué par" names the maker.
+    r"(?<![A-Z])(?:MFG|M[FP]D|MANUFACTURED|MANUFACTURING|MANUF|PROD|PRODUCED"
+    r"|FAB(?=\s*[.:])|MAN(?=\s*\.?\s*DATE))"
     r"(?:\s*\.?\s*(?:DATE|DT|ON))?\s*[.:\-]*\s*",
     re.IGNORECASE,
 )
 _EXPIRY_LABEL = re.compile(
     r"(?<![A-Z])(?:EXPIRY|EXPIRES|EXPIRATION|EXP|USE\s*(?:BEFORE|BY)|BEST\s*BEFORE|SCADENZA|SCAD"
-    r"|VERW(?:ENDBAR)?\s*\.?\s*BIS)"
+    r"|VERW(?:ENDBAR)?\s*\.?\s*BIS"
+    # French: "Per:" is often read as "Pcr:", and "A Util. av:" as "A UuLav:".
+    r"|P[EC]R(?=\s*[.:]\s*\d)|P[EÉ]REMPTION|(?:A\s*)?[UV]\w{0,4}\s*\.?\s*AV(?=\s*[.:]))"
     r"(?:\s*\.?\s*(?:DATE|DT|ON))?\s*[.:\-]*\s*",
     re.IGNORECASE,
 )
@@ -206,7 +216,7 @@ _MAKER_LABEL = re.compile(
     re.IGNORECASE,
 )
 _COMPANY = re.compile(
-    r"\b(?:PHARMA\w*|LABS?|LABORATOR\w*|HEALTH\s?CARE|LIFE\s?SCIENCES?|BIOTECH\w*|REMEDIES|"
+    r"\b(?:PHARMA\w*|LABS?|LABORATO\w*|HEALTH\s?CARE|LIFE\s?SCIENCES?|BIOTECH\w*|REMEDIES|"
     r"THERAPEUTICS|LTD|LIMITED|PVT|INC|LLC|GMBH|S\.?P\.?A)\b",
     re.IGNORECASE,
 )
@@ -221,13 +231,16 @@ _DOSE_TOKEN = re.compile(_DOSES, re.IGNORECASE)
 _DOSE_LINE = re.compile(rf"\W*{_DOSES}(?:\W|{_FORM}\b|(?:FILM|COATED|ORAL)\b)*", re.IGNORECASE)
 _TRAILING = re.compile(rf"(?:\s+(?:{_DOSES}|{_FORM}\b)\W*)+$", re.IGNORECASE)
 # Not a batch number, although it has letters and digits: "500MG", "10TABLETS", "10X15".
+# "BT/30" and "BTE/40" are French for a box of so many.
 _NOT_A_BATCH = re.compile(
-    rf"\d+(?:[.,]\d+)?(?:MCG|MG|ML|IU|GM|G|KG|CM|MM|S|{_FORM}|X\d+\w*)", re.IGNORECASE
+    rf"\d+(?:[.,]\d+)?(?:MCG|MG|ML|IU|GM|G|KG|CM|MM|S|{_FORM}|X\d+\w*)|B(?:TE?)?/\d+",
+    re.IGNORECASE,
 )
 # Codes that are never a batch number unless a label says so: "WELSET-650" is a brand with its
 # strength, "D-89150 Laichingen" a postcode with its town.
 _BRAND_OR_PLACE = re.compile(
-    r"[A-Z]{4,}-?(?:5|10|20|25|40|50|100|120|125|150|200|250|300|325|400|500|600|625|650|800|1000)"
+    r"[A-Z]{4,}-?(?:1|2|3|4|5|8|10|16|20|25|40|50|75|80|100|120|125|150|200|250|300|325|400|500|600|625|650"
+    r"|750|800|850|1000)"
     r"(?![A-Z0-9])|[A-Z]{1,2}-\d{4,5}\s+[A-Z][a-z]",
 )
 _PRICE_OR_LICENCE = re.compile(
@@ -239,8 +252,13 @@ _PRICE_OR_LICENCE = re.compile(
 # --- Dates --------------------------------------------------------------------
 
 _MONTHS = {name.upper(): number for number, name in enumerate(calendar.month_abbr) if name}
+_MONTHS |= {"FEV": 2, "AVR": 4, "MAI": 5, "JUIN": 6, "JUIL": 7, "AOU": 8}  # French
 # Whole month names or their short form, so that "MARKETED 20" is not March 2020.
-_MONTH = rf"({'|'.join(_MONTHS)})(?:UARY|RUARY|CH|IL|E|Y|UST|TEMBER|T|OBER|EMBER)?(?![A-Z])"
+_MONTH = (
+    rf"({'|'.join(_MONTHS)})"
+    r"(?:UARY|RUARY|CH|IL|E|Y|UST|TEMBER|T|OBER|EMBER|V|VIER|R|RIER|S|LET|TEMBRE|OBRE|EMBRE)?"
+    r"(?![A-Z])"
+)
 _SEPARATOR = r"\s*[/.\- ]\s*"
 _DATE_PATTERNS = (
     # 2028-02-29
@@ -267,6 +285,7 @@ _DATE_PATTERNS = (
 )
 # Letters that text reading commonly returns in place of digits.
 _AS_DIGITS = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1"})
+_WITHOUT_ACCENTS = str.maketrans("ÉéÛû", "EeUu")
 
 
 def parse_date(text: str, *, end_of_month: bool) -> tuple[str, date, bool] | None:
@@ -279,7 +298,7 @@ def parse_date(text: str, *, end_of_month: bool) -> tuple[str, date, bool] | Non
     fixed = re.sub(
         r"(?<=[\d/.\-])[OoIl|](?=[\d/.\-]|$)|(?<![A-Za-z])[OoIl|](?=\d)",
         lambda m: m.group().translate(_AS_DIGITS),
-        text,
+        text.translate(_WITHOUT_ACCENTS),
     )
     for kind, pattern in _DATE_PATTERNS:
         for match in pattern.finditer(fixed):
@@ -293,11 +312,11 @@ def parse_date(text: str, *, end_of_month: bool) -> tuple[str, date, bool] | Non
             if not (1 <= month <= 12 and 2000 <= year <= 2060):
                 continue
             last = calendar.monthrange(year, month)[1]
+            printed = text[slice(*match.span())].strip()
             if day is None:
-                whole = date(year, month, last if end_of_month else 1)
-                return match.group().strip(), whole, True
+                return printed, date(year, month, last if end_of_month else 1), True
             if 1 <= day <= last:
-                return match.group().strip(), date(year, month, day), False
+                return printed, date(year, month, day), False
     return None
 
 
@@ -359,7 +378,14 @@ def _neighbours(line: TextLine, lines: list[TextLine]) -> list[TextLine]:
     return sorted(right, key=lambda o: o.left)[:1] + sorted(below, key=lambda o: o.top)[:1]
 
 
+def _agreed(reads: list[Field] | list[DateField]) -> Field | DateField | None:
+    """Many boxes show a detail twice, in print and on a sticker, and one can be misread."""
+    times = Counter(read.value for read in reads)
+    return max(reads, key=lambda read: (times[read.value], read.confidence), default=None)
+
+
 def _find_date(lines: list[TextLine], label: re.Pattern, *, end_of_month: bool) -> DateField | None:
+    beside, nearby = [], []
     for text, confidence, line, start in _values_for(lines, label):
         found = parse_date(text, end_of_month=end_of_month)
         if found and start == 0:
@@ -370,10 +396,11 @@ def _find_date(lines: list[TextLine], label: re.Pattern, *, end_of_month: bool) 
                 found = other
         if found:
             raw, value, month_only = found
-            start += max(0, text.find(raw))
-            area = line.part(start, start + len(raw))
-            return DateField(raw, value, confidence, month_only, area)
-    return None
+            place = start + max(0, text.find(raw))
+            area = line.part(place, place + len(raw))
+            field = DateField(raw, value, confidence, month_only, area)
+            (beside if start else nearby).append(field)
+    return _agreed(beside) or next(iter(nearby), None)
 
 
 def _dates_without_labels(
@@ -413,6 +440,8 @@ def _dates_without_labels(
 
 
 _BATCH_TOKEN = re.compile(r"[A-Z0-9][A-Z0-9/\-]{3,19}(?![A-Z0-9])", re.IGNORECASE)
+# "LOT:053" is one, but "LOT 100 TABLETS" is not.
+_SHORT_BATCH = r"\d{3}(?![A-Z0-9])"
 # Some are printed in two parts: "B.No. DF 8262". Only a label makes that certain.
 _BATCH_IN_PARTS = r"[A-Z]{1,3} \d{3,8}(?![A-Z0-9])"
 
@@ -424,9 +453,12 @@ def _is_a_whole_date(token: str) -> bool:
 
 
 def _find_batch(lines: list[TextLine]) -> Field | None:
+    beside, nearby, doubtful = [], [], []
     for text, confidence, line, start in _values_for(lines, _BATCH_LABEL):
         match = re.match(
-            rf"[\s.:#\-]*({_BATCH_IN_PARTS}|{_BATCH_TOKEN.pattern})", text, re.IGNORECASE
+            rf"[\s.:#\-]*({_BATCH_IN_PARTS}|{_BATCH_TOKEN.pattern}|{_SHORT_BATCH})",
+            text,
+            re.IGNORECASE,
         )
         # A batch number always has a digit. This skips words such as "BATCH SIZE".
         if (
@@ -435,13 +467,26 @@ def _find_batch(lines: list[TextLine]) -> Field | None:
             and not _NOT_A_BATCH.fullmatch(match[1])
             and not _PRICE_OR_LICENCE.search(match[1])
             and not _is_a_whole_date(match[1])
+            and (len(match[1]) > 3 or not start or re.search(r"[:.#°º]\s*$", line.text[:start]))
         ):
-            return _batch(match[1], confidence, line, start + match.start(1))
-    return None
+            found = _batch(match[1], confidence, line, start + match.start(1))
+            if not start:
+                nearby.append(found)
+            elif text[0] in "1Il|" and line.text[start - 1].isalpha():
+                # "LOT1053" can be "LOT:053", so anything clearer on the package is better.
+                doubtful.append(replace(found, labelled=False))
+            else:
+                beside.append(found)
+    return _agreed(beside) or next(iter(nearby + doubtful), None)
 
 
 def _batch_without_label(lines: list[TextLine]) -> Field | None:
-    """A code of capitals and digits. Anything that is clearly something else is left out."""
+    """A number beside the dates, else a code of capitals and digits.
+
+    Anything that is clearly something else is left out.
+    """
+    if beside := _number_beside_a_date(lines):
+        return beside
     for line in lines:
         if (
             _PRICE_OR_LICENCE.search(line.text)
@@ -461,6 +506,20 @@ def _batch_without_label(lines: list[TextLine]) -> Field | None:
             ):
                 found = _batch(token, line.confidence, line, match.start())
                 return replace(found, labelled=False)
+    return None
+
+
+def _number_beside_a_date(lines: list[TextLine]) -> Field | None:
+    """Some stickers name only the dates: "240460" above "FAB:08.24" and "EXP:08.27"."""
+    dates = [o for o in lines if _MADE_LABEL.match(o.text) or _EXPIRY_LABEL.match(o.text)]
+    for line in lines:
+        if re.fullmatch(r"\d{5,8}[A-Z]?", line.text) and any(
+            # The same size of print, one row further. Stickers are often put on sideways.
+            dist(line.center, other.center) < 2.2 * other.print_height
+            and 0.6 < line.print_height / other.print_height < 1.6
+            for other in dates
+        ):
+            return replace(_batch(line.text, line.confidence, line, 0), labelled=False)
     return None
 
 
@@ -493,6 +552,10 @@ _IN_MG = {"mcg": 0.001, "mg": 1, "g": 1000}
 def doses(text: str) -> set[str]:
     """{"500mg", "5ml"} from "500 mg / 5 ml", and also from "0.5 g / 5 ml"."""
     text = re.sub(r"\s*\bPER\s?CENT\b", "%", text, flags=re.IGNORECASE)
+    # "150/12,5 mg" is 150 mg and 12.5 mg.
+    text = re.sub(
+        r"(\d)\s*/\s*(?=\d+(?:[.,]\d+)?\s*(MCG|MG|G)\b)", r"\1 \2 / ", text, flags=re.IGNORECASE
+    )
     found = set()
     for match in re.finditer(_DOSE, text, re.IGNORECASE):
         number, unit = re.fullmatch(r"([\d.,]+)\s*(\D+)", match.group().lower()).groups()
