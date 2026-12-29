@@ -17,7 +17,13 @@ def features(settings: Annotated[Settings, Depends(get_settings)]) -> dict:
     return {
         "gemini": gemini.is_configured(settings),
         "demo_accounts": [
-            {"role": user.role, "email": user.email, "password": user.password} for user in demo
+            {
+                "name": user.full_name,
+                "role": user.role,
+                "email": user.email,
+                "password": user.password,
+            }
+            for user in demo
         ],
         "anonymous_hours": settings.check_pass_hours,
     }

@@ -287,6 +287,38 @@
   font-size: 1.1875rem;
 }
 
+.more-tools ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  margin-block: 0.75rem;
+  list-style: none;
+}
+
+.more-tools li {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding-block-start: 1rem;
+  border-block-start: 4px solid var(--ink);
+}
+
+.more-tools li:hover {
+  border-block-start-color: var(--marker-strong);
+}
+
+.more-tools h3 {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+
+.more-tools a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
 /* One date on its way from the box to the answer. The line is the way it goes. */
 .four-steps {
   display: grid;
@@ -645,6 +677,10 @@
 }
 
 @media (max-width: 48rem) {
+  .more-tools ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .table-photo .marked-photo {
     inline-size: 188vw;
     margin-inline-start: -82.5vw;

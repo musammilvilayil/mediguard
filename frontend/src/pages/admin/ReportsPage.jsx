@@ -25,7 +25,10 @@ export default function ReportsPage() {
   );
 
   return (
-    <Page title="Reports" intro="Open the check, decide, and write what you found. The reporter sees your answer.">
+    <Page
+      title="Flagged reports"
+      intro="Problems that people reported about a result. Open it, decide, and write what you found. They see your answer."
+    >
       <fieldset className="choice">
         <legend className="visually-hidden">Which reports to show</legend>
         {Object.entries({ ...REVIEWS, ALL: "All reports" }).map(([value, label]) => (

@@ -34,6 +34,12 @@ export default function CheckPage() {
     reading.start(file);
     window.scrollTo({ top: 0 });
   }
+  function remove() {
+    setPhoto(null);
+    setPointed(null);
+    check.clearError();
+    window.scrollTo({ top: 0 });
+  }
   useEffect(() => {
     const file = takeChosen();
     if (file) choose(file);
@@ -57,6 +63,9 @@ export default function CheckPage() {
     <section className="retry">
       <h2>Retry with another image</h2>
       <PhotoButtons onChoose={choose} again disabled={check.busy} />
+      <button type="button" className="quiet" disabled={check.busy} onClick={remove}>
+        Remove this photo
+      </button>
       {dropProblem && (
         <p className="field-error" role="alert">
           {dropProblem}
@@ -65,7 +74,7 @@ export default function CheckPage() {
     </section>
   );
   return (
-    <Page title={reading.busy ? "Reading…" : "Check a package"} heading={headingFor(reading, found)}>
+    <Page title={reading.busy ? "Reading…" : "AI Medicine Verification"} heading={headingFor(reading, found)}>
       <div className="checking" data-busy={reading.busy} data-read={found ? "" : undefined} {...drop}>
         {preview && (
           <ViewTransition name="checked-photo" share="photo-moves" default="none">
@@ -110,7 +119,7 @@ export default function CheckPage() {
 function headingFor({ busy, error }, found) {
   if (busy) return "Reading your photo";
   if (error) return "The photo was not read";
-  if (!found) return "Check a package";
+  if (!found) return "AI Medicine Verification";
   if (found.explanation) return "This photo cannot be used";
   const read = Object.values(found.fields).filter(Boolean).length;
   return read === 0 ? "Nothing could be read" : `${count(read, "detail")} found. Are they right?`;
@@ -125,7 +134,10 @@ function Choose({ onChoose, drop, problem }) {
   const { user } = useAuth();
   const { gemini, anonymous_hours: hours } = useFeatures();
   return (
-    <Page title="Check a package">
+    <Page
+      title="AI Medicine Verification"
+      intro="A photo of the package is read, compared with the records and checked for signs that do not fit."
+    >
       <div className="viewfinder" {...drop}>
         <p className="lead">
           Fit the name, the batch number and the dates in one photo. Hold the phone straight above it.
@@ -143,13 +155,13 @@ function Choose({ onChoose, drop, problem }) {
         <section>
           <h2>Who sees your photo</h2>
           <p>
-            You and the admins. If the result is suspicious, pharmacists and healthcare professionals with a
-            MediGuard account can also see the photo and the result{user ? ", without your name" : ""}.
+            You and the admins. If you ask for an expert review of a suspicious package, the healthcare professional
+            who gets it sees the photo, the result, your name and how to reach you.
           </p>
           {!user && (
             <p>
               You do not need an account. Without one, you can open the result in this browser tab for {hours}{" "}
-              hours. <Link to="/register">With an account</Link>, all your checks stay in one list.
+              hours. <Link to="/register">With an account</Link>, all your verifications stay in one list.
             </p>
           )}
           {gemini && (

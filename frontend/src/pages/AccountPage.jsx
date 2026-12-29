@@ -23,16 +23,17 @@ export default function AccountPage() {
 function NameForm({ user }) {
   const { setUser } = useAuth();
   const [name, setName] = useState(user.full_name);
+  const [phone, setPhone] = useState(user.phone ?? "");
   const [saved, setSaved] = useState(false);
   const { submit, busy, error } = useSubmit(changeProfile);
   return (
     <section>
-      <h2>Your name</h2>
+      <h2>Your details</h2>
       <form
         className="narrow-form"
         onSubmit={async (event) => {
           event.preventDefault();
-          const changed = await submit({ full_name: name });
+          const changed = await submit({ full_name: name, phone: phone.trim() || null });
           if (!changed) return;
           setUser(changed);
           setSaved(true);
@@ -40,7 +41,7 @@ function NameForm({ user }) {
       >
         <FormField
           label="Full name"
-          hint="Admins see it next to your reports and notes."
+          hint="Admins see it, and the professional who gets one of your requests."
           autoComplete="name"
           required
           maxLength={100}
@@ -51,10 +52,21 @@ function NameForm({ user }) {
             setSaved(false);
           }}
         />
-        {error && !error.fields.full_name && <ErrorNote error={error} />}
-        <Saved shown={saved}>Your name was changed.</Saved>
-        <button type="submit" disabled={busy || name.trim() === user.full_name}>
-          {busy ? "Saving…" : "Save name"}
+        <FormField
+          label="Contact number (optional)"
+          type="tel"
+          autoComplete="tel"
+          value={phone}
+          error={error?.fields.phone}
+          onChange={(event) => {
+            setPhone(event.target.value);
+            setSaved(false);
+          }}
+        />
+        {error && Object.keys(error.fields).length === 0 && <ErrorNote error={error} />}
+        <Saved shown={saved}>Your details were changed.</Saved>
+        <button type="submit" disabled={busy}>
+          {busy ? "Saving…" : "Save details"}
         </button>
       </form>
     </section>

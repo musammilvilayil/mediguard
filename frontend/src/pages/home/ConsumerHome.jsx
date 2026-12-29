@@ -1,22 +1,79 @@
 import { Link } from "react-router";
 
+import { useAuth } from "../../auth/AuthContext.jsx";
 import { Loaded } from "../../components/Feedback.jsx";
 import PhotoThumb from "../../components/PhotoThumb.jsx";
 import ResultMark from "../../components/ResultMark.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
-import { getHistory, getMyReports } from "../../services/api.js";
-import { checkName, count, describeConflicts, formatMoment, RESULTS, REVIEWS } from "../../text.js";
+import { getHistory, getMyReports, getMyReviews, getReviewCounts } from "../../services/api.js";
+import {
+  APPROVALS,
+  checkName,
+  count,
+  describeConflicts,
+  formatMoment,
+  RESULTS,
+  REVIEWS,
+  verificationCode,
+} from "../../text.js";
+import { MyReviewsTable } from "../reviews/MyReviewsPage.jsx";
+import LatestMessages from "./LatestMessages.jsx";
 import QuickCheck from "./QuickCheck.jsx";
+import ReviewNumbers from "./ReviewNumbers.jsx";
 
-/** One thing to do, then what became of the earlier checks. */
+/** One thing to do, then what became of the requests and the earlier verifications. */
 export default function ConsumerHome() {
+  const { user } = useAuth();
   return (
     <div className="page">
-      <title>Start · MediGuard</title>
+      <title>Dashboard · MediGuard</title>
       <QuickCheck heading="h1" />
+      {user.role === "HEALTHCARE_PROFESSIONAL" && (
+        <p className="note">
+          <strong>{APPROVALS[user.approval_status]}.</strong>{" "}
+          {user.approval_status === "PENDING"
+            ? "An admin checks your registration. Until then you can use everything that is open to the public."
+            : "You can use everything that is open to the public. Ask an admin if you think this is a mistake."}
+        </p>
+      )}
+      <Reviews />
+      <LatestMessages title="Recent notifications" empty="Messages about your expert reviews appear here." />
       <LatestChecks />
       <MyReports />
     </div>
+  );
+}
+
+function Reviews() {
+  const counts = useRequest(getReviewCounts, []);
+  const latest = useRequest((signal) => getMyReviews({ limit: 3 }, signal), []);
+  return (
+    <section>
+      <div className="section-head">
+        <h2>My Expert Reviews</h2>
+        {latest.data?.total > 3 && <Link to="/my-reviews">See all {count(latest.data.total, "request")}</Link>}
+      </div>
+      <Loaded request={counts}>
+        {(data) =>
+          data.total === 0 ? (
+            <p>
+              Nothing yet. When a verification says “Suspicious”, you can send the package to a healthcare
+              professional.
+            </p>
+          ) : (
+            <ReviewNumbers
+              rows={[
+                [data.total, "requests in total", "/my-reviews"],
+                [data.pending, "pending", "/my-reviews?group=pending"],
+                [data.in_progress, "in progress", "/my-reviews?group=in_progress"],
+                [data.completed, "completed", "/my-reviews?group=completed"],
+              ]}
+            />
+          )
+        }
+      </Loaded>
+      {latest.data?.total > 0 && <MyReviewsTable items={latest.data.items} />}
+    </section>
   );
 }
 
@@ -25,8 +82,8 @@ function LatestChecks() {
   return (
     <section>
       <div className="section-head">
-        <h2>Your latest checks</h2>
-        {request.data?.total > 6 && <Link to="/history">See all {count(request.data.total, "check")}</Link>}
+        <h2>Your latest verifications</h2>
+        {request.data?.total > 6 && <Link to="/history">See all {count(request.data.total, "verification")}</Link>}
       </div>
       <Loaded request={request}>
         {({ total, items }) =>
@@ -43,9 +100,7 @@ function LatestChecks() {
                   <div>
                     <ResultMark status={item.verification_status} />
                     <h3>
-                      <Link to={`/checks/${item.verification_id}`}>
-                        {checkName(item)}
-                      </Link>
+                      <Link to={`/checks/${item.verification_id}`}>{checkName(item)}</Link>
                     </h3>
                     <p className="aside">
                       {[describeConflicts(item.conflicts), formatMoment(item.verification_date)]
@@ -68,12 +123,12 @@ function MyReports() {
   if (!request.data?.total) return null;
   return (
     <section>
-      <h2>Your reports</h2>
+      <h2>Problems you reported</h2>
       <ul className="answers">
         {request.data.items.map((report) => (
           <li key={report.report_id}>
             <p>
-              <Link to={`/checks/${report.verification_id}`}>Check {report.verification_id}</Link>:{" "}
+              <Link to={`/checks/${report.verification_id}`}>{verificationCode(report.verification_id)}</Link>:{" "}
               {report.report_reason}
             </p>
             <p>

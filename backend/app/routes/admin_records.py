@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, create_model
-from sqlalchemy import ColumnElement, Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -141,10 +141,13 @@ def _today() -> date:
     return datetime.now(UTC).date()
 
 
-def _outdated(column) -> Callable[[], ColumnElement[bool]]:
+def _outdated(model) -> Callable[[], ColumnElement[bool]]:
+    """Not compared with its source for a long time. Invented records have nothing to compare."""
+
     def condition() -> ColumnElement[bool]:
         limit = _today() - timedelta(days=get_settings().outdated_after_days)
-        return or_(column.is_(None), column < limit)
+        old = or_(model.last_verified.is_(None), model.last_verified < limit)
+        return and_(old, model.source.has(DataSource.is_demo.is_(False)))
 
     return condition
 
@@ -432,7 +435,7 @@ KINDS = (
         (func.coalesce(ActiveIngredient.name, Medicine.medicine_name),),
         _save_information,
         _show_information,
-        {"outdated": _outdated(MedicineInformation.last_verified)},
+        {"outdated": _outdated(MedicineInformation)},
     ),
     Kind(
         "prices",
@@ -455,7 +458,7 @@ KINDS = (
             "ceiling": lambda: PriceRecord.price_type == PriceType.CEILING_PRICE,
             "expired": _expired,
             "history": lambda: PriceRecord.is_current.is_(False),
-            "outdated": _outdated(PriceRecord.last_verified),
+            "outdated": _outdated(PriceRecord),
         },
     ),
     Kind(
@@ -488,7 +491,7 @@ KINDS = (
         _save_rare,
         _show_rare,
         {
-            "outdated": _outdated(RareMedicine.last_verified),
+            "outdated": _outdated(RareMedicine),
             "hidden": lambda: RareMedicine.is_listed.is_(False),
         },
     ),
@@ -505,7 +508,7 @@ KINDS = (
         (Medicine.medicine_name, CountryStatus.country_code),
         _save_for_medicine(CountryStatus),
         _show_for_medicine,
-        {"outdated": _outdated(CountryStatus.last_verified)},
+        {"outdated": _outdated(CountryStatus)},
     ),
     Kind(
         "availability",
@@ -520,7 +523,7 @@ KINDS = (
         (Medicine.medicine_name, AvailabilityRecord.country_code),
         _save_for_medicine(AvailabilityRecord),
         _show_for_medicine,
-        {"outdated": _outdated(AvailabilityRecord.last_verified)},
+        {"outdated": _outdated(AvailabilityRecord)},
     ),
     Kind(
         "sources",

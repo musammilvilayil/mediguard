@@ -1,9 +1,11 @@
-import { useState, ViewTransition } from "react";
+import { useRef, useState, ViewTransition } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
 import { useAuth } from "../auth/AuthContext.jsx";
 import Comparison from "../components/Comparison.jsx";
+import ExpertReviewOffer from "../components/ExpertReviewOffer.jsx";
 import ExternalReference from "../components/ExternalReference.jsx";
+import Facts from "../components/Facts.jsx";
 import { Loaded } from "../components/Feedback.jsx";
 import Findings from "../components/Findings.jsx";
 import HowChecked from "../components/HowChecked.jsx";
@@ -18,51 +20,58 @@ import { usePhoto } from "../hooks/usePhoto.js";
 import { useRequest } from "../hooks/useRequest.js";
 import { getCheck } from "../services/api.js";
 import { recentCheck } from "../services/recent.js";
-import { formatDay, formatMoment, RESULTS, STAFF } from "../text.js";
+import { formatDay, formatMoment, RESULTS, verificationCode } from "../text.js";
 
 export default function ResultPage() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const request = useRequest((signal) => getCheck(id, signal), [id], recentCheck(id)?.check);
   if (!user && request.error?.code === "verification_not_found") return <NotYours id={id} />;
   if (!request.data) {
     return (
-      <Page title={`Check ${id}`}>
+      <Page title={`Verification ${verificationCode(id)}`}>
         <Loaded request={request} />
       </Page>
     );
   }
-  return <Result check={request.data} user={user} onChanged={request.reload} />;
+  return <Result check={request.data} user={user} role={role} onChanged={request.reload} />;
 }
 
 function NotYours({ id }) {
   const location = useLocation();
   return (
-    <Page title={`Check ${id}`} heading="This check cannot be opened here" narrow>
+    <Page title={`Verification ${verificationCode(id)}`} heading="This verification cannot be opened here" narrow>
       <p>
-        If it was made with an account, sign in to see it. A check without an account opens only in the browser
-        tab that made it, and only for a day.
+        If it was made with an account, sign in to see it. A verification without an account opens only in the
+        browser tab that made it, and only for a day.
       </p>
       <p className="actions">
         <Link to="/login" state={{ from: location }} className="button">
           Sign in
         </Link>
         <Link to="/check" className="button quiet">
-          Check a package
+          Verify a medicine
         </Link>
       </p>
     </Page>
   );
 }
 
-function Result({ check, user, onChanged }) {
+function Result({ check, user, role, onChanged }) {
   const { photo, missing } = usePhoto(check.cleared ? null : check.verification_id);
   const [pointed, setPointed] = useState(null);
+  const [complete, setComplete] = useState(false);
+  const details = useRef(null);
   const { label, tone } = RESULTS[check.verification_status];
   const { usable, issues } = check.quality;
-  const staff = STAFF.includes(user?.role);
   // The strength and the manufacturer are extra: without them on the photo there is nothing to show.
   const fields = [...check.fields, ...check.other_fields.filter((field) => field.read)];
+  const read = Object.fromEntries([...check.fields, ...check.other_fields].map((field) => [field.field, field.read]));
+
+  function showDetails() {
+    setComplete(!complete);
+    if (!complete) requestAnimationFrame(() => details.current?.scrollIntoView({ block: "start" }));
+  }
 
   return (
     <div className="page result" data-tone={tone}>
@@ -95,7 +104,7 @@ function Result({ check, user, onChanged }) {
             </p>
           )}
           <figcaption>
-            Check {check.verification_id}, {formatMoment(check.verification_date)}
+            {verificationCode(check.verification_id)}, {formatMoment(check.verification_date)}
             {photo && (
               <>
                 .{" "}
@@ -109,6 +118,39 @@ function Result({ check, user, onChanged }) {
       </div>
 
       <div className="result-details">
+        <div className="actions result-actions">
+          {!check.cleared && (
+            <button type="button" aria-expanded={complete} aria-controls="complete-details" onClick={showDetails}>
+              {complete ? "Hide Complete Verification Details" : "View Complete Verification Details"}
+            </button>
+          )}
+          {!check.cleared && (
+            <Link to={`/checks/${check.verification_id}/prices`} className="button quiet">
+              Compare Medicine Prices
+            </Link>
+          )}
+        </div>
+        {check.verification_status === "SUSPICIOUS" && <ExpertReviewOffer check={check} user={user} role={role} />}
+        <section>
+          <h2>The package</h2>
+          <Facts
+            missing={check.cleared ? "Deleted on schedule" : "Not read"}
+            rows={[
+              ["Medicine name", read.medicine_name ?? check.ocr_medicine_name],
+              ["Manufacturer", read.manufacturer ?? check.record?.manufacturer],
+              ["Batch number", check.ocr_batch_number && <span className="print">{check.ocr_batch_number}</span>],
+              ["Manufacturing date", formatDay(check.ocr_manufacturing_date) || read.manufacturing_date],
+              ["Expiry date", formatDay(check.ocr_expiry_date) || read.expiry_date],
+              ["Verified on", formatMoment(check.verification_date)],
+              ["Verification ID", <span className="print">{verificationCode(check.verification_id)}</span>],
+            ]}
+          />
+          {check.medicine_id && (
+            <p>
+              <Link to={`/medicines/${check.medicine_id}`}>Information about this medicine</Link>
+            </p>
+          )}
+        </section>
         {!check.cleared && <Findings check={check} />}
         {issues.length > 0 && !check.cleared && (
           <section>
@@ -129,16 +171,15 @@ function Result({ check, user, onChanged }) {
               edited={check.fields_edited_by_user}
               onPoint={setPointed}
             />
-            <MatchedRecord record={check.record} />
           </section>
         )}
         {fields.length === 0 && !check.cleared && <PhotoTips />}
         <p>
           <Link to="/check" className="button main-action big">
-            {usable || check.cleared ? "Check another package" : "Retry with another image"}
+            {usable || check.cleared ? "Verify another package" : "Retry with another image"}
           </Link>
         </p>
-        {staff && <NotesSection check={check} onSaved={onChanged} />}
+        {role === "ADMIN" && <NotesSection check={check} onSaved={onChanged} />}
         <ReportSection check={check} user={user} onSaved={onChanged} />
         <section>
           <h2>What this result can tell you</h2>
@@ -150,19 +191,26 @@ function Result({ check, user, onChanged }) {
           {check.clear_date && (
             <p>
               The photo and the text read from it are deleted on {formatDay(check.clear_date.slice(0, 10))}, unless
-              a report about this check is still open. The result stays.
+              a report about it is still open or a professional reviews it. The result stays.
             </p>
           )}
           {!user && (
             <p>
               You can open this page in this browser tab until tomorrow.{" "}
-              <Link to="/register">Create an account</Link> to keep the checks you make from now on.
+              <Link to="/register">Create an account</Link> to keep the verifications you make from now on.
             </p>
           )}
         </section>
       </div>
-      {!check.cleared && <HowChecked check={check} />}
-      {!check.cleared && check.ocr_medicine_name && <ExternalReference check={check} />}
+      <div id="complete-details" ref={details} className="complete-details" hidden={!complete}>
+        {complete && !check.cleared && (
+          <>
+            <MatchedRecord record={check.record} />
+            <HowChecked check={check} />
+            {check.ocr_medicine_name && <ExternalReference check={check} />}
+          </>
+        )}
+      </div>
     </div>
   );
 }

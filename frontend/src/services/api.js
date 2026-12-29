@@ -51,6 +51,16 @@ const FIELD_NAMES = {
   batch_number: "Batch number",
   manufacturing_date: "Manufacturing date",
   expiry_date: "Expiry date",
+  designation: "Designation",
+  organisation: "Organisation",
+  registration_number: "Registration number",
+  package_observations: "Package observations",
+  professional_assessment: "Professional assessment",
+  discrepancy_note: "What differs",
+  gtin: "Product number",
+  amount: "Price",
+  source_url: "Link to the source",
+  country_code: "Country code",
 };
 
 /** Turns any failure into { message, retryable, fields } for the screen. */
@@ -95,6 +105,7 @@ export async function describeError(error) {
 const get = async (url, params, signal, headers) =>
   (await api.get(url, { params: clean(params), signal, headers })).data;
 const post = async (url, body, headers) => (await api.post(url, body, { headers })).data;
+const put = async (url, body) => (await api.put(url, body)).data;
 const patch = async (url, body) => (await api.patch(url, body)).data;
 const remove = async (url) => (await api.delete(url)).data;
 
@@ -106,7 +117,9 @@ function clean(params = {}) {
 
 // --- Accounts ---
 export const register = (body) => post("/auth/register", body);
+export const registerProfessional = (body) => post("/auth/register/professional", body);
 export const login = (body) => post("/auth/login", body);
+export const getMe = (signal) => get("/auth/me", {}, signal);
 export const changeProfile = (body) => patch("/auth/me", body);
 export const changePassword = (body) => post("/auth/password", body);
 
@@ -158,23 +171,89 @@ export async function getPhoto(id, small, signal) {
 }
 
 export async function downloadHistory(params, format) {
-  const { data } = await api.get("/verifications/export", {
-    params: clean({ ...params, format }),
-    responseType: "blob",
-  });
+  await download("/verifications/export", `mediguard-history.${format}`, { ...params, format });
+}
+
+async function download(url, name, params) {
+  const { data } = await api.get(url, { params: clean(params), responseType: "blob" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(data);
-  link.download = `mediguard-history.${format}`;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
+
+// --- Medicines, codes and prices: open to everybody ---
+export const suggestMedicines = (q, rare, signal) => get("/medicines/suggestions", { q, rare }, signal);
+export const findMedicines = (params, signal) => get("/medicines", params, signal);
+export const getMedicinePage = (id, signal) => get(`/medicines/${id}`, {}, signal);
+export const findRareMedicines = (params, signal) => get("/rare-medicines", params, signal);
+export const getRareFilters = (signal) => get("/rare-medicines/filters", {}, signal);
+export const getRareMedicine = (id, signal) => get(`/rare-medicines/${id}`, {}, signal);
+export const getPrices = (id, signal) => get(`/verifications/${id}/prices`, {}, signal, passFor(id));
+/** What the camera read. A photo of a code goes to scanPhoto instead. */
+export const scanCode = (content) => post("/qr/scans", { content });
+export function scanPhoto(photo) {
+  const form = new FormData();
+  form.append("image", photo);
+  return post("/qr/scans/image", form);
+}
+export const getMyScans = (params, signal) => get("/qr/scans/mine", params, signal);
+export const reportScan = (id, discrepancy_note) => post(`/qr/scans/${id}/report`, { discrepancy_note });
+
+// --- Expert reviews and messages ---
+/** The pass goes along, so that a check made before registering is not uploaded again. */
+export const requestReview = (verification_id, consumer_message) =>
+  post(
+    "/expert-reviews",
+    { verification_id, consumer_message: consumer_message?.trim() || null },
+    passFor(verification_id),
+  );
+export const getMyReviews = (params, signal) => get("/expert-reviews/mine", params, signal);
+export const getAssignedReviews = (params, signal) => get("/expert-reviews/assigned", params, signal);
+export const getReviewCounts = (signal) => get("/expert-reviews/counts", {}, signal);
+export const getReview = (number, signal) => get(`/expert-reviews/${number}`, {}, signal);
+export const startReview = (number) => post(`/expert-reviews/${number}/start`);
+export const saveDraft = (number, body) => put(`/expert-reviews/${number}/draft`, body);
+export const sendResponse = (number, body) => post(`/expert-reviews/${number}/send`, body);
+export const closeReview = (number, note) =>
+  post(`/expert-reviews/${number}/close`, { note: note?.trim() || null });
+export const getNotifications = (params, signal) => get("/notifications", params, signal);
+export const markRead = async (notification_ids = null) => {
+  await post("/notifications/read", { notification_ids });
+  window.dispatchEvent(new Event("mediguard:read"));
+};
 
 // --- Reports ---
 export const flagCheck = (verification_id, report_reason) =>
   post("/reports", { verification_id, report_reason }, passFor(verification_id));
 export const getMyReports = (params, signal) => get("/reports", params, signal);
 
-// --- Staff and admin ---
+// --- Admin ---
+export const getAllReviews = (params, signal) => get("/admin/expert-reviews", params, signal);
+export const getProfessionals = (signal) => get("/admin/expert-reviews/professionals", {}, signal);
+export const assignReview = (number, professional_id, note) =>
+  post(`/admin/expert-reviews/${number}/assign`, { professional_id, note: note?.trim() || null });
+export const getScans = (params, signal) => get("/admin/qr-scans", params, signal);
+export const reviewScan = (id, body) => patch(`/admin/qr-scans/${id}`, body);
+/** The records that all work the same way: "prices", "qr-codes", "rare-medicines" and so on. */
+export const getRecords = (kind, params, signal) => get(`/admin/${kind}`, params, signal);
+export const addRecord = (kind, body) => post(`/admin/${kind}`, body);
+export const changeRecord = (kind, id, body) => patch(`/admin/${kind}/${id}`, body);
+export const deleteRecord = (kind, id) => remove(`/admin/${kind}/${id}`);
+export const getImports = (params, signal) => get("/admin/imports", params, signal);
+export const getDatasets = (signal) => get("/admin/imports/datasets", {}, signal);
+export const downloadTemplate = (dataset) =>
+  download(`/admin/imports/template/${dataset}`, `mediguard-${dataset}.csv`, {});
+export async function importFile(dataset, source_id, file) {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("dataset", dataset);
+  form.append("source_id", source_id);
+  return (await api.post("/admin/imports", form, { timeout: CHECK_TIMEOUT })).data;
+}
+export const getAnalytics = (days, signal) => get("/admin/analytics", { days }, signal);
+export const getAttention = (signal) => get("/admin/attention", {}, signal);
 export const getStats = (days, signal) => get("/stats", { days }, signal);
 export const getAdminStats = (days, signal) => get("/admin/stats", { days }, signal);
 export const getReports = (params, signal) => get("/admin/reports", params, signal);

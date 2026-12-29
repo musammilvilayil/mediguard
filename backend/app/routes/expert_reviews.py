@@ -53,7 +53,7 @@ def _report(db: Session, verification, visitor: Visitor) -> dict:
     # These belong to the moment or to the account, not to the check.
     for name in ("access_pass", "is_owner", "image_url", "clear_date", "reports", "analysis"):
         report.pop(name, None)
-    for name in ("professional_notes", "notes_by", "notes_at"):
+    for name in ("professional_notes", "notes_by", "notes_at", "expert_review"):
         report.pop(name, None)
     analysis = json.loads(verification.details.ai_analysis)
     report["analysis"] = {

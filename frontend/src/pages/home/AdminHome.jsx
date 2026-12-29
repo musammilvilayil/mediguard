@@ -3,63 +3,62 @@ import { Link } from "react-router";
 import Activity from "../../components/Activity.jsx";
 import { Loaded } from "../../components/Feedback.jsx";
 import Page from "../../components/Page.jsx";
-import PhotoThumb from "../../components/PhotoThumb.jsx";
 import ShareBar from "../../components/ShareBar.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
-import { getAdminStats, getReports } from "../../services/api.js";
-import { count, formatWait, ROLES } from "../../text.js";
+import { getAdminStats, getAttention } from "../../services/api.js";
+import { count } from "../../text.js";
+import { KINDS } from "../admin/kinds.jsx";
 
-/** Reports waiting for an answer, then the state of the service. */
+const WORK = [
+  ["unassigned_reviews", "expert review to assign", "expert reviews to assign", "/admin/reviews?group=pending"],
+  ["open_reports", "flagged report to answer", "flagged reports to answer", "/admin/reports"],
+  ["code_reviews", "scanned code to look at", "scanned codes to look at", "/admin/qr-scans"],
+  [
+    "new_professionals",
+    "professional to approve",
+    "professionals to approve",
+    "/admin/users?role=HEALTHCARE_PROFESSIONAL&approval=PENDING",
+  ],
+];
+const STATES = { expired: "expired", outdated: "not checked for a long time" };
+
+/** What waits for an admin, then the state of the service. */
 export default function AdminHome() {
-  const reports = useRequest((signal) => getReports({ review_status: "PENDING", limit: 4 }, signal), []);
   const stats = useRequest((signal) => getAdminStats(30, signal), []);
-  const waiting = reports.data?.total;
+  const attention = useRequest(getAttention, []);
+  const waiting = stats.data?.verifications.waiting;
+  const total = waiting && WORK.reduce((sum, [key]) => sum + waiting[key], 0);
   return (
     <Page
-      title="Start"
+      title="Dashboard"
       heading={
-        waiting === undefined
-          ? "Reports"
-          : waiting === 0
-            ? "No report is waiting"
-            : `${count(waiting, "report is", "reports are")} waiting for you`
-      }
-      actions={
-        waiting > 0 && (
-          <Link to="/admin/reports" className="button main-action big">
-            Answer reports
-          </Link>
-        )
+        total === undefined
+          ? "Administration"
+          : total === 0
+            ? "Nothing is waiting for you"
+            : `${count(total, "task is", "tasks are")} waiting for you`
       }
     >
-      <Loaded request={reports}>{({ items }) => items.length > 0 && <Waiting items={items} />}</Loaded>
       <Loaded request={stats}>
         {(data) => (
           <>
             <div className="facts-row">
-              <Link to="/admin/medicines">
-                <strong>{data.medicines}</strong> medicines with {count(data.batches, "batch", "batches")}
-              </Link>
-              <Link to="/admin/users">
-                <strong>{Object.values(data.users_by_role).reduce((sum, number) => sum + number, 0)}</strong> accounts,{" "}
-                {Object.keys(ROLES)
-                  .filter((role) => role !== "CONSUMER")
-                  .reduce((sum, role) => sum + data.users_by_role[role], 0)}{" "}
-                of them staff
-              </Link>
-              <Link to="/admin/checks">
-                <strong>{data.verifications.total}</strong> checks in 30 days
-              </Link>
+              {WORK.map(([key, one, many, to]) => (
+                <Link key={key} to={to} data-open={waiting[key] > 0 || undefined}>
+                  <strong>{waiting[key].toLocaleString("en-GB")}</strong> {waiting[key] === 1 ? one : many}
+                </Link>
+              ))}
             </div>
+            <section>
+              <div className="section-head">
+                <h2>{count(data.verifications.total, "verification")} in 30 days</h2>
+                <Link to="/admin/analytics">Analytics</Link>
+              </div>
+              <ShareBar total={data.verifications.total} byStatus={data.verifications.by_status} />
+            </section>
             <div className="columns">
-              <section>
-                <div className="section-head">
-                  <h2>Results in 30 days</h2>
-                  <Link to="/statistics">Statistics</Link>
-                </div>
-                <ShareBar total={data.verifications.total} byStatus={data.verifications.by_status} />
-              </section>
-              <Activity events={data.activity.slice(0, 6)} more={<Link to="/admin/activity">Activity log</Link>} />
+              <Records data={data} attention={attention.data} />
+              <Activity events={data.activity.slice(0, 6)} more={<Link to="/admin/activity">Audit log</Link>} />
             </div>
           </>
         )}
@@ -68,23 +67,38 @@ export default function AdminHome() {
   );
 }
 
-function Waiting({ items }) {
+function Records({ data, attention }) {
+  const old = Object.entries(attention ?? {}).filter(([, number]) => number > 0);
   return (
-    <ul className="waiting">
-      {items.map((report) => (
-        <li key={report.report_id}>
-          <PhotoThumb id={report.verification_id} />
-          <div>
-            <p className="reason">{report.report_reason}</p>
-            <p className="aside">
-              <Link to={`/checks/${report.verification_id}`}>
-                {report.ocr_medicine_name ?? `Check ${report.verification_id}`}
-              </Link>
-              , reported {formatWait(report.reported_at)} by a {ROLES[report.reporter_role].toLowerCase()}
-            </p>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <section>
+      <div className="section-head">
+        <h2>Records</h2>
+        <Link to="/admin/imports">Import a file</Link>
+      </div>
+      <p>
+        <Link to="/admin/medicines">{count(data.medicines, "medicine")}</Link> from{" "}
+        <Link to="/admin/manufacturers">{count(data.manufacturers, "manufacturer")}</Link>, with{" "}
+        {count(data.batches, "batch", "batches")} to compare packages with.
+      </p>
+      {attention && old.length === 0 && <p>No record is out of date.</p>}
+      {old.length > 0 && (
+        <>
+          <h3>To check against the source again</h3>
+          <ul className="tips">
+            {old.map(([key, number]) => {
+              const [path, state] = key.split(":");
+              const [kind, { title }] = Object.entries(KINDS).find(([name, one]) => (one.path ?? name) === path);
+              return (
+                <li key={key}>
+                  <Link to={`/admin/${kind}?state=${state}`}>
+                    {title}: {number.toLocaleString("en-GB")} {STATES[state] ?? state}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

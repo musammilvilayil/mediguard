@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { login, setSessionEndHandler, setToken } from "../services/api.js";
+import { getMe, login, register, registerProfessional, setSessionEndHandler, setToken } from "../services/api.js";
 import { forgetPasses } from "../services/passes.js";
 import { forgetRecent } from "../services/recent.js";
 
 const AuthContext = createContext(null);
+
+/** A professional uses MediGuard like a consumer until an admin has approved the account. */
+const roleOf = (user) =>
+  user?.role === "HEALTHCARE_PROFESSIONAL" && user.approval_status !== "APPROVED" ? "CONSUMER" : user?.role;
 const KEY = "mediguard.session";
 
 // Kept in sessionStorage: it survives a reload, and is gone when the tab is closed.
@@ -41,19 +45,37 @@ export function AuthProvider({ children }) {
     });
   }, [store]);
 
+  const open = useCallback(
+    (body) => {
+      setEnded(false);
+      store({
+        token: body.access_token,
+        user: body.user,
+        expiresAt: Date.now() + body.expires_in * 1000,
+      });
+    },
+    [store],
+  );
+
+  // An approval by an admin counts at once, without signing in again.
+  const waiting = session?.user.approval_status === "PENDING";
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const controller = new AbortController();
+    getMe(controller.signal)
+      .then((user) => setSession((now) => (now ? { ...now, user } : now)))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [waiting]);
+
   const value = useMemo(
     () => ({
       user: session?.user ?? null,
+      role: roleOf(session?.user),
       sessionEnded: ended,
-      async signIn(email, password) {
-        const body = await login({ email, password });
-        setEnded(false);
-        store({
-          token: body.access_token,
-          user: body.user,
-          expiresAt: Date.now() + body.expires_in * 1000,
-        });
-      },
+      signIn: async (email, password) => open(await login({ email, password })),
+      /** Signed in at once. Professionals then wait for an admin. */
+      signUp: async (form, professional) => open(await (professional ? registerProfessional : register)(form)),
       /** After somebody changed their own name. */
       setUser(user) {
         setSession((now) => {
@@ -67,7 +89,7 @@ export function AuthProvider({ children }) {
         store(null);
       },
     }),
-    [session, ended, store],
+    [session, ended, open, store],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

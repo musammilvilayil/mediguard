@@ -12,12 +12,12 @@ import { useSearch } from "../../hooks/useSearch.js";
 import { useSubmit } from "../../hooks/useSubmit.js";
 import * as api from "../../services/api.js";
 import { count } from "../../text.js";
-import RecordTabs from "./RecordTabs.jsx";
 
 const PAGE = 20;
 const MANUFACTURER = [
   { name: "name", label: "Name", required: true, maxLength: 150 },
   { name: "country", label: "Country", maxLength: 80 },
+  { name: "address", label: "Address", maxLength: 300 },
 ];
 
 export default function ManufacturersPage() {
@@ -50,7 +50,6 @@ export default function ManufacturersPage() {
         )
       }
     >
-      <RecordTabs />
       {editing === "new" && (
         <section className="editor">
           <h2>New manufacturer</h2>
@@ -104,7 +103,12 @@ export default function ManufacturersPage() {
                     ) : (
                       <tr key={maker.manufacturer_id}>
                         <th scope="row">{maker.name}</th>
-                        <td data-label="Country">{maker.country ?? "Not recorded"}</td>
+                        <td data-label="Country">
+                          <div>
+                            {maker.country ?? "Not recorded"}
+                            {maker.address && <span className="aside">{maker.address}</span>}
+                          </div>
+                        </td>
                         <td data-label="Medicines">
                           {maker.medicine_count === 0 ? (
                             "None"

@@ -680,7 +680,7 @@ tbody th {
 .record-toggle,
 .record-toggle:hover {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(max-content, 1fr);
   gap: 0 1rem;
   inline-size: 100%;
   min-height: 3.5rem;
@@ -701,6 +701,10 @@ tbody th {
 
 .record-toggle .aside {
   font-weight: 400;
+}
+
+.record-toggle .aside:last-child {
+  text-align: end;
 }
 
 .record {
@@ -760,6 +764,10 @@ tbody th {
 }
 
 @media (max-width: 44rem) {
+  .facts-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .stacking thead {
     position: absolute;
     clip-path: inset(50%);
@@ -802,6 +810,10 @@ tbody th {
     color: var(--ink-soft);
   }
 
+  .stacking td[data-label] > .aside {
+    grid-column: 2;
+  }
+
   .checks tbody tr {
     padding-inline-start: 6.5rem;
     min-block-size: 5rem;
@@ -840,6 +852,7 @@ tbody th {
 
   .record-toggle .aside:nth-child(2) {
     grid-row: 2;
+    grid-column: 1 / -1;
   }
 
   .queue li,

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import ConfirmButton from "../../components/ConfirmButton.jsx";
+import Facts from "../../components/Facts.jsx";
 import { ErrorNote, Loaded } from "../../components/Feedback.jsx";
 import FormField from "../../components/FormField.jsx";
 import Page from "../../components/Page.jsx";
@@ -12,15 +13,28 @@ import { useSearch } from "../../hooks/useSearch.js";
 import { useSubmit } from "../../hooks/useSubmit.js";
 import * as api from "../../services/api.js";
 import { count, formatDay } from "../../text.js";
-import RecordTabs from "./RecordTabs.jsx";
+import { Ingredients } from "../medicines/MedicinePage.jsx";
 
 const PAGE = 20;
 const MEDICINE = [
   { name: "medicine_name", label: "Name on the package", required: true, maxLength: 150 },
+  { name: "brand_name", label: "Brand name", maxLength: 150 },
   { name: "manufacturer", label: "Manufacturer", required: true, maxLength: 150, list: "manufacturers" },
   { name: "generic_name", label: "Generic name", maxLength: 150 },
   { name: "strength", label: "Strength", maxLength: 50 },
   { name: "dosage_form", label: "Form, such as tablet", maxLength: 50 },
+  { name: "route", label: "Route, such as oral", maxLength: 50 },
+  { name: "release_type", label: "Release, such as conventional", maxLength: 50 },
+  { name: "therapeutic_category", label: "Therapeutic category", maxLength: 150 },
+  { name: "source_id", label: "Source", pick: "source" },
+  { name: "source_url", label: "Link to the source", type: "url", maxLength: 500, placeholder: "https://…" },
+  { name: "source_reference", label: "Reference in the source", maxLength: 255 },
+  {
+    name: "ingredients",
+    label: "Active ingredients",
+    hint: "Left empty, they are taken from the generic name and strength.",
+    parts: true,
+  },
 ];
 const BATCH = [
   { name: "batch_number", label: "Batch number", required: true, maxLength: 100 },
@@ -44,8 +58,8 @@ export default function MedicinesPage() {
 
   return (
     <Page
-      title="Medicines"
-      intro="Every check is compared with these records, so a mistake here gives wrong results."
+      title="Medicines and batches"
+      intro="Verification, scanner, search and prices all use these records. A mistake here gives wrong answers."
       actions={
         !adding && (
           <button type="button" onClick={() => setAdding(true)}>
@@ -54,7 +68,6 @@ export default function MedicinesPage() {
         )
       }
     >
-      <RecordTabs />
       {/* Suggests the names that exist, so that no company is added twice by a typing error. */}
       <datalist id="manufacturers">
         {makers.data?.items.map(({ manufacturer_id: id, name }) => (
@@ -145,11 +158,23 @@ function Medicine({ medicine, onChanged }) {
           onSaved={changed}
         />
       ) : (
+        <>
+        <Facts
+          rows={[
+            ["Brand name", medicine.brand_name],
+            ["Generic name", medicine.generic_name],
+            ["Active ingredients", <Ingredients key="ingredients" items={medicine.ingredients} />],
+            ["Strength", medicine.strength],
+            ["Dosage form", medicine.dosage_form],
+            ["Route", medicine.route],
+            ["Release type", medicine.release_type],
+            ["Therapeutic category", medicine.therapeutic_category],
+            ["Source", medicine.source_name],
+            ["Price comparison", medicine.comparable ? "Possible" : "Not possible, the formulation is not complete"],
+          ]}
+        />
         <div className="actions">
-          <p>
-            {[medicine.generic_name, medicine.strength, medicine.dosage_form].filter(Boolean).join(", ") ||
-              "No more details"}
-          </p>
+          <Link to={`/medicines/${id}`}>Public page</Link>
           <button type="button" className="quiet" onClick={() => setEditing("medicine")}>
             Edit medicine
           </button>
@@ -163,6 +188,7 @@ function Medicine({ medicine, onChanged }) {
             />
           )}
         </div>
+        </>
       )}
       <ErrorNote error={remove.error} />
       <Loaded request={request}>

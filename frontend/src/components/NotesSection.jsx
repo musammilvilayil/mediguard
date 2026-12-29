@@ -6,7 +6,7 @@ import { formatMoment } from "../text.js";
 import { ErrorNote } from "./Feedback.jsx";
 import FormField from "./FormField.jsx";
 
-/** What staff know about a package. Other staff see it, the person who made the check does not. */
+/** What the admins know about a package. The person who made the check does not see it. */
 export default function NotesSection({ check, onSaved }) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState(check.professional_notes ?? "");
@@ -22,7 +22,7 @@ export default function NotesSection({ check, onSaved }) {
 
   return (
     <section className="report-section">
-      <h2>Professional notes</h2>
+      <h2>Internal notes</h2>
       {check.professional_notes && !writing && (
         <article className="report">
           <p className="written">{check.professional_notes}</p>
@@ -35,7 +35,7 @@ export default function NotesSection({ check, onSaved }) {
         <form onSubmit={save}>
           <FormField
             label="Notes"
-            hint="Pharmacists, healthcare professionals and admins can read this. Consumers cannot."
+            hint="Only admins can read this."
             as="textarea"
             rows={5}
             maxLength={2000}

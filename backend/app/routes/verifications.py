@@ -16,6 +16,7 @@ from app.auth.tokens import create_check_pass
 from app.config import Settings, get_settings
 from app.database.connection import get_db
 from app.database.models import (
+    ExpertReviewRequest,
     FindingKind,
     FlaggedReport,
     MedicineBatch,
@@ -396,6 +397,12 @@ def full_verification(db: Session, verification: Verification, viewer: Visitor) 
         "cnn_available": analysis["cnn"]["available"],
         "cnn_meaning": SCORE_MEANING,
         "database_match": details.database_match,
+        "medicine_id": verification.medicine_id,
+        "expert_review": db.scalar(
+            select(ExpertReviewRequest).where(
+                ExpertReviewRequest.verification_id == verification.verification_id
+            )
+        ),
         # People see their own reports; admins see every report on this check.
         "reports": [
             report

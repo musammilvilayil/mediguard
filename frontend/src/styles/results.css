@@ -739,7 +739,7 @@ figcaption {
 
 .analysis .three {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 2rem clamp(1.5rem, 4vw, 3.5rem);
 }
 
@@ -826,7 +826,6 @@ details > summary:hover {
 
 @media (max-width: 60rem) {
   .checking,
-  .analysis .three,
   .external .facts {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -16,12 +16,8 @@ const PAGE = 20;
 const FILTERS = ["q", "status", "date_from", "date_to", "flagged", "has_notes"];
 const NO_FILTERS = Object.fromEntries(FILTERS.map((name) => [name, ""]));
 const SCOPES = {
-  mine: { title: "My checks" },
-  suspicious: {
-    title: "Suspicious checks",
-    intro: "Checks by everyone where the package did not agree with the records. Open one to write notes.",
-  },
-  all: { title: "All checks" },
+  mine: { title: "My verifications" },
+  all: { title: "Verifications", intro: "Every package that was checked, with or without an account." },
 };
 
 /** The filters live in the address, so a filtered list can be reloaded or bookmarked. */
@@ -82,35 +78,33 @@ export default function ChecksPage({ scope }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        {scope !== "suspicious" && (
-          <fieldset className="choice">
-            <legend className="visually-hidden">Result</legend>
-            {[["", { label: "All results" }], ...Object.entries(RESULTS)].map(([value, { label, tone }]) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name="status"
-                  checked={filters.status === value}
-                  onChange={() => apply({ status: value })}
-                />
-                {tone && <ToneIcon tone={tone} />}
-                {label}
-              </label>
-            ))}
-          </fieldset>
-        )}
+        <fieldset className="choice">
+          <legend className="visually-hidden">Result</legend>
+          {[["", { label: "All results" }], ...Object.entries(RESULTS)].map(([value, { label, tone }]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="status"
+                checked={filters.status === value}
+                onChange={() => apply({ status: value })}
+              />
+              {tone && <ToneIcon tone={tone} />}
+              {label}
+            </label>
+          ))}
+        </fieldset>
         <details open={["date_from", "date_to", "flagged", "has_notes"].some((name) => filters[name])}>
-          <summary>{scope === "mine" ? "Dates and reviews" : "Dates, reviews and notes"}</summary>
+          <summary>{scope === "mine" ? "Dates and reports" : "Dates, reports and notes"}</summary>
           <div>
             <FormField label="From" type="date" {...field("date_from")} />
             <FormField label="To" type="date" {...field("date_to")} />
-            <FormField label="Review requested" as="select" {...field("flagged")}>
+            <FormField label="Problem reported" as="select" {...field("flagged")}>
               <option value="">Any</option>
               <option value="true">Yes</option>
               <option value="false">No</option>
             </FormField>
             {scope !== "mine" && (
-              <FormField label="Professional notes" as="select" {...field("has_notes")}>
+              <FormField label="Internal notes" as="select" {...field("has_notes")}>
                 <option value="">Any</option>
                 <option value="true">With notes</option>
                 <option value="false">Without notes</option>
@@ -128,7 +122,7 @@ export default function ChecksPage({ scope }) {
             <>
               <div className="list-head">
                 <p role="status">
-                  <strong>{count(total, "check")}</strong>
+                  <strong>{count(total, "verification")}</strong>
                   {" "}
                   {clearFilters}
                 </p>
@@ -161,17 +155,17 @@ function NothingHere({ scope, children }) {
   if (children) {
     return (
       <div className="empty">
-        <p>No checks fit these filters.</p>
+        <p>No verifications fit these filters.</p>
         {children}
       </div>
     );
   }
-  if (scope !== "mine") return <p className="empty">There are no checks here yet.</p>;
+  if (scope !== "mine") return <p className="empty">There are no verifications here yet.</p>;
   return (
     <div className="empty">
-      <p>You have not checked a package yet.</p>
+      <p>You have not verified a package yet.</p>
       <Link to="/check" className="button">
-        Check a package
+        Verify a medicine
       </Link>
     </div>
   );

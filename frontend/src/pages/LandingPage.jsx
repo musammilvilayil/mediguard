@@ -9,18 +9,37 @@ import ScanDemo from "../components/ScanDemo.jsx";
 export default function LandingPage() {
   return (
     <div className="page landing">
-      <title>MediGuard: check a medicine package from a photo</title>
+      <title>MediGuard: verify a medicine package from a photo</title>
       <ScanDemo>
         <div className="opening">
           <h1>Check a medicine package from a photo</h1>
           <p className="lead">See where the name, batch number and dates on the box differ from the records.</p>
           <p className="actions">
             <Link to="/check" className="button main-action big">
-              Check a package
+              Verify a medicine
             </Link>
           </p>
         </div>
       </ScanDemo>
+
+      <section className="more-tools">
+        <h2>More than the print on the box</h2>
+        <ul>
+          <Tool to="/scan" name="Scan the code">
+            See what a QR code on the package says, and whether it is in the records.
+          </Tool>
+          <Tool to="/medicines" name="Look up a medicine">
+            Ingredients, uses, precautions and interactions, each with its source.
+          </Tool>
+          <Tool to="/medicines/rare" name="Rare disease medicines">
+            Approval and supply in India and in other regions, kept apart.
+          </Tool>
+        </ul>
+        <p>
+          All of this works without an account. After a verification you can also compare the price with other products
+          of exactly the same formulation.
+        </p>
+      </section>
 
       <section>
         <h2>From a photo to an answer in four steps</h2>
@@ -52,7 +71,7 @@ export default function LandingPage() {
             The name, batch number and expiry date agree with a record. This is not proof.
           </Answer>
           <Answer tone="suspicious" name="Suspicious">
-            Something printed on the package disagrees with its record. Keep the package and ask a pharmacist.
+            Something printed on the package disagrees with its record. You can send it to a healthcare professional.
           </Answer>
           <Answer tone="unable" name="Unable to verify">
             The photo could not be read, or there is no record. This says nothing bad about the medicine.
@@ -94,7 +113,7 @@ export default function LandingPage() {
           <p>
             A careful copy can carry the right name, batch number and dates, and still be fake. Only a
             laboratory or the manufacturer can confirm a medicine. MediGuard helps you look closer. It does not
-            replace a pharmacist.
+            replace medical advice.
           </p>
           <SampleNotice />
         </div>
@@ -104,7 +123,7 @@ export default function LandingPage() {
         <h2>Have a package in your hand?</h2>
         <p className="actions">
           <Link to="/check" className="button main-action big">
-            Check a package
+            Verify a medicine
           </Link>
           <Link to="/about" className="button quiet big">
             How MediGuard works
@@ -112,6 +131,17 @@ export default function LandingPage() {
         </p>
       </section>
     </div>
+  );
+}
+
+function Tool({ to, name, children }) {
+  return (
+    <li>
+      <h3>
+        <Link to={to}>{name}</Link>
+      </h3>
+      <p>{children}</p>
+    </li>
   );
 }
 

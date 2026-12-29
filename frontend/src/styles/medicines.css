@@ -1,0 +1,856 @@
+/* Medicine search, codes, prices, expert reviews, and the frame of the administration. */
+
+/* --- Names and values --- */
+
+.sheet-facts {
+  gap: 0;
+}
+
+.sheet-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: 0 1.25rem;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.sheet-facts dt {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.sheet-facts dd {
+  max-inline-size: 62ch;
+  font-weight: 560;
+}
+
+.sheet-facts dd .aside {
+  font-weight: 400;
+}
+
+.source-note {
+  max-inline-size: 80ch;
+}
+
+.columns.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* --- Search --- */
+
+.search-box {
+  display: grid;
+  gap: 0.375rem;
+  max-inline-size: 48rem;
+}
+
+.search-box > label {
+  font-size: 1.1875rem;
+  font-weight: 680;
+}
+
+.search-box > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+}
+
+.search-box :is(input, button) {
+  min-height: 3.5rem;
+  font-size: 1.1875rem;
+}
+
+.search-box input {
+  padding-inline: 1.125rem;
+  border-color: var(--ink);
+}
+
+.search-box ul {
+  position: absolute;
+  inset-block-start: calc(100% + 0.375rem);
+  inset-inline: 0;
+  z-index: 2;
+  max-block-size: 21rem;
+  padding-block: 0.375rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 34px rgb(15 27 41 / 0.24);
+}
+
+.search-box li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 1.125rem;
+  cursor: pointer;
+}
+
+.search-box li:hover,
+.search-box li[aria-selected="true"] {
+  background: var(--marker-tint);
+}
+
+.search-box li .aside {
+  flex: none;
+}
+
+.hits {
+  overflow: hidden;
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.hits li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 0.375rem 2rem;
+  align-items: center;
+  padding: 1rem 1.375rem;
+}
+
+.hits li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.hits li:hover {
+  background: var(--hover);
+}
+
+.hits h3 {
+  font-size: 1.25rem;
+}
+
+.hits h3 a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+}
+
+.hits h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.approvals {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 0.9375rem;
+}
+
+.approvals > div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.approvals dt {
+  color: var(--ink-soft);
+}
+
+/* --- What a source says about a medicine --- */
+
+.information {
+  display: grid;
+  gap: 0.875rem;
+  padding: clamp(1.125rem, 2.5vw, 1.75rem);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.information h3 {
+  font-size: 1.375rem;
+}
+
+.information > div details {
+  border-block-start: 1px solid var(--line);
+}
+
+.information details p {
+  max-inline-size: 72ch;
+  padding-block-end: 1rem;
+}
+
+.country {
+  display: grid;
+  gap: 1rem;
+}
+
+.country > .sheet-facts:first-child {
+  padding: 0.5rem 1.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.country > .sheet-facts:first-child > div:last-child {
+  border-block-end: 0;
+}
+
+.country details p {
+  max-inline-size: 72ch;
+}
+
+/* --- Codes --- */
+
+.code-camera {
+  padding: 0;
+  overflow: hidden;
+}
+
+.code-camera::before {
+  inset: 12% max(12%, calc(50% - 14rem)) 24%;
+  z-index: 1;
+}
+
+.code-camera video {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: clamp(20rem, 60vh, 34rem);
+  object-fit: cover;
+}
+
+.code-camera > div {
+  grid-area: 1 / 1;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: end;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  inline-size: 100%;
+  padding: 1rem 1.25rem;
+  text-align: start;
+  background: rgb(15 27 41 / 0.86);
+}
+
+.scan-result {
+  gap: 1rem;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  color: #fff;
+  background: var(--unable-band);
+  border-radius: var(--radius);
+}
+
+.scan-result[data-tone="genuine"] {
+  background: var(--genuine);
+}
+
+.scan-result[data-tone="suspicious"] {
+  background: var(--suspicious);
+}
+
+.scan-result h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: clamp(2.125rem, 1.25rem + 3vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.scan-result .tone-icon {
+  inline-size: 0.95em;
+  block-size: 0.95em;
+  fill: #fff;
+}
+
+.scan-result ul {
+  display: grid;
+  gap: 0.375rem;
+  max-inline-size: 66ch;
+  padding-inline-start: 1.25rem;
+  font-size: 1.125rem;
+}
+
+.scan-result > p {
+  padding-block-start: 1rem;
+  border-block-start: 2px solid rgb(255 255 255 / 0.4);
+}
+
+.decoded {
+  padding: 0.75rem 1rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.scan-card {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.scan-card .decoded {
+  background: var(--paper);
+}
+
+.codes > div {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+
+.codes span {
+  text-align: center;
+}
+
+.codes img {
+  max-block-size: 10rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* --- Prices --- */
+
+.price-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.price-facts > div {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  padding-block-start: 0.875rem;
+  border-block-start: 4px solid var(--ink);
+}
+
+.price-facts dd {
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+  font-weight: 760;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.price-facts dd span {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.price-bars {
+  gap: 1rem;
+  padding: 1.25rem 1.375rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.price-bars .track {
+  block-size: 0.75rem;
+  background: none;
+}
+
+.price-bars .track > span {
+  background: var(--unable);
+}
+
+.price-bars [data-scanned] .track > span {
+  background: var(--link);
+}
+
+.price-bars mark,
+tbody th mark {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  margin-inline-start: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 640;
+  border-radius: 0.25rem;
+}
+
+tr.scanned {
+  box-shadow: inset 4px 0 var(--marker-strong);
+}
+
+/* --- Expert reviews --- */
+
+.result-actions {
+  gap: 0.75rem;
+}
+
+.expert-offer {
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  background: var(--marker-tint);
+  border-radius: var(--radius);
+}
+
+.expert-offer form {
+  display: grid;
+  gap: 0.875rem;
+  justify-items: start;
+}
+
+.expert-offer .field {
+  inline-size: 100%;
+}
+
+.complete-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  scroll-margin-block-start: 1.5rem;
+}
+
+.complete-details[hidden] {
+  display: none;
+}
+
+.review-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+  list-style: none;
+}
+
+.review-steps li {
+  display: grid;
+  align-content: start;
+  padding-block-start: 0.75rem;
+  color: var(--ink-soft);
+  border-block-start: 6px solid var(--line);
+}
+
+.review-steps [data-state="done"] {
+  color: var(--ink);
+  border-block-start-color: var(--ink);
+}
+
+.review-steps [aria-current="step"] {
+  border-block-start-color: var(--marker-strong);
+}
+
+.case {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap) clamp(2rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+.zoom-photo {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.zoom-frame {
+  max-block-size: min(70vh, 40rem);
+  overflow: auto;
+  background: var(--ink);
+  border-radius: var(--radius);
+}
+
+.zoom-frame[data-zoomed] {
+  cursor: grab;
+}
+
+.zoom-frame[data-zoomed]:active {
+  cursor: grabbing;
+}
+
+.zoom-frame .marked-photo {
+  inline-size: 100%;
+  border-radius: 0;
+}
+
+.zoom-frame .marked-photo > img {
+  inline-size: 100%;
+  max-block-size: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.tick input {
+  flex: none;
+  inline-size: 1.25rem;
+  min-height: 0;
+  block-size: 1.25rem;
+  accent-color: var(--ink);
+}
+
+.ai-verdict {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.125rem 1.375rem;
+  background: var(--unable-tint);
+  border-radius: var(--radius);
+}
+
+.ai-verdict[data-tone="genuine"] {
+  background: var(--genuine-tint);
+}
+
+.ai-verdict[data-tone="suspicious"] {
+  background: var(--suspicious-tint);
+}
+
+.ai-verdict h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 1.375rem;
+}
+
+.ai-verdict .aside {
+  color: var(--ink);
+}
+
+.review-answer {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.review-answer header {
+  font-size: 1.1875rem;
+}
+
+.review-answer dl {
+  display: grid;
+  gap: 1rem;
+}
+
+.review-answer dt {
+  font-weight: 680;
+}
+
+.review-answer dd {
+  max-inline-size: 72ch;
+}
+
+.observations {
+  display: grid;
+  gap: 1.125rem;
+}
+
+/* --- Messages --- */
+
+.messages {
+  overflow: hidden;
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.messages li {
+  position: relative;
+  padding: 0.875rem 1.375rem;
+}
+
+.messages li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.messages li:hover {
+  background: var(--hover);
+}
+
+.messages [data-new] {
+  box-shadow: inset 4px 0 var(--marker-strong);
+}
+
+.messages h3 a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+}
+
+.messages h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* --- Administration --- */
+
+.admin {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0 clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+  inline-size: min(100% - 2 * var(--edge), 90rem);
+  margin-inline: auto;
+}
+
+.admin > .page {
+  grid-template-columns: [full-start content-start] minmax(0, 1fr) [content-end full-end];
+}
+
+.admin h1 {
+  font-size: clamp(2rem, 1.5rem + 1.5vw, 2.75rem);
+}
+
+.admin-nav {
+  display: grid;
+  gap: 1.125rem;
+  align-content: start;
+  padding-block: clamp(1.75rem, 1rem + 3vw, 3.5rem) 2rem;
+}
+
+:is(.admin-nav, .sheet) h2 {
+  font-size: 0.9375rem;
+  font-weight: 620;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.admin-nav ul {
+  list-style: none;
+}
+
+.admin-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  margin-inline-start: -0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 0.375rem;
+}
+
+.admin-nav a:hover {
+  background: var(--hover);
+}
+
+.admin-nav a[aria-current="page"] {
+  font-weight: 680;
+  background: var(--marker);
+}
+
+.wide-table {
+  position: relative;
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.wide-table td {
+  max-inline-size: 22rem;
+  overflow-wrap: break-word;
+}
+
+.wide-table td .print {
+  display: block;
+  min-inline-size: 5.5rem;
+  overflow-wrap: anywhere;
+}
+
+.wide-table td .print.whole {
+  white-space: nowrap;
+}
+
+.reviews-table th a {
+  white-space: nowrap;
+}
+
+.wide-table .actions {
+  flex-direction: column;
+  gap: 0.375rem;
+  align-items: stretch;
+}
+
+td > div > .aside {
+  display: block;
+}
+
+.record-form :is(.field:has(textarea), .picker, .ingredient-rows, .tick) {
+  grid-column: 1 / -1;
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: end;
+}
+
+.ingredient-rows {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.ingredient-rows legend {
+  padding: 0;
+  font-weight: 620;
+}
+
+.ingredient-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+}
+
+.measures {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.625rem;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.measures label {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  padding: 0.875rem 1.125rem;
+  line-height: 1.3;
+  background: var(--surface);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.measures label:hover {
+  background: var(--hover);
+}
+
+.measures strong {
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.375rem);
+  font-weight: 760;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.measures input {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.measures label:has(:checked) {
+  color: #fff;
+  background: var(--ink);
+}
+
+.measures label:has(:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* --- Narrow screens --- */
+
+@media (max-width: 75rem) {
+  /* The sections are in the menu at the bottom of the screen. */
+  .admin {
+    display: block;
+    inline-size: auto;
+  }
+
+  .admin-nav {
+    display: none;
+  }
+
+  .admin > .page {
+    grid-template-columns:
+      [full-start] minmax(var(--edge), 1fr)
+      [content-start] minmax(0, var(--content)) [content-end]
+      minmax(var(--edge), 1fr) [full-end];
+  }
+}
+
+@media (max-width: 60rem) {
+  .case,
+  .columns.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 48rem) {
+  .hits li,
+  .scan-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hits li {
+    padding-inline: 1.125rem;
+  }
+}
+
+@media (max-width: 44rem) {
+  .codes > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .wide-table .actions,
+  .stacking .actions {
+    flex-flow: row wrap;
+    justify-content: start;
+    padding-block-start: 0.375rem;
+  }
+
+  .wide-table td {
+    max-inline-size: none;
+  }
+
+  .stacking .number {
+    text-align: start;
+  }
+}
+
+@media (max-width: 34rem) {
+  .sheet-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search-box > div,
+  .picker,
+  .ingredient-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search-box ul {
+    inset-block-start: 3.875rem;
+  }
+
+  .review-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .review-steps li {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.5rem 0 0.5rem 0.875rem;
+    border-block-start: 0;
+    border-inline-start: 6px solid var(--line);
+  }
+
+  .review-steps [data-state="done"] {
+    border-inline-start-color: var(--ink);
+  }
+
+  .review-steps [aria-current="step"] {
+    border-inline-start-color: var(--marker-strong);
+  }
+}

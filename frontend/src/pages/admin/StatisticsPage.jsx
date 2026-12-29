@@ -1,31 +1,27 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { useAuth } from "../auth/AuthContext.jsx";
-import Activity from "../components/Activity.jsx";
-import Bars from "../components/Bars.jsx";
-import { Loaded } from "../components/Feedback.jsx";
-import Page from "../components/Page.jsx";
-import ShareBar from "../components/ShareBar.jsx";
-import Trend from "../components/Trend.jsx";
-import { OwnChecks } from "./home/LastThirtyDays.jsx";
-import { useRequest } from "../hooks/useRequest.js";
-import { getAdminStats, getStats } from "../services/api.js";
-import { count, FIELDS, REVIEWS, ROLES } from "../text.js";
+import Activity from "../../components/Activity.jsx";
+import Bars from "../../components/Bars.jsx";
+import { Loaded } from "../../components/Feedback.jsx";
+import Page from "../../components/Page.jsx";
+import ShareBar from "../../components/ShareBar.jsx";
+import Trend from "../../components/Trend.jsx";
+import { useRequest } from "../../hooks/useRequest.js";
+import { getAdminStats } from "../../services/api.js";
+import { count, FIELDS, REVIEWS, ROLES } from "../../text.js";
 
 const RANGES = [7, 30, 90];
 
 export default function StatisticsPage() {
-  const { user } = useAuth();
-  const admin = user.role === "ADMIN";
   const [days, setDays] = useState(30);
-  const request = useRequest((signal) => (admin ? getAdminStats : getStats)(days, signal), [admin, days]);
-  const results = admin ? request.data?.verifications : request.data;
+  const request = useRequest((signal) => getAdminStats(days, signal), [days]);
+  const results = request.data?.verifications;
 
   return (
     <Page
-      title="Statistics"
-      heading={results ? `${count(results.total, "check")} in ${results.days} days` : "Statistics"}
+      title="Verification results"
+      heading={results ? `${count(results.total, "verification")} in ${results.days} days` : "Verification results"}
       actions={
         <fieldset className="choice">
           <legend className="visually-hidden">Time range</legend>
@@ -41,8 +37,8 @@ export default function StatisticsPage() {
       <Loaded request={request}>
         {(data) => (
           <>
-            <Results data={admin ? data.verifications : data} />
-            {admin && <Service data={data} />}
+            <Results data={data.verifications} />
+            <Service data={data} />
           </>
         )}
       </Loaded>
@@ -70,10 +66,9 @@ function Results({ data }) {
               </section>
             )}
             <section>
-              <h2>Who made the checks</h2>
+              <h2>Who made them</h2>
               <Bars items={Object.entries(ROLES).map(([key, label]) => ({ label, value: data.by_role[key] }))} />
               <p className="aside">Visitors without an account count as consumers.</p>
-              <OwnChecks mine={data.mine} />
             </section>
           </div>
         </div>
@@ -94,7 +89,7 @@ function Service({ data }) {
           values={data}
         />
       </div>
-      <Activity events={data.activity} more={<Link to="/admin/activity">Activity log</Link>} />
+      <Activity events={data.activity} more={<Link to="/admin/activity">Audit log</Link>} />
     </div>
   );
 }

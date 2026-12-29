@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 
-/** Asks once more before something is taken away. The question stays next to the button. */
+/** Asks once more before something that cannot be undone. The question stays next to the button. */
 export default function ConfirmButton({
   label,
   question,
   confirmLabel,
   cancelLabel = "Keep it",
+  className = "quiet",
+  confirmClass = "danger",
   onConfirm,
   busy,
 }) {
@@ -19,7 +21,7 @@ export default function ConfirmButton({
 
   if (!asking) {
     return (
-      <button type="button" ref={opener} className="quiet" onClick={() => setAsking(true)}>
+      <button type="button" ref={opener} className={className} disabled={busy} onClick={() => setAsking(true)}>
         {label}
       </button>
     );
@@ -27,7 +29,15 @@ export default function ConfirmButton({
   return (
     <div className="confirm" role="group" aria-label={question}>
       <p>{question}</p>
-      <button type="button" className="danger" disabled={busy} onClick={onConfirm}>
+      <button
+        type="button"
+        className={confirmClass}
+        disabled={busy}
+        onClick={async () => {
+          await onConfirm();
+          setAsking(false);
+        }}
+      >
         {confirmLabel}
       </button>
       <button type="button" className="quiet" onClick={cancel} autoFocus>

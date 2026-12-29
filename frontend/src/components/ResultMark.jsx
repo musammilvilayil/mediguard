@@ -14,13 +14,16 @@ export function ToneIcon({ tone }) {
   );
 }
 
-/** The result in words, with a shape, so it never depends on colour alone. */
-export default function ResultMark({ status }) {
-  const { label, tone } = RESULTS[status];
+/** A state in words, with a shape, so it never depends on colour alone. */
+export function Mark({ label, tone }) {
   return (
     <span className="result-mark">
       <ToneIcon tone={tone} />
       {label}
     </span>
   );
+}
+
+export default function ResultMark({ status }) {
+  return <Mark {...RESULTS[status]} />;
 }

@@ -8,7 +8,6 @@ export const RESULTS = {
 
 export const ROLES = {
   CONSUMER: "Consumer",
-  PHARMACIST: "Pharmacist",
   HEALTHCARE_PROFESSIONAL: "Healthcare professional",
   ADMIN: "Admin",
 };
@@ -54,7 +53,62 @@ export function describeConflicts(fields) {
   return `${names[0].toUpperCase()}${names.slice(1)} ${fields.length === 1 ? "differs" : "differ"}`;
 }
 
-export const STAFF = ["PHARMACIST", "HEALTHCARE_PROFESSIONAL", "ADMIN"];
+/** The number to quote for a check, on the page and to a professional. */
+export const verificationCode = (id) => `MGV-${String(id).padStart(6, "0")}`;
+
+// --- Codes on packages ---
+
+export const SCANS = {
+  VERIFIED_INFORMATION: { label: "Information verified", tone: "genuine" },
+  INFORMATION_MISMATCH: { label: "Information mismatch", tone: "suspicious" },
+  UNREGISTERED_CODE: { label: "Unregistered code", tone: "unable" },
+  UNABLE_TO_VERIFY: { label: "Unable to verify", tone: "unable" },
+};
+
+export const SCAN_REVIEWS = { NOT_NEEDED: "Nothing to review", ...REVIEWS };
+
+// --- Expert reviews ---
+
+export const EXPERT_REVIEWS = {
+  PENDING: "Pending",
+  ASSIGNED: "Assigned",
+  IN_REVIEW: "In review",
+  RESPONSE_SENT: "Response sent",
+  CLOSED: "Closed",
+};
+export const REVIEW_GROUPS = { pending: "Pending", in_progress: "In progress", completed: "Completed" };
+
+export const OBSERVATIONS = {
+  package_observations: "Package observations",
+  identified_discrepancies: "Identified discrepancies",
+  professional_assessment: "Professional assessment",
+  recommendations: "Recommendations or precautions",
+  additional_remarks: "Additional remarks",
+};
+
+export const APPROVALS = { PENDING: "Waiting for approval", APPROVED: "Approved", REJECTED: "Not approved" };
+
+// --- Rare-disease medicines. Each of these is a fact of its own. ---
+
+export const COUNTRY_APPROVAL = {
+  APPROVED_IN_COUNTRY: "Approved in this country",
+  INVESTIGATIONAL: "Investigational",
+  NOT_APPROVED_IN_SOURCE: "Not approved, according to the source",
+  STATUS_UNKNOWN: "Status unknown",
+};
+export const ORPHAN = { ORPHAN_DESIGNATED: "Orphan designated", STATUS_UNKNOWN: "Status unknown" };
+export const MARKETING = { MARKETED: "Marketed", DISCONTINUED: "Discontinued", STATUS_UNKNOWN: "Status unknown" };
+export const SUPPLY = {
+  SUPPLY_CONFIRMED: "Supply confirmed",
+  SUPPLY_NOT_CONFIRMED: "Supply not confirmed",
+  STATUS_UNKNOWN: "Status unknown",
+};
+
+export const BASES = { APPROVED_LABEL: "Approved label", EDUCATIONAL: "General educational information" };
+
+const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+/** Prices arrive as text, so that no paisa gets lost on the way. */
+export const formatMoney = (value) => (value === null || value === undefined ? "" : rupees.format(Number(value)));
 
 const day = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -78,7 +132,7 @@ export const formatMoment = (value) => (value ? moment.format(new Date(value)) :
 /** What to call a check in a list. Old checks lose the text that was read from their photo. */
 export const checkName = (item) =>
   item.ocr_medicine_name ??
-  `Check ${item.verification_id}, ${item.cleared ? "details deleted" : "no name read"}`;
+  `${verificationCode(item.verification_id)}, ${item.cleared ? "details deleted" : "no name read"}`;
 
 export const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "");
 

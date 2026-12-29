@@ -1,9 +1,9 @@
-import { formatMoment } from "../text.js";
+import { formatMoment, verificationCode } from "../text.js";
 
 const ACTIONS = {
-  check: "made check",
-  report: "reported check",
-  review: "answered a report on check",
+  check: "made verification",
+  report: "reported",
+  review: "answered a report on",
   registration: "created an account",
 };
 
@@ -20,7 +20,7 @@ export default function Activity({ events, more }) {
           <li key={index}>
             <span>
               <strong>{event.by ?? "A visitor without an account"}</strong> {ACTIONS[event.kind]}
-              {event.subject !== null && ` ${event.subject}`}
+              {event.subject !== null && ` ${verificationCode(event.subject)}`}
             </span>
             <time dateTime={event.at}>{formatMoment(event.at)}</time>
           </li>

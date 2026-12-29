@@ -34,6 +34,8 @@ def activity(
     )
     if event_type:
         query = query.where(AuditEvent.event_type == event_type.value)
+    else:  # counted for the statistics, and far more than everything else together
+        query = query.where(AuditEvent.event_type != Event.MEDICINES_SEARCHED.value)
     if actor and actor.strip():
         text = actor.strip()
         query = query.where(

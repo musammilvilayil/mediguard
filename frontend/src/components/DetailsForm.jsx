@@ -74,7 +74,7 @@ export default function DetailsForm({ found, check, onVerify, onPoint, children 
       {unusable && children}
       <div className="actions">
         <button type="submit" className={unusable ? "quiet" : "main-action big"} disabled={check.busy}>
-          {check.busy ? "Verifying…" : unusable ? "Verify anyway" : "Verify package"}
+          {check.busy ? "Verifying…" : unusable ? "Verify anyway" : "Start Verification"}
         </button>
         {unusable && (
           <p className="aside">The answer will be “Unable to verify”. You can then ask for a review.</p>

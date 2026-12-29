@@ -29,7 +29,7 @@ export default function ChecksTable({ items, label, everyone = false }) {
               <Link to={`/checks/${item.verification_id}`}>{checkName(item)}</Link>
               {(item.flagged || item.has_notes) && (
                 <span className="aside">
-                  {[item.flagged && "Review requested", item.has_notes && "Has notes"].filter(Boolean).join(". ")}
+                  {[item.flagged && "Problem reported", item.has_notes && "Has notes"].filter(Boolean).join(". ")}
                 </span>
               )}
             </th>

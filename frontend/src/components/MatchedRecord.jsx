@@ -1,4 +1,5 @@
 import { formatDay } from "../text.js";
+import Facts from "./Facts.jsx";
 
 /** The reference record behind the comparison, in full. */
 export default function MatchedRecord({ record }) {
@@ -15,16 +16,9 @@ export default function MatchedRecord({ record }) {
     ["Expires", formatDay(record.expiry_date)],
   ];
   return (
-    <details className="matched-record">
-      <summary>See the whole record</summary>
-      <dl className="facts">
-        {rows.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value || "Not recorded"}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+    <section>
+      <h2>The record it was compared with</h2>
+      <Facts rows={rows} />
+    </section>
   );
 }

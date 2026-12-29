@@ -21,7 +21,7 @@ export default function FourSteps() {
           <span style={closeUp(expiry.area, WIDE)} />
         </div>
       </Step>
-      <Step title="You check the form" text="It is filled in for you. Correct anything that was read wrongly.">
+      <Step title="You check the details" text="It is filled in for you. Correct anything that was read wrongly.">
         <div className="step-field">
           <span>Expiry date</span>
           <span className="print">{expiry.read}</span>

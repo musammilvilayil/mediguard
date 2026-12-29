@@ -26,7 +26,7 @@ export default function ReportSection({ check, user, onSaved }) {
 
   return (
     <section className="report-section">
-      <h2>Request further review</h2>
+      <h2>Report a problem with this result</h2>
       {check.reports.map((report) => (
         <article key={report.report_id} className="report">
           <p>{report.report_reason}</p>
@@ -39,12 +39,11 @@ export default function ReportSection({ check, user, onSaved }) {
       {!writing && !(waiting && (user?.role ?? "CONSUMER") === "CONSUMER") && (
         <>
           <p>
-            Not sure about this result, or does something look wrong? An admin will look at it. The result above
-            stays as it is.
+            Was something misread, or is a record wrong? An admin will look at it. The result above stays as it is.
             {!user && " Come back to this tab to see the answer."}
           </p>
           <button type="button" className="quiet" onClick={() => setWriting(true)}>
-            Request a review
+            Report a problem
           </button>
         </>
       )}
@@ -64,7 +63,7 @@ export default function ReportSection({ check, user, onSaved }) {
           <ErrorNote error={error} />
           <div className="actions">
             <button type="submit" disabled={busy}>
-              {busy ? "Sending…" : "Send request"}
+              {busy ? "Sending…" : "Send report"}
             </button>
             <button type="button" className="quiet" onClick={() => setWriting(false)}>
               Cancel

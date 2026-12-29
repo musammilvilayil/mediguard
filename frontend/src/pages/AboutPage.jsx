@@ -10,7 +10,7 @@ export default function AboutPage() {
   return (
     <Page
       title="About MediGuard"
-      intro="MediGuard compares the print on a medicine package with reference records, and shows where the two differ."
+      intro="MediGuard compares a medicine package with reference records, shows where the two differ, and lets a healthcare professional look at the doubtful ones."
     >
       <section className="parts">
         <h2>What happens to a photo</h2>
@@ -27,9 +27,9 @@ export default function AboutPage() {
             The text is read line by line. Fixed rules pick out the name, strength, manufacturer, batch number and
             dates. You can correct all of them.
           </Part>
-          <Part name="QR code" with="OpenCV">
+          <Part name="QR code" with="OpenCV and ZXing">
             A code is only one more piece of evidence, because anyone can print one. If it names another batch than
-            the print, you are told.
+            the print, you are told. The QR scanner reads a code by itself and compares it with the same records.
           </Part>
           <Part name="The look of the package" with="EfficientNet or ResNet">
             A visual model can give a score once somebody has trained it. This version comes without trained
@@ -63,27 +63,51 @@ export default function AboutPage() {
         <SampleNotice />
       </section>
 
+      <section className="parts">
+        <h2>Where the medicine information comes from</h2>
+        <dl>
+          <Part name="Uses, precautions, interactions" with="openFDA drug labels">
+            Texts of approved labels in the United States, shown with their date. Uses that are approved in India can
+            differ.
+          </Part>
+          <Part name="Rare disease medicines" with="EMA, FDA, Orphanet, CDSCO">
+            Approval, orphan designation, marketing and supply are separate facts, each with its source and the day it
+            was checked. Nobody gives MediGuard live stock, so it never says that a pharmacy has a medicine.
+          </Part>
+          <Part name="Prices" with="Jan Aushadhi, NPPA">
+            A small selection of published prices, with source and date. A government ceiling price is a legal limit and
+            is shown apart from the prices of products.
+          </Part>
+          <Part name="Demonstration data" with="Made up">
+            Invented medicines, batches, codes and prices are marked as demonstration data wherever they appear.
+          </Part>
+        </dl>
+      </section>
+
       <div className="columns">
         <section>
           <h2>Who can see a photo</h2>
           <p>
-            You and the admins. If a result is suspicious, pharmacists and healthcare professionals with an account
-            can see that photo and result too, without your name.
+            You and the admins. Nobody else, unless you ask for an expert review. Then the healthcare professional who
+            gets your request sees the photo, the result, your name and how to reach you.
           </p>
-          <p>Photos and the text read from them are deleted after a while. Each result says when.</p>
+          <p>
+            Photos and the text read from them are deleted after a while. Each result says when. A package that was
+            sent for an expert review is kept, so that the answer can still be read with it.
+          </p>
         </section>
         <section>
           <h2>Who uses it</h2>
           <p>
-            Anyone can check a package and ask for a review of the result. Pharmacists and healthcare professionals
-            go through suspicious packages and add what they know. Admins keep the records right and answer every
-            review.
+            Anyone can verify a package, scan a code, search for medicines and compare prices without an account. An
+            account is only needed to ask for an expert review. Healthcare professionals answer the requests that an
+            admin gives them. Admins also keep the records right.
           </p>
         </section>
       </div>
       <p>
         <Link to="/check" className="button main-action big">
-          Check a package
+          Verify a medicine
         </Link>
       </p>
     </Page>

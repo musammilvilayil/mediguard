@@ -11,13 +11,28 @@ const COLOURS = {
   SUSPICIOUS: "var(--suspicious)",
 };
 
-/** Checks over time, per day or per week, with the same numbers as a table. */
-export default function TrendChart({ stats, heading: Heading = "h2" }) {
+const VERIFICATIONS = {
+  name: "Verifications",
+  series: Object.entries(RESULTS).map(([key, { label, tone }]) => ({ key, label, tone, colour: COLOURS[key] })),
+  order: ORDER,
+};
+
+/**
+ * Numbers over time, per day or per week, with the same numbers as a table. Without `measure`
+ * ({ key, name }) it shows the three results of the verifications on top of each other.
+ */
+export default function TrendChart({ stats, measure }) {
   const weekly = stats.days > 31;
-  const bars = weekly ? byWeek(stats.daily) : stats.daily;
+  const { name, series, order } = measure
+    ? { name: measure.name, series: [{ ...measure, label: measure.name, colour: "var(--link)" }], order: [measure.key] }
+    : VERIFICATIONS;
+  const bars = weekly ? byWeek(stats.daily, order) : stats.daily;
+  const every = weekly ? "week" : "day";
   return (
     <section>
-      <Heading>{weekly ? "Checks per week" : "Checks per day"}</Heading>
+      <h2>
+        {name} per {every}
+      </h2>
       <div className="chart">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={bars} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
@@ -37,13 +52,13 @@ export default function TrendChart({ stats, heading: Heading = "h2" }) {
               width={32}
               tick={{ fill: "var(--ink-soft)", fontSize: 14 }}
             />
-            <Tooltip content={<ChartTooltip weekly={weekly} />} cursor={{ fill: "var(--hover)" }} />
+            <Tooltip content={<ChartTooltip weekly={weekly} series={series} />} cursor={{ fill: "var(--hover)" }} />
             <BarStack radius={[4, 4, 0, 0]}>
-              {ORDER.map((status) => (
+              {order.map((key) => (
                 <Bar
-                  key={status}
-                  dataKey={status}
-                  fill={COLOURS[status]}
+                  key={key}
+                  dataKey={key}
+                  fill={series.find((one) => one.key === key).colour}
                   stroke="var(--surface)"
                   strokeWidth={1}
                   maxBarSize={28}
@@ -54,22 +69,24 @@ export default function TrendChart({ stats, heading: Heading = "h2" }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <ul className="legend" aria-hidden="true">
-        {Object.entries(RESULTS).map(([status, { label, tone }]) => (
-          <li key={status}>
-            <ToneIcon tone={tone} />
-            {label}
-          </li>
-        ))}
-      </ul>
+      {series.length > 1 && (
+        <ul className="legend" aria-hidden="true">
+          {series.map(({ key, label, tone }) => (
+            <li key={key}>
+              <ToneIcon tone={tone} />
+              {label}
+            </li>
+          ))}
+        </ul>
+      )}
       <details>
         <summary>Show these numbers as a table</summary>
         <table className="numbers">
           <thead>
             <tr>
               <th scope="col">{weekly ? "Week from" : "Day"}</th>
-              {Object.entries(RESULTS).map(([status, { label }]) => (
-                <th key={status} scope="col" className="number">
+              {series.map(({ key, label }) => (
+                <th key={key} scope="col" className="number">
                   {label}
                 </th>
               ))}
@@ -77,36 +94,36 @@ export default function TrendChart({ stats, heading: Heading = "h2" }) {
           </thead>
           <tbody>
             {bars
-              .filter((bar) => ORDER.some((status) => bar[status] > 0))
+              .filter((bar) => order.some((key) => bar[key] > 0))
               .map((bar) => (
                 <tr key={bar.day}>
                   <th scope="row">{formatDay(bar.day)}</th>
-                  {Object.keys(RESULTS).map((status) => (
-                    <td key={status} className="number">
-                      {bar[status]}
+                  {series.map(({ key }) => (
+                    <td key={key} className="number">
+                      {bar[key]}
                     </td>
                   ))}
                 </tr>
               ))}
           </tbody>
         </table>
-        <p className="aside">{weekly ? "Weeks" : "Days"} without a check are left out. Days are in UTC.</p>
+        <p className="aside">{weekly ? "Weeks" : "Days"} with only zeros are left out. Days are in UTC.</p>
       </details>
     </section>
   );
 }
 
-function ChartTooltip({ active, payload, weekly }) {
+function ChartTooltip({ active, payload, weekly, series }) {
   if (!active || !payload?.length) return null;
   const bar = payload[0].payload;
   return (
     <div className="chart-tooltip">
       <p>{weekly ? `Week from ${formatDay(bar.day)}` : formatDay(bar.day)}</p>
       <ul>
-        {Object.entries(RESULTS).map(([status, { label, tone }]) => (
-          <li key={status}>
-            <ToneIcon tone={tone} />
-            {label} <strong>{bar[status]}</strong>
+        {series.map(({ key, label, tone }) => (
+          <li key={key}>
+            {tone && <ToneIcon tone={tone} />}
+            {label} <strong>{bar[key]}</strong>
           </li>
         ))}
       </ul>
@@ -115,11 +132,11 @@ function ChartTooltip({ active, payload, weekly }) {
 }
 
 /** Groups of seven days, counted back from today, so the last group is always complete. */
-function byWeek(daily) {
+function byWeek(daily, keys) {
   const weeks = [];
   for (let end = daily.length; end > 0; end -= 7) {
     const part = daily.slice(Math.max(0, end - 7), end);
-    const sums = ORDER.map((status) => [status, part.reduce((sum, day) => sum + day[status], 0)]);
+    const sums = keys.map((key) => [key, part.reduce((sum, day) => sum + day[key], 0)]);
     weeks.unshift({ day: part[0].day, ...Object.fromEntries(sums) });
   }
   return weeks;

@@ -13,7 +13,13 @@ from pydantic import (
     model_validator,
 )
 
-from app.database.models import ApprovalStatus, ReviewStatus, Role, VerificationStatus
+from app.database.models import (
+    ApprovalStatus,
+    ExpertReviewStatus,
+    ReviewStatus,
+    Role,
+    VerificationStatus,
+)
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -265,6 +271,13 @@ class MatchedBatch(BaseModel):
     expiry_date: date | None
 
 
+class ReviewBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    review_number: str
+    status: ExpertReviewStatus
+
+
 class VerificationOut(VerificationBrief):
     image_url: str
     clear_date: UtcDatetime | None = Field(description="When the photo and text will be deleted")
@@ -300,6 +313,8 @@ class VerificationOut(VerificationBrief):
     cnn_meaning: str
     database_match: bool | None
     reports: list[ReportBrief]
+    medicine_id: int | None = Field(description="The same medicine in the medicine search")
+    expert_review: ReviewBrief | None = Field(description="The request to a professional, if any")
     analysis: dict | None = Field(
         default=None, description="Only for healthcare professionals and admins"
     )
@@ -587,6 +602,7 @@ class AuditEventList(BaseModel):
 
 
 class DemoAccount(BaseModel):
+    name: str
     role: Role
     email: str
     password: str
