@@ -28,6 +28,8 @@ REPO = Path(__file__).resolve().parents[1]
 SAMPLES = REPO / "samples"
 CODES = REPO / "datasets" / "qr_samples"
 PAGE = REPO / "docs" / "ACCEPTANCE.md"
+# Docker refuses files that OneDrive has synced ("invalid file request"), so it builds from here.
+COPY = Path.home() / ".mediguard" / "acceptance-copy"
 PROJECT = "mediguard-acceptance"
 # Windows tries another address first for "localhost", which costs two seconds per request.
 WEB, API = "http://localhost:5273", "http://127.0.0.1:8110"
@@ -78,8 +80,8 @@ results: list[tuple[int, str, bool, str]] = []
 
 def compose(*words: str, quiet: bool = True) -> str:
     done = subprocess.run(  # noqa: S603
-        ["docker", "compose", "-p", PROJECT, *words],  # noqa: S607
-        cwd=REPO,
+        ["docker", "compose", "--env-file", REPO / ".env", "-p", PROJECT, *words],  # noqa: S607
+        cwd=COPY,
         env={**os.environ, **PORTS},
         capture_output=quiet,
         text=True,
@@ -88,6 +90,19 @@ def compose(*words: str, quiet: bool = True) -> str:
     if done.returncode:
         sys.exit(f"docker compose {words[0]} failed:\n{(done.stderr or '')[-1500:]}")
     return done.stdout or ""
+
+
+def copy_project() -> None:
+    """Every file that belongs to the project, and the downloaded model weights."""
+    shutil.rmtree(COPY, ignore_errors=True)
+    names = run("git", "ls-files", "--cached", "--others", "--exclude-standard").split("\n")
+    weights = (REPO / "backend" / "model_weights").glob("*")
+    files = {REPO / name for name in names if name} | set(weights)
+    for file in files:
+        if file.is_file():
+            target = COPY / file.relative_to(REPO)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, target)
 
 
 def check(number: int, title: str, test: Callable[[], str]) -> None:
@@ -668,6 +683,7 @@ def main() -> None:
         return f"{len(named)} commands and {len(links)} linked files exist, and its accounts work"
 
     print(f"Acceptance run, {began:%Y-%m-%d %H:%M}. Starting an empty copy ...", flush=True)
+    copy_project()
     compose("down", "--volumes", "--remove-orphans")
     try:
         compose("up", "--build", "--detach")
@@ -698,6 +714,7 @@ def main() -> None:
         check(23, "Visitors without an account are limited", visitor_limit)
     finally:
         compose("down", "--volumes", "--remove-orphans")
+        shutil.rmtree(COPY, ignore_errors=True)
     check(10, "All tests pass and the website builds", automatic_tests)
     check(11, "The evaluation page holds measured numbers only", measured_only)
     check(12, "The README is enough to run it", readme)

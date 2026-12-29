@@ -41,7 +41,8 @@ npm run dev
 ```
 
 `npm run setup` creates `.env` with random secrets and installs everything. It downloads a few GB the first time.
-`npm run dev` starts MySQL, the API and the website, creates the tables and loads the sample data.
+`npm run dev` starts MySQL, the API and the website, creates the tables and loads the sample data. Docker cannot build from a
+folder that OneDrive syncs ("invalid file request"). Then move the project out of it, or use `START-MEDIGUARD.bat`.
 
 | Address | What it is |
 |---|---|

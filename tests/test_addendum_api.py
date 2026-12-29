@@ -181,7 +181,9 @@ def test_the_check_after_a_preview_does_not_read_again(client, monkeypatch):
     looks = [fakes.lines(*fakes.GENUINE)]
     monkeypatch.setitem(ocr.ENGINES, "rapidocr", lambda _pixels: looks.pop(0))
     read = send(client, "/preview").json()["fields"]
-    form = {name: field["value"] for name, field in read.items() if field}
+    # The page sends an empty field for what was not read. That is not a change either.
+    form = {name: field["value"] if field else "" for name, field in read.items()}
+    assert "" in form.values()
     body = send(client, **form).json()
     assert looks == []
     assert body["verification_status"] == "APPEARS_GENUINE"
@@ -258,6 +260,15 @@ def test_a_complete_result(client, monkeypatch):
     }  # fmt: skip
     assert "laboratory" in body["disclaimer"]
     assert count(VerificationFinding) == len(body["issues"]) + len(body["evidence"])
+
+
+def test_a_detail_that_was_emptied_in_the_form_is_not_taken_from_the_photo(client, monkeypatch):
+    fakes.package_says(monkeypatch, *fakes.GENUINE)
+    assert send(client, batch_number="").json()["ocr_batch_number"] is None
+    body = send(client, batch_number=" ", manufacturer="").json()
+    assert body["fields_edited_by_user"] == {"batch_number": "SMP2401A"}
+    assert body["verification_status"] == "UNABLE_TO_VERIFY"
+    assert body["finding"] == "No batch number was found on this side"
 
 
 def test_a_qr_code_is_shown_and_compared(client, monkeypatch):

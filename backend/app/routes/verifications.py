@@ -109,7 +109,8 @@ class HistoryFilter(BaseModel):
 Filter = Annotated[HistoryFilter, Depends()]
 
 
-def _typed_fields(
+async def _typed_fields(
+    request: Request,
     medicine_name: Annotated[str | None, Form(max_length=150)] = None,
     composition: Annotated[str | None, Form(max_length=150)] = None,
     batch_number: Annotated[str | None, Form(max_length=100)] = None,
@@ -131,7 +132,9 @@ def _typed_fields(
         "manufacturing_date": manufacturing_date,
         "expiry_date": expiry_date,
     }
-    return {name: value for name, value in given.items() if value is not None}
+    # FastAPI hands over None for an empty field too, as if it had been left out.
+    sent = await request.form()
+    return {name: value or "" for name, value in given.items() if name in sent}
 
 
 @contextmanager
