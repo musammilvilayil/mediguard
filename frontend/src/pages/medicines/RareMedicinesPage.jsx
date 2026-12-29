@@ -26,15 +26,19 @@ const STATUSES = [
 /** A curated list of medicines. It searches names of medicines, never diseases. */
 export default function RareMedicinesPage() {
   const [params, setParams] = useSearchParams();
-  const filters = Object.fromEntries(FILTERS.map((name) => [name, params.get(name) ?? ""]));
+  const filtersIn = (from) => Object.fromEntries(FILTERS.map((name) => [name, from.get(name) ?? ""]));
+  const filters = filtersIn(params);
   const offset = Math.max(0, Number(params.get("offset")) || 0);
   const known = useRequest(getRareFilters, []);
   const request = useRequest(
     (signal) => findRareMedicines({ ...filters, limit: PAGE, offset }, signal),
     [params.toString()],
   );
-  const apply = (changes) =>
-    setParams(Object.entries({ ...filters, ...changes }).filter(([, value]) => value));
+  // The page follows its address a moment later. A second filter chosen in that moment must not undo the first.
+  const apply = (changes) => {
+    const now = filtersIn(new URLSearchParams(window.location.search));
+    setParams(Object.entries({ ...now, ...changes }).filter(([, value]) => value));
+  };
   const field = (name) => ({ value: filters[name], onChange: (event) => apply({ [name]: event.target.value }) });
   const countries = known.data?.countries ?? [];
 
@@ -42,15 +46,19 @@ export default function RareMedicinesPage() {
     <Page
       title="Rare Disease-Related Medicines"
       intro="A selected list of medicines used in rare diseases, with their status in India and in other regions."
+      head={
+        <>
+          <Sections />
+          <SearchBox
+            label="Medicine, brand, generic name or active ingredient"
+            hint="Search for a medicine. Names of diseases are not searched."
+            value={filters.q}
+            rare
+            onSearch={(q) => apply({ q })}
+          />
+        </>
+      }
     >
-      <Sections />
-      <SearchBox
-        label="Medicine, brand, generic name or active ingredient"
-        hint="Search for a medicine. Names of diseases are not searched."
-        value={filters.q}
-        rare
-        onSearch={(q) => apply({ q })}
-      />
       <div className="filters row">
         <FormField label="Manufacturer" as="select" {...field("manufacturer")}>
           <option value="">Any manufacturer</option>

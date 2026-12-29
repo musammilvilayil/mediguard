@@ -174,45 +174,41 @@ tbody th {
 
 /* --- Start pages --- */
 
-.quick-check {
-  padding-block: 0;
+/* The two ways to start: with a package, or with a name. */
+.page > .two-ways {
+  grid-column: full;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.quick-check .viewfinder {
-  min-block-size: 0;
-  gap: 1rem;
-  padding: 2.75rem 1.75rem;
-}
-
-.quick-check .viewfinder .big {
-  min-height: 2.75rem;
-  padding-inline: 1.125rem;
-  font-size: 1rem;
-}
-
-.page > .band.quick-check {
-  background: var(--wall);
-}
-
-.band.quick-check .viewfinder {
-  min-block-size: clamp(20rem, 52vh, 28rem);
+.two-ways > * {
+  display: grid;
   gap: 1.25rem;
-  margin-block: 1rem 3rem;
+  align-content: start;
+  justify-items: start;
+  padding: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 4vw, 4rem) clamp(2.5rem, 5vw, 4.5rem) var(--gutter);
+  background: var(--package);
 }
 
-.band.quick-check h1 {
-  font-size: clamp(3rem, 1.5rem + 5vw, 5.75rem);
-  font-weight: 840;
+.two-ways > * + * {
+  padding-inline: clamp(1.5rem, 4vw, 4rem) var(--gutter);
+  background: var(--record);
 }
 
-.band.quick-check p {
+.two-ways :is(h1, h2) {
+  font-size: clamp(2.5rem, 1.25rem + 3.4vw, 4.25rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.two-ways p {
+  max-inline-size: 38ch;
   font-size: 1.1875rem;
 }
 
-.band.quick-check .viewfinder .big {
-  min-height: 3.5rem;
-  padding-inline: 1.625rem;
-  font-size: 1.1875rem;
+.two-ways .search-box {
+  inline-size: 100%;
 }
 
 .photo-cards {
@@ -273,25 +269,6 @@ tbody th {
   padding: 1rem 1.25rem;
   background: var(--surface);
   border-radius: var(--radius);
-}
-
-.desk {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--gap) clamp(1.5rem, 3vw, 3rem);
-  align-items: start;
-}
-
-.desk-side {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.look-up {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.625rem;
-  align-items: end;
 }
 
 .queue ul {
@@ -369,15 +346,15 @@ tbody th {
 }
 
 .facts-row a:hover {
-  border-block-start-color: var(--marker-strong);
+  border-block-start-color: var(--link);
 }
 
 .facts-row strong {
   font-family: var(--display);
-  font-size: clamp(3rem, 2.25rem + 2vw, 4.25rem);
-  font-weight: 820;
-  font-stretch: 75%;
-  line-height: 0.95;
+  font-size: clamp(2.75rem, 2rem + 2vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
 }
 
 .activity {
@@ -518,7 +495,7 @@ tbody th {
   padding: 0.75rem 1rem;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: 0 6px 22px rgb(43 22 80 / 0.22);
+  box-shadow: 0 6px 22px rgb(18 32 63 / 0.22);
 }
 
 .chart-tooltip ul {
@@ -633,16 +610,6 @@ tbody th {
   justify-self: start;
 }
 
-.role-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.role-form select {
-  inline-size: auto;
-}
-
 .editor {
   padding: clamp(1rem, 2.5vw, 1.5rem);
   background: var(--surface);
@@ -674,7 +641,6 @@ tbody th {
 .records h2 {
   font-family: inherit;
   font-size: 1.0625rem;
-  font-stretch: normal;
   word-spacing: normal;
   letter-spacing: 0;
 }
@@ -698,7 +664,7 @@ tbody th {
 }
 
 .record-toggle[aria-expanded="true"] {
-  box-shadow: inset 4px 0 var(--marker-strong);
+  box-shadow: inset 4px 0 var(--link);
 }
 
 .record-toggle .aside {
@@ -722,10 +688,20 @@ tbody th {
 /* --- Narrow screens --- */
 
 @media (max-width: 60rem) {
-  .desk,
   .chart-desk,
   .waiting {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 64rem) {
+  .page > .two-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .two-ways > *,
+  .two-ways > * + * {
+    padding: 1.75rem var(--edge) 2.25rem;
   }
 }
 

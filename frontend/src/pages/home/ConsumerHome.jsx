@@ -1,9 +1,10 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { Loaded } from "../../components/Feedback.jsx";
 import PhotoThumb from "../../components/PhotoThumb.jsx";
 import ResultMark from "../../components/ResultMark.jsx";
+import SearchBox from "../../components/SearchBox.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
 import { getHistory, getMyReports, getMyReviews, getReviewCounts } from "../../services/api.js";
 import {
@@ -20,13 +21,24 @@ import LatestMessages from "./LatestMessages.jsx";
 import QuickCheck from "./QuickCheck.jsx";
 import ReviewNumbers from "./ReviewNumbers.jsx";
 
-/** One thing to do, then what became of the requests and the earlier verifications. */
+/** The two ways to start, then what became of the requests and the earlier verifications. */
 export default function ConsumerHome() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   return (
     <div className="page">
       <title>Dashboard · MediGuard</title>
-      <QuickCheck heading="h1" />
+      <div className="two-ways">
+        <QuickCheck />
+        <section>
+          <h2>Look up a medicine</h2>
+          <SearchBox
+            label="Medicine, brand or active ingredient"
+            value=""
+            onSearch={(words) => navigate(words ? `/medicines?q=${encodeURIComponent(words)}` : "/medicines")}
+          />
+        </section>
+      </div>
       {user.role === "HEALTHCARE_PROFESSIONAL" && (
         <p className="note">
           <strong>{APPROVALS[user.approval_status]}.</strong>{" "}

@@ -1,5 +1,13 @@
 // The parts of the site, for the header, the phone menu and the administration.
 
+const BOTH = ["/", "/login", "/register"];
+
+/** What a page is about: the package in your hand, the records, or the two together. */
+export function sideOf(pathname) {
+  if (BOTH.includes(pathname)) return "both";
+  return /^\/(medicines|about|admin)|\/prices$/.test(pathname) ? "record" : "package";
+}
+
 /** Open to everybody. [address, name, short name for the phone, icon] */
 export const TOOLS = [
   ["/check", "AI Verification", "Verify", "check"],

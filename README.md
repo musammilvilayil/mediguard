@@ -272,5 +272,5 @@ project stands.
   [Italian-OTC-medicines](https://huggingface.co/datasets/mennox/Italian-OTC-medicines) on Hugging Face, Apache 2.0.
 - **YOLOv8** by Ultralytics is under **AGPL-3.0**. Offering this app to others over a network means publishing its
   source code under the same license, or buying a license from Ultralytics.
-- **RapidOCR** is under Apache 2.0, and the **Atkinson Hyperlegible** and **Archivo** typefaces under the SIL
-  Open Font License. The tablet strip on the website was drawn for this project with three.js.
+- **RapidOCR** is under Apache 2.0, and the **Atkinson Hyperlegible** and **Gabarito** typefaces under the SIL
+  Open Font License. The medicine boxes on the website were drawn for this project in CSS.

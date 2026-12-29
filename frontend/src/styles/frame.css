@@ -20,8 +20,21 @@
   inset-block-start: 1rem;
 }
 
+/* The head of a page has the colour of what it is about. */
+[data-side="package"] {
+  --head: var(--package);
+}
+
+[data-side="record"] {
+  --head: var(--record);
+}
+
+[data-side="both"] {
+  --head: linear-gradient(90deg, var(--package) 50%, var(--record) 50%);
+}
+
 .site-header {
-  background: var(--wall);
+  background: var(--head);
   view-transition-name: site-header;
 }
 
@@ -40,10 +53,9 @@
 
 .brand {
   font-family: var(--display);
-  font-size: 1.875rem;
-  font-weight: 860;
-  font-stretch: 75%;
-  letter-spacing: -0.01em;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 
@@ -78,17 +90,13 @@
   font-weight: 720;
 }
 
-/* A tablet lies under the page you are on. */
 .bar a[aria-current="page"]:not(.brand, .button)::after {
   content: "";
   position: absolute;
-  inset-block-end: 0.6875rem;
-  inset-inline-start: calc(50% - 0.75rem);
-  inline-size: 1.5rem;
-  block-size: 0.5rem;
-  background: var(--marker);
-  border: 1.5px solid var(--ink);
-  border-radius: 1rem;
+  inset-block-end: 1rem;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--ink);
 }
 
 .bell {
@@ -138,7 +146,6 @@
 
 .who-am-i span {
   display: block;
-  color: var(--ink-soft);
 }
 
 .account :is(a, button) {
@@ -223,21 +230,38 @@ main {
   padding-block: clamp(1.25rem, 0.75rem + 2.5vw, 2.75rem) clamp(1.75rem, 1.25rem + 2vw, 3rem);
 }
 
-/* The head of a page lies on the pink of the header, which ends in a torn edge. */
 .page > .page-head {
   position: relative;
-  background: var(--wall);
-  box-shadow: 0 0 0 100vmax var(--wall);
-  clip-path: inset(0 -100vmax);
+  z-index: 1;
+}
+
+.page > .page-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: var(--head);
 }
 
 .page-head .lead {
   color: var(--ink);
-}
-
-.page-head .lead {
   max-inline-size: 58ch;
   margin-block-start: 0.75rem;
+}
+
+.page-head-more {
+  display: grid;
+  gap: 1.25rem;
+  flex-basis: 100%;
+}
+
+/* On the two strong colours only ink is dark enough. */
+:is(.page-head, .choose, .two-ways, .entrance) :is(a:not(.button, .choice a), .hint, .aside) {
+  color: var(--ink);
+}
+
+:is(.page-head, .choose, .two-ways, .entrance) .quiet {
+  border-color: var(--ink);
 }
 
 .loaded {
@@ -272,6 +296,13 @@ section > :is(button, .button) {
 .tabs,
 .sheet {
   display: none;
+}
+
+@media (max-width: 64rem) {
+  /* One colour above the other instead of beside it. */
+  [data-side="both"] {
+    --head: var(--package);
+  }
 }
 
 @media (max-width: 75rem) {
@@ -318,13 +349,13 @@ section > :is(button, .button) {
   }
 
   .tabs :focus-visible {
-    outline-color: var(--marker);
+    outline-color: var(--package);
     outline-offset: -3px;
   }
 
   .tabs [aria-current="page"] {
     font-weight: 700;
-    color: var(--marker);
+    color: var(--package);
   }
 
   .site-footer {
@@ -350,7 +381,7 @@ section > :is(button, .button) {
   }
 
   .sheet::backdrop {
-    background: rgb(43 22 80 / 0.6);
+    background: rgb(18 32 63 / 0.6);
   }
 
   .sheet ul {
@@ -369,7 +400,7 @@ section > :is(button, .button) {
   }
 
   .sheet a[aria-current="page"] {
-    box-shadow: inset 4px 0 var(--marker-strong);
+    box-shadow: inset 4px 0 var(--link);
     padding-inline-start: 0.875rem;
   }
 }

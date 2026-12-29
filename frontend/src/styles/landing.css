@@ -4,32 +4,38 @@
   row-gap: clamp(4rem, 2.5rem + 6vw, 8rem);
 }
 
-/* --- The box on the table --- */
+/* --- The photo and what the app does with it --- */
 
-.page > .table-top {
-  position: relative;
-  overflow: hidden;
-  background: #c9c1b5;
-}
-
-:is(.landing > .demo-result, .landing > .table-top) {
+.page > .scan-demo {
+  grid-column: full;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
   margin-block-start: calc(-1 * clamp(4rem, 2.5rem + 6vw, 8rem));
+  background: var(--surface);
 }
 
 .table-photo {
-  grid-column: full !important;
-  grid-row: 1;
+  position: relative;
+  overflow: hidden;
+  container-type: size;
 }
 
+/* The box stands right of the middle of the photo, and here in the middle. */
 .table-photo .marked-photo {
-  inline-size: 100%;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: max(172cqi, 219cqb);
+  max-inline-size: none;
+  aspect-ratio: 2400 / 1100;
+  translate: -70.5% -50%;
   border-radius: 0;
 }
 
 .table-photo img {
   inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
   max-block-size: none;
-  aspect-ratio: 2400 / 1100;
 }
 
 .table-photo .scan > span {
@@ -46,50 +52,31 @@
   }
 }
 
-.opening {
+.demo-words {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.125rem;
+  align-content: center;
+  padding: 3rem var(--gutter) 3rem clamp(1.5rem, 4vw, 4rem);
 }
 
-.opening h2 {
-  font-size: clamp(2.75rem, 1rem + 4.4vw, 5rem);
-  font-weight: 820;
-  line-height: 0.94;
+.demo-words h2 {
+  font-size: clamp(2.125rem, 1.25rem + 1.6vw, 3rem);
 }
 
-.opening .lead {
-  max-inline-size: 30ch;
-  color: var(--ink);
+.demo-words .choice label:not(:has(:checked)) {
+  background: var(--hover);
 }
 
-@media (min-width: 64.01rem) {
-  .opening {
-    grid-row: 1;
-    align-self: center;
-    inline-size: 40%;
-    z-index: 1;
-  }
-}
-
-/* --- What was read and compared --- */
-
-.demo-result {
-  color: var(--ink);
-  background: var(--surface);
-}
-
-.demo-result > div {
+.demo-details {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.25rem clamp(1.5rem, 3vw, 3rem);
+  gap: 2px;
+}
+
+.demo-detail {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
   align-items: center;
-  padding-block: 1.5rem;
-}
-
-.demo-result dl:not(.pair) {
-  display: grid;
-  grid-template-columns: 1.35fr 1.1fr 1fr 1fr;
-  gap: 1rem clamp(1rem, 2vw, 2rem);
 }
 
 .demo-detail > dt {
@@ -108,39 +95,85 @@
   scale: 1;
 }
 
+.demo-detail .pair {
+  border-radius: 0;
+}
+
+.demo-detail:first-child .pair {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.demo-detail:last-child .pair {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
 .demo-detail .pair > div {
-  grid-template-columns: 4rem minmax(0, 1fr);
+  padding: 0.4375rem 1rem 0.5rem;
+  transition: background-color 0.3s;
+}
+
+/* The two columns are named once, above the first line. */
+.demo-detail:not(:first-child) .pair dt {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.demo-detail .pair dd {
+  font-size: 1.1875rem;
   opacity: 0;
   transition: opacity 0.3s;
 }
 
-.demo-detail:not([data-stage="waiting"]) .pair > div:first-child,
-.demo-detail[data-stage="compared"] .pair > div {
+/* A name must not break in the middle. */
+@container (max-width: 31rem) {
+  .demo-detail {
+    grid-template-columns: 8.75rem minmax(0, 1fr);
+  }
+
+  .demo-detail > dt {
+    font-size: 0.9375rem;
+  }
+
+  .demo-detail .pair > div {
+    padding-inline: 0.625rem 0.25rem;
+  }
+
+  .demo-detail .pair dd {
+    font-size: 1rem;
+  }
+}
+
+.demo-detail:not([data-stage="waiting"]) .pair > div:first-child dd,
+.demo-detail[data-stage="compared"] .pair dd {
   opacity: 1;
 }
 
-.demo-detail .pair dd {
-  font-size: 1.125rem;
-  white-space: nowrap;
-}
-
-.demo-detail mark {
+.demo-detail:not([data-stage="compared"]) mark {
+  color: inherit;
   background: none;
-  transition: background-color 0.3s;
 }
 
-.demo-detail[data-stage="compared"] mark {
-  background: var(--marker);
+.demo-detail[data-stage="compared"][data-tone="suspicious"] .pair > div {
+  background: var(--package);
+}
+
+.demo-detail[data-stage="compared"][data-tone="suspicious"] .pair > div:last-child {
+  background: var(--record);
 }
 
 .demo-verdict {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-inline-size: 13.5rem;
-  padding: 1rem 1.25rem;
-  font-size: 1.3125rem;
-  font-weight: 740;
+  padding: 0.875rem 1.25rem;
+  margin-inline-start: 11rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.2;
   letter-spacing: -0.015em;
   color: #fff;
   background: var(--unable-band);
@@ -169,22 +202,6 @@
   fill: #fff;
 }
 
-.demo-result .choice {
-  grid-column: 1 / -1;
-  align-items: center;
-}
-
-.demo-result legend {
-  float: inline-start;
-  padding: 0;
-  margin-inline-end: 0.75rem;
-  color: var(--ink-soft);
-}
-
-.demo-result .choice label:not(:has(:checked)) {
-  background: var(--paper);
-}
-
 /* --- The sections below --- */
 
 .landing h2 {
@@ -197,36 +214,53 @@
   max-inline-size: 58ch;
 }
 
-.difference {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 2rem clamp(2rem, 5vw, 5rem);
-  align-items: center;
-}
-
-.difference > div:last-child {
+/* Left what you do with a package, right what you do with a name. */
+.page > .places {
+  grid-column: full;
   display: grid;
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.difference .print {
-  font-size: clamp(3.75rem, 11.4vw, 10.5rem);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.06em;
+.places > div {
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+  padding: clamp(3rem, 6vw, 5.5rem) clamp(1.5rem, 4vw, 4rem) clamp(3rem, 6vw, 5.5rem) var(--gutter);
+  background: var(--head);
 }
 
-.difference .print p {
-  max-inline-size: none;
-  white-space: nowrap;
+.places > div + div {
+  padding-inline: clamp(1.5rem, 4vw, 4rem) var(--gutter);
 }
 
-.difference .print p:last-child {
-  color: #8a7594;
+.places h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
-.difference mark {
-  padding-inline-end: 0.06em;
+.places p {
+  max-inline-size: 40ch;
+}
+
+.places a {
+  display: block;
+  inline-size: fit-content;
+  margin-block-end: 0.25rem;
+  font-family: var(--display);
+  font-size: clamp(2.125rem, 1rem + 3.2vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  word-spacing: -0.06em;
   color: var(--ink);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+  text-decoration-color: rgb(18 32 63 / 0.35);
+}
+
+.places a:hover {
+  text-decoration-color: var(--ink);
 }
 
 .answers-band {
@@ -268,10 +302,11 @@
   align-items: center;
   gap: 0.25em;
   font-family: var(--display);
-  font-size: clamp(2.5rem, 1.25rem + 4.6vw, 5.5rem);
-  font-weight: 840;
-  font-stretch: 75%;
-  line-height: 0.95;
+  font-size: clamp(2.375rem, 1.25rem + 3.6vw, 4.75rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  word-spacing: -0.06em;
 }
 
 .big-answers dt .tone-icon {
@@ -285,7 +320,7 @@
   font-size: 1.1875rem;
 }
 
-/* One date on its way from the box to the answer. The line is the way it goes. */
+/* One date on its way from the box to the answer. */
 .four-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -309,21 +344,12 @@
 .step-view {
   position: relative;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   block-size: 13rem;
   padding: 1rem;
   background: var(--surface);
   border-radius: var(--radius);
-}
-
-.four-steps li:not(:last-child) .step-view::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 100%;
-  inset-block-start: calc(50% - 2px);
-  inline-size: clamp(1.25rem, 2.5vw, 2rem);
-  block-size: 4px;
-  background: var(--marker-strong);
 }
 
 .step-view:has(.step-photo) {
@@ -349,7 +375,7 @@
   display: block;
   inline-size: min(100%, 13rem);
   aspect-ratio: var(--shape);
-  background-color: var(--marker);
+  background-color: var(--package);
   background-blend-mode: multiply;
   background-repeat: no-repeat;
   border-radius: 0.25rem;
@@ -386,6 +412,16 @@
 .step-pair {
   display: grid;
   gap: 1rem;
+  inline-size: 100%;
+}
+
+.step-pair .pair > div {
+  padding: 0.5rem 0.625rem 0.625rem;
+}
+
+.step-pair .pair dd {
+  font-size: 1.0625rem;
+  white-space: nowrap;
 }
 
 .photo-pair {
@@ -456,9 +492,8 @@
 
 .limits h2 {
   max-inline-size: 18ch;
-  font-size: clamp(3rem, 1.5rem + 5.6vw, 6.5rem);
-  font-weight: 840;
-  line-height: 0.9;
+  font-size: clamp(2.75rem, 1.5rem + 4.6vw, 5.75rem);
+  line-height: 0.94;
 }
 
 .limits > div {
@@ -483,29 +518,11 @@
 /* Sections settle as they come into view. Where this is not supported, they just stand there. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .difference .print mark {
-      background-color: transparent;
-      background-image: linear-gradient(var(--marker) 0 0);
-      background-repeat: no-repeat;
-      animation: swipe linear both;
-      animation-timeline: view();
-      animation-range: cover 25% cover 45%;
-    }
-
     .big-answers dt {
       animation: settle linear both;
       animation-timeline: view();
       animation-range: entry 10% entry 110%;
     }
-  }
-}
-
-@keyframes swipe {
-  from {
-    background-size: 0% 100%;
-  }
-  to {
-    background-size: 100% 100%;
   }
 }
 
@@ -519,24 +536,31 @@
 /* --- Sign in and create an account --- */
 
 .page > .entrance {
-  --line-strong: #755d80;
-  --line: #cf958b;
-  padding-block-end: clamp(3rem, 6vw, 6rem);
-  margin-block-end: calc(-1 * clamp(3.5rem, 2rem + 5vw, 6rem));
-  background: var(--wall);
-  grid-column: full !important;
+  grid-column: full;
   display: grid;
-  grid-template-columns: subgrid;
-  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  min-block-size: calc(100svh - 4.5rem);
+  margin-block-end: calc(-1 * clamp(3.5rem, 2rem + 5vw, 6rem));
+  background: linear-gradient(90deg, var(--package) 50%, var(--record) 50%);
 }
 
-.entrance > div {
-  grid-column: content;
-  display: grid;
-  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: center;
-  padding-block: clamp(2rem, 1rem + 4vw, 4.5rem) 0;
+.entrance > .entrance-form {
+  max-inline-size: calc(27rem + var(--gutter) + 2rem);
+  padding: 2rem 2rem 4rem var(--gutter);
+}
+
+.entrance > .pack {
+  justify-self: center;
+  font-size: min(1.6vw, 2rem);
+}
+
+.entrance :is(input, select, textarea) {
+  border-color: var(--ink);
+}
+
+.entrance .field-error {
+  color: #6d0b19;
 }
 
 .entrance form,
@@ -546,6 +570,7 @@
 }
 
 .entrance .lead {
+  margin-block-start: 0.75rem;
   color: var(--ink);
 }
 
@@ -557,7 +582,7 @@
   gap: 0.75rem;
   max-inline-size: 27rem;
   padding-block-start: 1.5rem;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--ink);
 }
 
 .demo-accounts h2 {
@@ -573,85 +598,56 @@
 }
 
 .demo-accounts [aria-pressed="true"] {
-  background: var(--marker-tint);
-  border-color: var(--ink);
+  color: #fff;
+  background: var(--ink);
 }
 
 .entrance button[type="submit"] {
   min-height: 3.25rem;
 }
 
-.entrance .strip {
-  rotate: 5deg;
-}
-
 /* --- Narrow screens --- */
 
 @media (max-width: 64rem) {
-  .page > .table-top {
-    background: var(--paper);
-  }
-
-  .opening {
-    grid-row: 1;
-    padding-block: 2rem 1.5rem;
-  }
-
-  .opening .lead {
-    max-inline-size: 40ch;
-  }
-
-  .table-photo {
-    grid-row: 2;
-  }
-
-  .table-photo .marked-photo {
-    inline-size: 150vw;
-    max-inline-size: none;
-    margin-inline-start: -50vw;
-  }
-
-  .table-photo .marked-photo > img {
-    max-inline-size: none;
-  }
-
-  .demo-result > div,
-  .difference,
+  .page > .scan-demo,
+  .page > .places,
   .last-step {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .demo-result dl:not(.pair) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .table-photo {
+    aspect-ratio: 1.25;
+  }
+
+  .demo-words {
+    padding: 2rem var(--edge) 2.5rem;
+  }
+
+  .places > div,
+  .places > div + div {
+    padding: 2.5rem var(--edge);
   }
 
   .four-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .four-steps li:nth-child(2) .step-view::after {
-    display: none;
+  .page > .entrance {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--package);
   }
 
-  .demo-verdict {
-    justify-self: start;
+  .entrance > .entrance-form {
+    max-inline-size: 30rem;
+    padding-inline: var(--edge);
   }
 
-  .entrance > div {
-    grid-template-columns: minmax(0, 30rem);
-  }
-
-  .entrance .strip {
+  .entrance > .pack {
     display: none;
   }
 }
 
 @media (max-width: 48rem) {
-  .table-photo .marked-photo {
-    inline-size: 188vw;
-    margin-inline-start: -82.5vw;
-  }
-
   .photo-pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -683,24 +679,23 @@
   .step-view {
     block-size: 11rem;
   }
-
-  .four-steps li:not(:last-child) .step-view::after {
-    display: none;
-  }
 }
 
-@media (max-width: 30rem) {
-  .demo-result dl:not(.pair) {
+@media (max-width: 34rem) {
+  .demo-detail {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+  }
+
+  .demo-detail > dt {
+    padding-block: 0.5rem 0.25rem;
+  }
+
+  .demo-detail .pair,
+  .demo-detail:is(:first-child, :last-child) .pair {
+    border-radius: var(--radius);
   }
 
   .demo-verdict {
-    justify-self: stretch;
-  }
-
-  .demo-result legend {
-    float: none;
-    margin-block-end: 0.5rem;
+    margin-inline-start: 0;
   }
 }

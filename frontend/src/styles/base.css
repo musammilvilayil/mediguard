@@ -1,44 +1,43 @@
-/* The colours of a tablet strip: calamine pink, silver foil, the violet ink of the batch stamp, and
-   tablets. A tablet is always something to press.
-   Archivo is set narrow and heavy, like the names on a foil. Atkinson Hyperlegible keeps 0 and O,
-   1 and l, 8 and B apart, which batch numbers depend on. Its mono cut lines up print and record,
-   character by character. */
+/* Two colours carry the app. Apricot is the package in your hand, blue is the record of it. Where
+   both are on a page, the package is on the left. What differs is set white on ink.
+   Gabarito is round and plain, like the names on a box. Atkinson Hyperlegible keeps 0 and O, 1 and
+   l, 8 and B apart, which batch numbers depend on. Its mono cut lines up package and record. */
 :root {
   color-scheme: light;
-  --ink: #2b1650;
-  --ink-raised: #44297a;
-  --ink-soft: #57456f;
-  --on-ink-soft: #d3c5e8;
-  --wall: #eab8ae;
-  --paper: #f7e4df;
+  --ink: #12203f;
+  --ink-raised: #263c70;
+  --ink-soft: #495777;
+  --on-ink-soft: #bccae4;
+  --paper: #f3f6fa;
   --surface: #ffffff;
-  --hover: #fbeee9;
-  --line: #e4cfd0;
-  --line-strong: #8d7794;
-  --link: #53289f;
+  --hover: #e7eef7;
+  --line: #d2dce9;
+  --line-strong: #6f7e99;
+  --link: #1f47b8;
 
-  /* Tablets: the one main action on a screen, and print the app has read. */
-  --marker: #ffb638;
-  --marker-strong: #f0980f;
-  --marker-tint: #ffecc9;
-  --foil: #c3c8d0 url("/strip/foil.webp") center / cover;
+  --package: #ffb066;
+  --package-tint: #ffedd8;
+  --package-strong: #cf6a16;
+  --record: #a9d3f0;
+  --record-tint: #e1f0fb;
 
   /* Reserved for results. Always shown with a shape and words. */
   --genuine: #00704f;
-  --genuine-tint: #d9efe5;
-  --suspicious: #bf360c;
-  --suspicious-tint: #ffe3d6;
+  --genuine-tint: #d8efe5;
+  --suspicious: #b8142c;
+  --suspicious-tint: #fde4e3;
   --unable: #6f7787;
-  --unable-tint: #e6e7ec;
+  --unable-tint: #e4e8ee;
   --unable-band: #454c5e;
-  --error: #9d210d;
+  --error: #a01226;
 
-  --radius: 0.5rem;
+  --radius: 0.625rem;
   --gap: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
   --edge: clamp(1rem, 4vw, 3rem);
   --content: 76rem;
+  --gutter: max(var(--edge), (100vw - var(--content)) / 2); /* from the screen to the content */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --display: "Archivo Variable", "Atkinson Hyperlegible Next Variable", sans-serif;
+  --display: "Gabarito Variable", "Atkinson Hyperlegible Next Variable", sans-serif;
   --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
 
   font-family: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
@@ -79,23 +78,22 @@ fieldset {
 h1,
 h2 {
   font-family: var(--display);
-  font-stretch: 75%;
-  word-spacing: 0.06em;
+  word-spacing: -0.06em;
   text-wrap: balance;
 }
 
 h1 {
   font-size: clamp(2.75rem, 1.75rem + 4vw, 5rem);
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.015em;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
 }
 
 h2 {
   font-size: clamp(1.625rem, 1.45rem + 0.8vw, 2.125rem);
-  font-weight: 740;
+  font-weight: 750;
   line-height: 1.08;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.02em;
 }
 
 h3 {
@@ -121,8 +119,9 @@ a:hover {
 }
 
 mark {
-  color: inherit;
-  background: var(--marker);
+  color: #fff;
+  background: var(--ink);
+  border-radius: 0.125em;
 }
 
 .lead {
@@ -201,24 +200,6 @@ button:active,
   scale: 0.98;
 }
 
-/* Pressed like a tablet: the lower edge goes in. */
-.main-action,
-.main-action:hover {
-  color: var(--ink);
-  background: var(--marker);
-  box-shadow: inset 0 -4px 0 var(--marker-strong);
-}
-
-.main-action:hover {
-  background: #ffc35a;
-}
-
-.main-action:active {
-  scale: 1;
-  translate: 0 2px;
-  box-shadow: inset 0 -1px 0 var(--marker-strong);
-}
-
 .quiet,
 .quiet:hover {
   color: var(--ink);
@@ -227,7 +208,7 @@ button:active,
 }
 
 .quiet:hover {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 button.danger {
@@ -362,7 +343,7 @@ textarea {
 
 .note {
   padding: 0.875rem 1.125rem;
-  background: var(--marker-tint);
+  background: var(--package-tint);
   border-radius: var(--radius);
 }
 

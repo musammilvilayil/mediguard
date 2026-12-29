@@ -29,60 +29,56 @@ export default function ScanDemo({ children }) {
   const stageOf = (index) => (step > FIELD_COUNT + index ? "compared" : step > index ? "read" : "waiting");
 
   return (
-    <>
-      <div className="band table-top">
-        <div className="table-photo">
-          <MarkedPhoto
-            key={demo.photo}
-            src={`/samples/${demo.photo}-wide.webp`}
-            alt={demo.alt}
-            fields={demo.fields}
-            stage={(field) => stageOf(demo.fields.indexOf(field))}
-            scanning={step === 0}
-            clip={BOX}
-          />
-        </div>
+    <section className="scan-demo">
+      <div className="table-photo">
+        <MarkedPhoto
+          key={demo.photo}
+          src={`/samples/${demo.photo}-wide.webp`}
+          alt={demo.alt}
+          fields={demo.fields}
+          stage={(field) => stageOf(demo.fields.indexOf(field))}
+          scanning={step === 0}
+          clip={BOX}
+        />
+      </div>
+      <div className="demo-words">
         {children}
+        <fieldset className="choice">
+          <legend className="visually-hidden">Choose a sample box</legend>
+          {DEMOS.map(({ photo, choice }, index) => (
+            <label key={photo}>
+              <input
+                type="radio"
+                name="demo"
+                checked={index === shown}
+                onChange={() => {
+                  setShown(index);
+                  setStep(still() ? LAST : 0);
+                }}
+              />
+              {choice}
+            </label>
+          ))}
+        </fieldset>
+        <dl className="demo-details">
+          {demo.fields.map((field, index) => (
+            <div key={field.field} className="demo-detail" data-stage={stageOf(index)} data-tone={TONES[field.status]}>
+              <dt>
+                {FIELDS[field.field]}
+                <ToneIcon tone={TONES[field.status]} />
+              </dt>
+              <dd>
+                <Pair field={field} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="demo-verdict" data-shown={step >= LAST} data-tone={RESULTS[demo.status].tone}>
+          <ToneIcon tone={RESULTS[demo.status].tone} />
+          {RESULTS[demo.status].label}
+        </p>
       </div>
-      <div className="band demo-result">
-        <div>
-          <dl>
-            {demo.fields.map((field, index) => (
-              <div key={field.field} className="demo-detail" data-stage={stageOf(index)} data-tone={TONES[field.status]}>
-                <dt>
-                  {FIELDS[field.field]}
-                  <ToneIcon tone={TONES[field.status]} />
-                </dt>
-                <dd>
-                  <Pair field={field} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="demo-verdict" data-shown={step >= LAST} data-tone={RESULTS[demo.status].tone}>
-            <ToneIcon tone={RESULTS[demo.status].tone} />
-            {RESULTS[demo.status].label}
-          </p>
-          <fieldset className="choice">
-            <legend>Sample box</legend>
-            {DEMOS.map(({ photo, choice }, index) => (
-              <label key={photo}>
-                <input
-                  type="radio"
-                  name="demo"
-                  checked={index === shown}
-                  onChange={() => {
-                    setShown(index);
-                    setStep(still() ? LAST : 0);
-                  }}
-                />
-                {choice}
-              </label>
-            ))}
-          </fieldset>
-        </div>
-      </div>
-    </>
+    </section>
   );
 }
 

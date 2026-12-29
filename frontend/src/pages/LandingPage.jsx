@@ -1,39 +1,23 @@
 import { Link } from "react-router";
 
+import Duel from "../components/Duel.jsx";
 import FourSteps from "../components/FourSteps.jsx";
 import ResultMark, { ToneIcon } from "../components/ResultMark.jsx";
 import SampleNotice from "../components/SampleNotice.jsx";
 import ScanDemo from "../components/ScanDemo.jsx";
-import Strip from "../components/Strip.jsx";
 
 /** The first page for visitors. People with an account see their own start page instead. */
 export default function LandingPage() {
   return (
     <div className="page landing">
       <title>MediGuard: verify a medicine package from a photo</title>
-      <div className="band hero">
-        <div>
-          <div className="hero-words">
-            <h1>Is it what it says?</h1>
-            <p className="lead">
-              Take a photo of a medicine package. MediGuard reads the batch number and the dates, and shows where they
-              differ from the records.
-            </p>
-            <Link to="/check" className="button main-action big">
-              Verify a medicine
-            </Link>
-          </div>
-          <Strip />
-        </div>
-      </div>
+      <Duel />
 
       <ScanDemo>
-        <div className="opening">
-          <h2>One wrong date is enough</h2>
-          <p className="lead">
-            This box says 2030. The record of its batch says 2028. Choose another sample box to see the other answers.
-          </p>
-        </div>
+        <h2>The app does it from a photo</h2>
+        <p className="lead">
+          It reads the print and puts each detail beside the record of that batch.
+        </p>
       </ScanDemo>
 
       <section>
@@ -41,23 +25,26 @@ export default function LandingPage() {
         <FourSteps />
       </section>
 
-      <section className="difference">
-        <div className="print" role="img" aria-label="Package 02/2030, record 02/2028">
-          <p>
-            02/20<mark>30</mark>
-          </p>
-          <p>
-            02/20<mark>28</mark>
-          </p>
+      <nav className="places" aria-label="What you can do here">
+        <div data-side="package">
+          <h2>With a package in your hand</h2>
+          <Place to="/check" name="Verify a package">
+            Take a photo of it and see whether the print fits the record.
+          </Place>
+          <Place to="/scan" name="Scan its code">
+            Read a QR code or barcode, and compare what is in it.
+          </Place>
         </div>
-        <div>
-          <h2>Two characters were changed on that box</h2>
-          <p>
-            The name and the batch number are right, so it is easy to miss. MediGuard puts the print above the
-            record and marks every character that differs.
-          </p>
+        <div data-side="record">
+          <h2>With only a name</h2>
+          <Place to="/medicines" name="Look up a medicine">
+            Its ingredients, what they are for, and other brands with the same ones.
+          </Place>
+          <Place to="/medicines/rare" name="Rare diseases">
+            Medicines for them, and where they are approved.
+          </Place>
         </div>
-      </section>
+      </nav>
 
       <section className="band answers-band">
         <h2>You get one of three answers</h2>
@@ -115,7 +102,7 @@ export default function LandingPage() {
       </section>
 
       <section className="last-step">
-        <h2>Have a package in your hand?</h2>
+        <h2>Check your medicine now</h2>
         <p className="actions">
           <Link to="/check" className="button main-action big">
             Verify a medicine
@@ -126,6 +113,15 @@ export default function LandingPage() {
         </p>
       </section>
     </div>
+  );
+}
+
+function Place({ to, name, children }) {
+  return (
+    <p>
+      <Link to={to}>{name}</Link>
+      {children}
+    </p>
   );
 }
 

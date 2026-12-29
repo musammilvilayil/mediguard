@@ -77,7 +77,7 @@
   list-style: none;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: 0 10px 34px rgb(43 22 80 / 0.24);
+  box-shadow: 0 10px 34px rgb(18 32 63 / 0.24);
 }
 
 .search-box li {
@@ -91,7 +91,7 @@
 
 .search-box li:hover,
 .search-box li[aria-selected="true"] {
-  background: var(--marker-tint);
+  background: var(--record-tint);
 }
 
 .search-box li .aside {
@@ -203,6 +203,7 @@
 }
 
 .code-camera::before {
+  --corner: #fff;
   inset: 12% max(12%, calc(50% - 14rem)) 24%;
   z-index: 1;
 }
@@ -226,7 +227,13 @@
   inline-size: 100%;
   padding: 1rem 1.25rem;
   text-align: start;
-  background: rgb(43 22 80 / 0.86);
+  color: #fff;
+  background: rgb(18 32 63 / 0.86);
+}
+
+.code-camera .quiet {
+  color: #fff;
+  border-color: #fff;
 }
 
 .scan-result {
@@ -323,14 +330,12 @@
   font-family: var(--display);
   font-size: clamp(2.125rem, 1.6rem + 1.6vw, 3.125rem);
   font-weight: 800;
-  font-stretch: 75%;
   line-height: 1;
 }
 
 .price-facts dd span {
   display: block;
   font-family: "Atkinson Hyperlegible Next Variable", sans-serif;
-  font-stretch: normal;
   font-size: 1rem;
   font-weight: 400;
   line-height: 1.4;
@@ -369,7 +374,7 @@ tbody th mark {
 }
 
 tr.scanned {
-  box-shadow: inset 4px 0 var(--marker-strong);
+  box-shadow: inset 4px 0 var(--link);
 }
 
 /* --- Expert reviews --- */
@@ -381,7 +386,7 @@ tr.scanned {
 .expert-offer {
   gap: 0.75rem;
   padding: clamp(1.25rem, 3vw, 1.75rem);
-  background: var(--marker-tint);
+  background: var(--package-tint);
   border-radius: var(--radius);
 }
 
@@ -406,7 +411,6 @@ tr.scanned {
   display: none;
 }
 
-/* One strip with a tablet for each step. */
 .review-steps {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -427,11 +431,6 @@ tr.scanned {
 
 .review-steps [data-state="done"] {
   color: var(--ink);
-}
-
-.review-steps .cell {
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
 }
 
 .case {
@@ -569,7 +568,7 @@ tr.scanned {
 }
 
 .messages [data-new] {
-  box-shadow: inset 4px 0 var(--marker-strong);
+  box-shadow: inset 4px 0 var(--link);
 }
 
 .messages h3 a {
@@ -606,9 +605,10 @@ tr.scanned {
 @media (min-width: 75.01rem) {
   .admin > .page > .page-head {
     padding-block-end: 0;
-    background: none;
-    box-shadow: none;
-    clip-path: none;
+  }
+
+  .admin > .page > .page-head::before {
+    content: none;
   }
 }
 
@@ -622,7 +622,6 @@ tr.scanned {
 :is(.admin-nav, .sheet) h2 {
   font-family: inherit;
   font-size: 0.9375rem;
-  font-stretch: normal;
   word-spacing: normal;
   font-weight: 620;
   letter-spacing: 0;
@@ -651,7 +650,7 @@ tr.scanned {
 
 .admin-nav a[aria-current="page"] {
   font-weight: 680;
-  background: var(--marker);
+  background: var(--record);
 }
 
 .wide-table {
@@ -858,14 +857,9 @@ td > div > .aside {
   }
 
   .review-steps li {
-    grid-template-columns: 3.25rem minmax(0, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.875rem;
     align-items: center;
     min-block-size: 3.75rem;
-  }
-
-  .review-steps .cell {
-    inline-size: 3.25rem;
-    block-size: 3.25rem;
   }
 }

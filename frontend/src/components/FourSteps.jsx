@@ -27,7 +27,7 @@ export default function FourSteps() {
           <span className="print">{expiry.read}</span>
         </div>
       </Step>
-      <Step title="You see what differs" text="Each detail stands above its record, with a clear answer and what to do next.">
+      <Step title="You see what differs" text="Each detail stands beside its record, with a clear answer and what to do next.">
         <div className="step-pair">
           <Pair field={expiry} />
           <ResultMark status="SUSPICIOUS" />

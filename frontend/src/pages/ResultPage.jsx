@@ -76,21 +76,19 @@ function Result({ check, user, role, onChanged }) {
   return (
     <div className="page result" data-tone={tone}>
       <title>{`${label} · MediGuard`}</title>
-      <header className="band verdict">
-        <div>
-          <h1>
-            <span className="status">
-              <ToneIcon tone={tone} />
-              {label}
-            </span>{" "}
-            {check.finding}
-          </h1>
-          <p className="lead">{check.explanation}</p>
-          <p className="what-next">
-            <strong>What to do next</strong>
-            {check.next_step} {check.recommendation}
-          </p>
-        </div>
+      <header className="verdict">
+        <h1>
+          <span className="status">
+            <ToneIcon tone={tone} />
+            {label}
+          </span>{" "}
+          {check.finding}
+        </h1>
+        <p className="lead">{check.explanation}</p>
+        <p className="what-next">
+          <strong>What to do next</strong>
+          {check.next_step} {check.recommendation}
+        </p>
       </header>
 
       <div className="result-photo">
@@ -120,6 +118,13 @@ function Result({ check, user, role, onChanged }) {
         </figure>
       </div>
 
+      {fields.length > 0 && !check.cleared && (
+        <section className="page-comparison">
+          <h2>Print and record</h2>
+          <Comparison fields={fields} photo={photo} edited={check.fields_edited_by_user} onPoint={setPointed} />
+        </section>
+      )}
+
       <div className="result-details">
         <div className="actions result-actions">
           {!check.cleared && (
@@ -134,50 +139,63 @@ function Result({ check, user, role, onChanged }) {
           )}
         </div>
         {check.verification_status === "SUSPICIOUS" && <ExpertReviewOffer check={check} user={user} role={role} />}
-        <section>
-          <h2>The package</h2>
-          <Facts
-            missing={check.cleared ? "Deleted on schedule" : "Not read"}
-            rows={[
-              ["Medicine name", read.medicine_name ?? check.ocr_medicine_name],
-              ["Manufacturer", read.manufacturer ?? check.record?.manufacturer],
-              ["Batch number", check.ocr_batch_number && <span className="print">{check.ocr_batch_number}</span>],
-              ["Manufacturing date", formatDay(check.ocr_manufacturing_date) || read.manufacturing_date],
-              ["Expiry date", formatDay(check.ocr_expiry_date) || read.expiry_date],
-              ["Verified on", formatMoment(check.verification_date)],
-              ["Verification ID", <span className="print">{verificationCode(check.verification_id)}</span>],
-            ]}
-          />
-          {check.medicine_id && (
-            <p>
-              <Link to={`/medicines/${check.medicine_id}`}>Information about this medicine</Link>
-            </p>
-          )}
-        </section>
-        {check.ingredients.length > 0 && <Ingredients check={check} />}
-        {!check.cleared && <Findings check={check} />}
-        {issues.length > 0 && !check.cleared && (
+        <div className="stack">
           <section>
-            <h2>{usable ? "For a clearer photo next time" : "Take the photo again"}</h2>
-            <ul className="tips">
-              {issues.map((issue) => (
-                <li key={issue.code}>{issue.tip}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {fields.length > 0 && !check.cleared && (
-          <section>
-            <h2>Print and record</h2>
-            <Comparison
-              fields={fields}
-              photo={photo}
-              edited={check.fields_edited_by_user}
-              onPoint={setPointed}
+            <h2>The package</h2>
+            <Facts
+              missing={check.cleared ? "Deleted on schedule" : "Not read"}
+              rows={[
+                ["Medicine name", read.medicine_name ?? check.ocr_medicine_name],
+                ["Manufacturer", read.manufacturer ?? check.record?.manufacturer],
+                ["Batch number", check.ocr_batch_number && <span className="print">{check.ocr_batch_number}</span>],
+                ["Manufacturing date", formatDay(check.ocr_manufacturing_date) || read.manufacturing_date],
+                ["Expiry date", formatDay(check.ocr_expiry_date) || read.expiry_date],
+                ["Verified on", formatMoment(check.verification_date)],
+                ["Verification ID", <span className="print">{verificationCode(check.verification_id)}</span>],
+              ]}
             />
+            {check.medicine_id && (
+              <p>
+                <Link to={`/medicines/${check.medicine_id}`}>Information about this medicine</Link>
+              </p>
+            )}
           </section>
-        )}
-        {fields.length === 0 && !check.cleared && <PhotoTips />}
+          {check.ingredients.length > 0 && <Ingredients check={check} />}
+        </div>
+        <div className="stack">
+          {!check.cleared && <Findings check={check} />}
+          {issues.length > 0 && !check.cleared && (
+            <section>
+              <h2>{usable ? "For a clearer photo next time" : "Take the photo again"}</h2>
+              <ul className="tips">
+                {issues.map((issue) => (
+                  <li key={issue.code}>{issue.tip}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {fields.length === 0 && !check.cleared && <PhotoTips />}
+          <section>
+            <h2>What this result can tell you</h2>
+            <p>
+              MediGuard compares print with records. It cannot see what is inside the package, and a careful copy
+              can carry the right name, batch number and dates. Only a laboratory or the manufacturer can confirm
+              a medicine.
+            </p>
+            {check.clear_date && (
+              <p>
+                The photo and the text read from it are deleted on {formatDay(check.clear_date.slice(0, 10))}, unless
+                a report about it is still open or a professional reviews it. The result stays.
+              </p>
+            )}
+            {!user && (
+              <p>
+                You can open this page in this browser tab until tomorrow.{" "}
+                <Link to="/register">Create an account</Link> to keep the verifications you make from now on.
+              </p>
+            )}
+          </section>
+        </div>
         <p>
           <Link to="/check" className="button main-action big">
             {usable || check.cleared ? "Verify another package" : "Retry with another image"}
@@ -185,26 +203,6 @@ function Result({ check, user, role, onChanged }) {
         </p>
         {role === "ADMIN" && <NotesSection check={check} onSaved={onChanged} />}
         <ReportSection check={check} user={user} onSaved={onChanged} />
-        <section>
-          <h2>What this result can tell you</h2>
-          <p>
-            MediGuard compares print with records. It cannot see what is inside the package, and a careful copy
-            can carry the right name, batch number and dates. Only a laboratory or the manufacturer can confirm
-            a medicine.
-          </p>
-          {check.clear_date && (
-            <p>
-              The photo and the text read from it are deleted on {formatDay(check.clear_date.slice(0, 10))}, unless
-              a report about it is still open or a professional reviews it. The result stays.
-            </p>
-          )}
-          {!user && (
-            <p>
-              You can open this page in this browser tab until tomorrow.{" "}
-              <Link to="/register">Create an account</Link> to keep the verifications you make from now on.
-            </p>
-          )}
-        </section>
       </div>
       <div id="complete-details" ref={details} className="complete-details" hidden={!complete}>
         {complete && !check.cleared && (

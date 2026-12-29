@@ -7,7 +7,7 @@ import Disclaimer from "../components/Disclaimer.jsx";
 import { useUnread } from "../hooks/useUnread.js";
 import { ROLES } from "../text.js";
 import { AdminLinks } from "./AdminLayout.jsx";
-import { OWN, TOOLS } from "./sections.js";
+import { OWN, sideOf, TOOLS } from "./sections.js";
 
 export default function AppLayout() {
   const { user, role, signOut } = useAuth();
@@ -42,7 +42,7 @@ export default function AppLayout() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="site-header">
+      <header className="site-header" data-side={sideOf(pathname)}>
         <div className="bar">
           <Link to="/" className="brand">
             MediGuard
@@ -73,7 +73,7 @@ export default function AppLayout() {
           </div>
         </div>
       </header>
-      <main id="main" ref={main} tabIndex={-1}>
+      <main id="main" ref={main} tabIndex={-1} data-side={sideOf(pathname)}>
         {/* The administration keeps its list of sections, so only its page changes. */}
         <ViewTransition
           key={pathname.startsWith("/admin") ? "/admin" : pathname}

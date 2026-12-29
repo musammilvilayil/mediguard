@@ -22,7 +22,7 @@ export default function CheckSteps({ step }) {
       <ol className="steps">
         {STEPS.map(({ label }, index) => (
           <li key={label} data-state={index < current ? "done" : index === current ? "now" : "next"}>
-            <span className="cell" />
+            <span className="twin" />
             <div>
               <p>{label}</p>
               {index === current && NOW[step] && <p className="aside">{NOW[step]}</p>}

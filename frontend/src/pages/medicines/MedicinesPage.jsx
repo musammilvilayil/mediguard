@@ -22,14 +22,18 @@ export default function MedicinesPage() {
     <Page
       title="Medicine Information Search"
       intro="Look up what a medicine contains, what it is approved for, and how to use it with care."
+      head={
+        <>
+          <Sections />
+          <SearchBox
+            label="Medicine, brand, generic name or active ingredient"
+            hint="Part of a name is enough."
+            value={query}
+            onSearch={(q) => setParams(q ? { q } : {})}
+          />
+        </>
+      }
     >
-      <Sections />
-      <SearchBox
-        label="Medicine, brand, generic name or active ingredient"
-        hint="Part of a name is enough."
-        value={query}
-        onSearch={(q) => setParams(q ? { q } : {})}
-      />
       {query.length < 2 ? (
         <section>
           <h2>Try one of these</h2>

@@ -6,6 +6,7 @@ import CheckSteps from "../components/CheckSteps.jsx";
 import DetailsForm from "../components/DetailsForm.jsx";
 import { ErrorNote } from "../components/Feedback.jsx";
 import MarkedPhoto from "../components/MarkedPhoto.jsx";
+import PackBox from "../components/PackBox.jsx";
 import Page from "../components/Page.jsx";
 import PhotoButtons, { problemWith } from "../components/PhotoButtons.jsx";
 import PhotoTips from "../components/PhotoTips.jsx";
@@ -13,6 +14,7 @@ import SampleNotice from "../components/SampleNotice.jsx";
 import SamplePhotos from "../components/SamplePhotos.jsx";
 import { useCheck, useReading } from "../hooks/useCheck.js";
 import { useFeatures } from "../hooks/useFeatures.js";
+import { SAMPLOMOL } from "../packs.js";
 import { takeChosen } from "../services/recent.js";
 import { count, FIELDS } from "../text.js";
 
@@ -134,20 +136,29 @@ function Choose({ onChoose, drop, problem }) {
   const { user } = useAuth();
   const { gemini, anonymous_hours: hours } = useFeatures();
   return (
-    <Page
-      title="AI Medicine Verification"
-      intro="A photo of the package is read, compared with the records and checked for signs that do not fit."
-    >
-      <div className="viewfinder" {...drop}>
-        <p className="lead">
-          Fit the name, the batch number and the dates in one photo. Hold the phone straight above it.
-        </p>
-        <PhotoButtons onChoose={onChoose} />
-        {problem && (
-          <p className="field-error" role="alert">
-            {problem}
+    <div className="page">
+      <title>AI Medicine Verification · MediGuard</title>
+      <div className="choose" {...drop}>
+        <div>
+          <h1>AI Medicine Verification</h1>
+          <p className="lead">
+            A photo of the package is read, compared with the records and checked for signs that do not fit.
           </p>
-        )}
+          <PhotoButtons onChoose={onChoose} />
+          {problem && (
+            <p className="field-error" role="alert">
+              {problem}
+            </p>
+          )}
+        </div>
+        <div className="frame">
+          <PackBox
+            box={SAMPLOMOL}
+            marked={["name", "batch", "made", "expires"]}
+            label="A sample box. Its name, batch number, manufacturing date and expiry date are marked."
+          />
+          <p>Fit the name, the batch number and the dates in one photo. Hold the phone straight above it.</p>
+        </div>
       </div>
       <SamplePhotos onChoose={onChoose} />
       <div className="columns">
@@ -173,7 +184,7 @@ function Choose({ onChoose, drop, problem }) {
         </section>
       </div>
       <SampleNotice />
-    </Page>
+    </div>
   );
 }
 

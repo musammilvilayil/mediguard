@@ -26,7 +26,7 @@
 }
 
 .marked-photo polygon {
-  fill: var(--marker);
+  fill: var(--package);
   stroke: transparent;
   stroke-width: 3px;
   stroke-linejoin: round;
@@ -80,7 +80,7 @@
 }
 
 .marked-photo polygon[data-active] {
-  fill: var(--marker);
+  fill: var(--package);
   fill-opacity: 0.55;
   mix-blend-mode: multiply;
 }
@@ -156,9 +156,9 @@
   inline-size: 38%;
   background: linear-gradient(
     90deg,
-    rgb(255 182 56 / 0),
-    rgb(255 182 56 / 0.28) 62%,
-    rgb(255 226 172 / 0.95) 97%,
+    rgb(255 176 102 / 0),
+    rgb(255 176 102 / 0.3) 62%,
+    rgb(255 226 190 / 0.95) 97%,
     #fff
   );
   animation: scan 2.2s ease-in-out infinite alternate;
@@ -175,27 +175,37 @@
 
 /* --- Choosing a photo --- */
 
-/* A frame of foil around the place for the package. */
+/* The corners of a camera frame around the place for the package. */
 .viewfinder {
+  --corner: var(--ink);
   position: relative;
   display: grid;
   gap: 1.5rem;
   place-content: center;
   justify-items: center;
-  min-block-size: clamp(20rem, 52vh, 30rem);
-  padding: clamp(2.75rem, 6vw, 5rem) clamp(2rem, 6vw, 5rem);
+  min-block-size: clamp(18rem, 46vh, 26rem);
+  padding: clamp(2rem, 5vw, 4rem);
   text-align: center;
-  background: var(--foil);
-  border-radius: 1.5rem;
+  background: var(--package-tint);
+  border-radius: var(--radius);
 }
 
-.viewfinder::before {
+.viewfinder::before,
+.frame::before {
   content: "";
   position: absolute;
-  inset: clamp(0.875rem, 2vw, 1.75rem);
-  background: var(--surface);
-  border-radius: 0.875rem;
-  box-shadow: inset 0 0.375rem 1rem rgb(43 22 80 / 0.28);
+  inset: 1.125rem;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--corner) 0 0) 0 0 / 2.25rem 4px,
+    linear-gradient(var(--corner) 0 0) 0 0 / 4px 2.25rem,
+    linear-gradient(var(--corner) 0 0) 100% 0 / 2.25rem 4px,
+    linear-gradient(var(--corner) 0 0) 100% 0 / 4px 2.25rem,
+    linear-gradient(var(--corner) 0 0) 0 100% / 2.25rem 4px,
+    linear-gradient(var(--corner) 0 0) 0 100% / 4px 2.25rem,
+    linear-gradient(var(--corner) 0 0) 100% 100% / 2.25rem 4px,
+    linear-gradient(var(--corner) 0 0) 100% 100% / 4px 2.25rem;
+  background-repeat: no-repeat;
 }
 
 .viewfinder > * {
@@ -209,6 +219,64 @@
 
 .viewfinder .actions {
   justify-content: center;
+}
+
+/* Choosing a photo: what to do on the left, what it should show on the right. */
+.page > .choose {
+  display: grid;
+  grid-column: full;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  padding: clamp(1.25rem, 0.75rem + 2.5vw, 2.75rem) var(--gutter) clamp(2.5rem, 5vw, 4.5rem);
+  background: var(--package);
+}
+
+.choose > div:first-child {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+.choose .lead {
+  max-inline-size: 38ch;
+  color: var(--ink);
+}
+
+.choose .field-error,
+.two-ways .field-error {
+  color: #6d0b19;
+}
+
+.frame {
+  --corner: var(--ink);
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  justify-items: center;
+  align-content: center;
+  padding: clamp(2.5rem, 4vw, 3.5rem) 1.5rem clamp(2rem, 3vw, 2.75rem);
+  container-type: inline-size;
+}
+
+.frame .pack {
+  --turn: 0deg;
+  --tilt: 0deg;
+  font-size: min(3.5cqi, 1.35rem);
+}
+
+.frame .pack-shadow {
+  display: none;
+}
+
+.frame .spot[data-marked] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.frame p {
+  max-inline-size: 36ch;
+  text-align: center;
 }
 
 .samples > div {
@@ -243,7 +311,7 @@
 }
 
 .samples button:hover {
-  background: var(--marker);
+  background: var(--package);
 }
 
 .samples span {
@@ -288,18 +356,13 @@
 
 .steps li {
   display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 1.125rem;
   align-items: center;
-  min-block-size: 4.75rem;
+  min-block-size: 4rem;
   font-size: 1.1875rem;
   color: var(--ink-soft);
   transition: color 0.2s;
-}
-
-.steps .cell {
-  inline-size: 4rem;
-  block-size: 4rem;
 }
 
 .steps [data-state="done"] {
@@ -326,7 +389,7 @@
 .scan-note {
   gap: 0.75rem;
   padding: 1rem 1.25rem 1.125rem;
-  background: var(--marker-tint);
+  background: var(--package-tint);
   border-radius: var(--radius);
 }
 
@@ -395,9 +458,9 @@
   font-size: 1.125rem;
 }
 
-/* Still exactly what the photo says: shown like print under a highlighter. */
+/* Still exactly what the package says, so it has the colour of the package. */
 .detail[data-state="read"] input:not(:focus) {
-  background: linear-gradient(var(--marker) 0 0) no-repeat 0 100% / 100% 4px var(--surface);
+  background: linear-gradient(var(--package-strong) 0 0) no-repeat 0 100% / 100% 4px var(--surface);
 }
 
 .detail .link {
@@ -429,40 +492,38 @@
   background: none;
 }
 
-/* --- One result --- */
+/* --- One result ---
+   The package on the left, the answer on the right, and below them every detail of the two. */
 
-.result > * {
-  grid-row: auto;
+.result {
+  row-gap: 0;
 }
 
 .result > .verdict {
-  grid-row: 1;
-  padding-block: clamp(2rem, 1.25rem + 3vw, 4rem);
-  color: #fff;
-  background: var(--tone);
-}
-
-.verdict > div {
+  grid-column: full;
   display: grid;
   gap: 1rem;
   align-content: center;
+  padding: clamp(2rem, 1.25rem + 3vw, 4rem) var(--gutter);
+  color: #fff;
+  background: var(--tone);
 }
 
 .verdict h1 {
   display: grid;
   gap: 0.75rem;
   max-inline-size: 17ch;
-  font-size: clamp(2.75rem, 1.75rem + 4vw, 5.25rem);
-  line-height: 0.94;
+  font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem);
 }
 
 .verdict .status {
   display: flex;
   align-items: center;
   gap: 0.35em;
-  font-size: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
-  font-weight: 740;
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+  font-weight: 750;
   line-height: 1.1;
+  letter-spacing: -0.015em;
 }
 
 .verdict .tone-icon {
@@ -486,8 +547,16 @@
   display: block;
 }
 
+.result > .result-photo {
+  grid-column: full;
+  padding: 1.5rem var(--gutter);
+  background: var(--package);
+}
+
 /* Like a printed photo: a white frame with the caption inside it. */
 .result-photo > figure {
+  inline-size: fit-content;
+  max-inline-size: 100%;
   padding: 0.375rem;
   background: var(--surface);
   border-radius: var(--radius);
@@ -510,130 +579,207 @@ figcaption {
   border-radius: var(--radius);
 }
 
+.result > .page-comparison {
+  grid-column: full;
+  gap: 0;
+  background: var(--surface);
+}
+
+.page-comparison > h2 {
+  padding: 2.25rem var(--gutter) 1.5rem;
+}
+
+.page-comparison .comparison {
+  border-radius: 0;
+}
+
 .result-details {
   display: grid;
-  gap: var(--gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap) clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+  padding-block-start: var(--gap);
+}
+
+.result-details > * {
+  grid-column: 1 / -1;
+}
+
+.result-details > .stack {
+  grid-column: auto;
+}
+
+.result > .complete-details {
+  margin-block-start: var(--gap);
 }
 
 @media (min-width: 60.01rem) {
   .result {
     grid-template-columns:
       [full-start] minmax(var(--edge), 1fr)
-      [content-start] minmax(0, calc(var(--content) * 0.58))
-      [photo-start] minmax(0, calc(var(--content) * 0.42))
-      [content-end photo-end] minmax(var(--edge), 1fr)
+      [content-start] minmax(0, calc(var(--content) / 2))
+      [middle] minmax(0, calc(var(--content) / 2))
+      [content-end] minmax(var(--edge), 1fr)
       [full-end];
   }
 
-  .verdict > div,
-  .result > .result-details {
-    grid-column: content-start / photo-start;
-    padding-inline-end: clamp(1.5rem, 4vw, 4rem);
-  }
-
-  .verdict > div {
-    min-block-size: 19rem;
+  .result > .verdict {
+    grid-row: 1;
+    grid-column: middle / full-end;
+    min-block-size: 27rem;
+    padding-inline-start: clamp(2rem, 4vw, 4rem);
   }
 
   .result > .result-photo {
-    grid-column: photo;
-    grid-row: 1 / span 2;
-    padding-block-start: clamp(2rem, 1.25rem + 3vw, 4rem);
+    grid-row: 1;
+    grid-column: full-start / middle;
+    display: grid;
+    place-items: center end;
+    padding-block: 2.5rem;
+    padding-inline-end: clamp(2rem, 4vw, 4rem);
   }
 
-  /* Stays in view beside the list, and stops where the list ends. */
-  .result-photo > figure {
-    position: sticky;
-    inset-block-start: 1.5rem;
-  }
-
-  .result > .result-details {
-    grid-row: 2;
+  .result-photo .marked-photo {
+    --photo-height: 32rem;
   }
 }
 
-/* --- Print above record --- */
-
-.comparison {
-  container-type: inline-size;
-  display: grid;
-  gap: 0.625rem;
-  list-style: none;
-}
-
-.comparison li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.625rem 1.25rem;
-  align-items: center;
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border-radius: var(--radius);
-}
-
-.comparison li[data-tone="suspicious"] {
-  background: var(--tint);
-}
-
-.comparison .result-mark {
-  justify-self: end;
-}
-
-.comparison > li > .aside {
-  grid-column: 1 / -1;
-}
+/* --- Package and record, side by side --- */
 
 .pair {
   display: grid;
-  gap: 0.125rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: var(--radius);
 }
 
 .pair > div {
   display: grid;
-  grid-template-columns: 4.75rem minmax(0, 1fr);
-  gap: 0.5rem;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  align-content: start;
+  padding: 0.75rem 1rem 0.875rem;
+  background: var(--package-tint);
+}
+
+.pair > div:last-child {
+  background: var(--record-tint);
+}
+
+[data-tone="suspicious"] > .pair > div,
+.pair[data-differs] > div {
+  background: var(--package);
+}
+
+[data-tone="suspicious"] > .pair > div:last-child,
+.pair[data-differs] > div:last-child {
+  background: var(--record);
 }
 
 .pair dt {
   font-family: "Atkinson Hyperlegible Next Variable", sans-serif;
   font-size: 0.9375rem;
   font-weight: 400;
-  color: var(--ink-soft);
 }
 
 .pair dd {
   font-size: 1.3125rem;
-  font-weight: 620;
+  font-weight: 640;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .pair .none {
   font-family: "Atkinson Hyperlegible Next Variable", sans-serif;
   font-size: 1.0625rem;
   font-weight: 400;
-  color: var(--ink-soft);
 }
 
 .pair mark {
   padding-inline: 0.0625em;
   margin-inline: -0.0625em;
-  border-radius: 0.125rem;
 }
 
 .close-up {
-  display: flex;
-  justify-content: flex-end;
   max-inline-size: 13rem;
+  margin-block-start: 0.375rem;
 }
 
 .close-up > span {
   display: block;
   inline-size: min(13rem, calc(3.25rem * var(--shape)));
+  max-inline-size: 100%;
   aspect-ratio: var(--shape);
   background-color: var(--line);
   background-repeat: no-repeat;
   border-radius: 0.25rem;
+}
+
+.comparison {
+  container-type: inline-size;
+  display: grid;
+  gap: 2px;
+  overflow: hidden;
+  list-style: none;
+  border-radius: var(--radius);
+}
+
+.comparison li {
+  background: var(--surface);
+}
+
+.comparison li > div {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  padding: 0.875rem 1.25rem 0.75rem;
+}
+
+.comparison .pair {
+  border-radius: 0;
+}
+
+/* Wide enough for a table: the detail, then the two columns. */
+@container (min-width: 46rem) {
+  .comparison li {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+  }
+
+  .page-comparison .comparison li {
+    grid-template-columns: calc(var(--gutter) + 19rem) minmax(0, 1fr);
+  }
+
+  .page-comparison .comparison li > div {
+    padding-inline: var(--gutter) 1.5rem;
+  }
+
+  .comparison .pair > div {
+    padding: 0.875rem 1.5rem 1rem;
+  }
+
+  .comparison .pair dd {
+    font-size: 1.625rem;
+  }
+
+  /* The two columns are named once, in the first line. */
+  .comparison li + li .pair dt {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container (max-width: 45.99rem) {
+  .page-comparison .comparison li > div {
+    padding-inline: var(--gutter);
+  }
+
+  .page-comparison .comparison .pair > div:first-child {
+    padding-inline-start: var(--gutter);
+  }
 }
 
 /* --- What was found, and how it was checked --- */
@@ -696,13 +842,6 @@ figcaption {
 
 .confidence > .aside {
   grid-column: 1 / -1;
-}
-
-.matched-record .facts {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border-radius: var(--radius);
 }
 
 .analysis {
@@ -797,6 +936,18 @@ details > summary:hover {
 }
 
 @media (max-width: 60rem) {
+  .page > .choose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .frame {
+    padding: 2rem 1.25rem 1.75rem;
+  }
+
+  .frame .pack {
+    font-size: 3.55cqi;
+  }
+
   .checking,
   .external .facts {
     grid-template-columns: minmax(0, 1fr);
@@ -806,8 +957,8 @@ details > summary:hover {
     --photo-height: 46vh;
   }
 
-  .result {
-    gap: 1.5rem 0;
+  .result-details {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .result-photo .marked-photo {
@@ -840,30 +991,8 @@ details > summary:hover {
   }
 
   .steps li {
-    grid-template-columns: 3.25rem minmax(0, 1fr);
-    min-block-size: 3.75rem;
+    min-block-size: 3.5rem;
     font-size: 1.0625rem;
-  }
-
-  .steps .cell {
-    inline-size: 3.25rem;
-    block-size: 3.25rem;
-  }
-
-  .comparison li {
-    padding: 0.875rem 1rem;
-  }
-}
-
-/* Also beside another column, not only on a phone. */
-@container (max-width: 32rem) {
-  .comparison li > .pair {
-    grid-column: 1 / -1;
-  }
-
-  .close-up {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
   }
 }
 

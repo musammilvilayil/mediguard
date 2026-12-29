@@ -1,5 +1,5 @@
-/** The heading and browser tab title that every screen has. */
-export default function Page({ title, heading = title, intro, actions, narrow = false, children }) {
+/** The heading and browser tab title that every screen has. `head` is what stands below them in the coloured band. */
+export default function Page({ title, heading = title, intro, actions, head, narrow = false, children }) {
   return (
     <div className={narrow ? "page page-narrow" : "page"}>
       <title>{`${title} · MediGuard`}</title>
@@ -9,6 +9,7 @@ export default function Page({ title, heading = title, intro, actions, narrow = 
           {intro && <p className="lead">{intro}</p>}
         </div>
         {actions && <div className="actions">{actions}</div>}
+        {head && <div className="page-head-more">{head}</div>}
       </header>
       {children}
     </div>

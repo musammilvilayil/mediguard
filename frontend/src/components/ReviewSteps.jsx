@@ -21,7 +21,7 @@ export default function ReviewSteps({ review }) {
           data-state={index <= now ? "done" : undefined}
           aria-current={index === now ? "step" : undefined}
         >
-          <span className="cell" />
+          <span className="twin" />
           <div>
             <strong>{NAMES[status]}</strong>
             <span className="aside">

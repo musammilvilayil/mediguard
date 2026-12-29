@@ -19,21 +19,21 @@ const samplomol = (expiry) => [
 export const DEMOS = [
   {
     photo: "wrong-expiry-date",
-    choice: "Wrong expiry date",
+    choice: "Wrong date",
     status: "SUSPICIOUS",
     alt: "A sample medicine box. The print reads Samplomol 500, batch SMP2401A, expiry 02/2030.",
     fields: samplomol({ status: "conflicting", read: "02/2030" }),
   },
   {
     photo: "matches-records",
-    choice: "Everything matches",
+    choice: "All match",
     status: "APPEARS_GENUINE",
     alt: "A sample medicine box. The print reads Samplomol 500, batch SMP2401A, expiry 02/2028.",
     fields: samplomol({ status: "exact", read: "02/2028" }),
   },
   {
     photo: "unknown-batch",
-    choice: "Batch not in the records",
+    choice: "Unknown batch",
     status: "UNABLE_TO_VERIFY",
     alt: "A sample medicine box. The print reads Mockazole 20, batch MKZ7790, expiry 03/2028.",
     fields: [

@@ -1,0 +1,502 @@
+/* The box of a medicine, the opening of the first page, and the pair of marks that counts steps.
+   Everything on a box is measured in em, so its font size is the size of the box. */
+
+.pack {
+  inline-size: 25em;
+  block-size: 13.9em;
+  perspective: 85em;
+}
+
+.pack-body {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt, -11deg)) rotateY(var(--turn, 22deg));
+  transition: transform 0.5s var(--ease);
+}
+
+.pack-face {
+  position: absolute;
+  overflow: clip;
+  backface-visibility: hidden;
+}
+
+.pack-front {
+  inset: 0;
+  color: #16171c;
+  background: linear-gradient(105deg, #f1f1ef, #fff 38%);
+  transform: translateZ(2.9em);
+}
+
+.pack-top,
+.pack-end {
+  font-family: var(--display);
+  font-size: 1.9em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.pack-top {
+  inset: -1.526em 0 auto;
+  block-size: 3.053em;
+  padding: 1em 0.55em;
+  background: color-mix(in oklab, var(--one), #fff 14%);
+  transform: rotateX(90deg);
+}
+
+.pack-end {
+  inset: 0 auto 0 -1.526em;
+  width: 3.053em;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--one), #000 34%), color-mix(in oklab, var(--one), #000 18%));
+  transform: rotateY(-90deg);
+  writing-mode: vertical-rl;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+}
+
+.pack-shadow {
+  position: absolute;
+  inset-block-start: 8.4em;
+  inset-inline: -2.4em -4.6em;
+  block-size: 11em;
+  background: #0b1a3a;
+  opacity: 0.4;
+  filter: blur(1.25em);
+  transform: rotateX(90deg) translateZ(-1.2em);
+}
+
+/* --- What is printed on it --- */
+
+.spot {
+  position: absolute;
+  inset-inline-start: 1.1em;
+  display: block;
+  inline-size: auto;
+  min-height: 0;
+  padding: 0 0.28em;
+  font: inherit;
+  text-align: start;
+  white-space: pre;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0.2em;
+  cursor: default;
+  transform-origin: 0 0;
+  transition:
+    scale 0.45s 0.15s var(--ease),
+    box-shadow 0.15s;
+}
+
+button.spot,
+.duel .spot {
+  cursor: pointer;
+}
+
+.spot:is(:hover, :active) {
+  color: inherit;
+  background: none;
+  scale: none;
+}
+
+.spot[data-pointed] {
+  box-shadow: 0 0 0 0.13em currentColor;
+}
+
+.spot:focus-visible {
+  outline: 0.17em solid var(--link);
+  outline-offset: 0;
+}
+
+.spot[data-spot="name"] {
+  inset-block-start: 0.33em;
+  inset-inline-start: 0.33em;
+  padding-inline: 0.06em;
+  font-family: var(--display);
+  font-size: 3.05em;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  word-spacing: -0.06em;
+  color: var(--one);
+}
+
+.spot[data-spot="what"] {
+  inset-block-start: 4.35em;
+  font-weight: 560;
+  line-height: 1.5;
+}
+
+.spot:is([data-spot="batch"], [data-spot="made"], [data-spot="expires"]) {
+  font-family: var(--mono);
+  font-weight: 680;
+  line-height: 1.42;
+}
+
+.spot[data-spot="batch"] {
+  inset-block-start: 5.95em;
+}
+
+.spot[data-spot="made"] {
+  inset-block-start: 7.37em;
+}
+
+.spot[data-spot="expires"] {
+  inset-block-start: 8.79em;
+}
+
+.spot:is([data-spot="pack"], [data-spot="maker"]) {
+  inset-inline-start: 1.25em;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #fff;
+}
+
+.spot[data-spot="pack"] {
+  inset-block-end: 2.1em;
+}
+
+.spot[data-spot="maker"] {
+  inset-block-end: 0.62em;
+}
+
+.spot mark {
+  padding-inline: 0.06em;
+  margin-inline: -0.06em;
+}
+
+.pack-art,
+.pack-art::before {
+  position: absolute;
+  display: block;
+}
+
+.pack-art {
+  inset: auto 0 0;
+  block-size: 3.35em;
+  background: var(--one);
+}
+
+.pack-art::before {
+  content: "";
+  background: var(--two);
+}
+
+[data-art="sun"] .pack-art::before {
+  inset: auto -3.7em -5.5em auto;
+  inline-size: 13.5em;
+  block-size: 13.5em;
+  border-radius: 50%;
+}
+
+[data-art="rings"] .pack-art::before {
+  inset: auto -4.6em -6.4em auto;
+  inline-size: 15em;
+  block-size: 15em;
+  background: radial-gradient(
+    closest-side,
+    var(--two) 34%,
+    transparent 35% 50%,
+    var(--two) 51% 66%,
+    transparent 67% 82%,
+    var(--two) 83% 99%,
+    transparent
+  );
+}
+
+[data-art="slope"] .pack-art::before {
+  inset: auto 0 0 auto;
+  inline-size: 11em;
+  block-size: 9em;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* --- The opening --- */
+
+.page > .duel {
+  grid-column: full;
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  justify-items: center;
+  min-block-size: clamp(36rem, 100svh - 4.5rem, 64rem);
+  font-size: min(1.52vw, 2.75svh);
+}
+
+.ground {
+  z-index: -1;
+  justify-self: stretch;
+}
+
+.ground[data-side="package"] {
+  grid-area: 1 / 1 / -1 / 2;
+  background: linear-gradient(var(--package) 0 64%, #f5a052 64%, #ffab5e);
+}
+
+.ground[data-side="record"] {
+  grid-area: 1 / 2 / -1 / 3;
+  background: linear-gradient(var(--record) 0 64%, #90c1e4 64%, #a0cdec);
+}
+
+.duel h1 {
+  grid-area: 1 / 1 / 2 / -1;
+  font-size: min(10.7vw, 20svh);
+  line-height: 0.98;
+  white-space: nowrap;
+}
+
+.duel-task {
+  grid-area: 2 / 1 / 3 / -1;
+  max-inline-size: none !important;
+  padding: 0.75rem var(--edge) 0;
+  font-size: 1.125rem;
+  font-weight: 560;
+  text-align: center;
+}
+
+.duel-task .link {
+  display: inline;
+  min-height: 0;
+  padding: 0.625rem 0.5rem;
+  margin-block: -0.625rem;
+  font-size: inherit;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.duel-task .print {
+  white-space: nowrap;
+}
+
+.duel > .pack {
+  grid-area: 3 / 1;
+  place-self: center;
+  transition: translate 0.6s var(--ease);
+}
+
+.duel > .pack[data-side="record"] {
+  grid-column: 2;
+}
+
+/* The boxes turn in from their end. Fading the turning part itself would flatten it. */
+:is(.duel, .entrance) .pack {
+  animation: appear 0.3s backwards;
+}
+
+:is(.duel, .entrance) .pack-body {
+  animation: arrive 0.9s var(--ease) backwards;
+}
+
+.duel .pack[data-side="record"],
+.duel .pack[data-side="record"] .pack-body {
+  animation-delay: 0.08s;
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(1.5em) rotateX(-18deg) rotateY(74deg);
+  }
+}
+
+/* Found: both boxes face you, meet at the line, and show the place enlarged. */
+.duel[data-found] .pack-body {
+  transform: none;
+  transition-duration: 0.7s;
+}
+
+.duel[data-found] .pack-shadow {
+  opacity: 0.28;
+}
+
+.duel[data-found] .pack[data-side="package"] {
+  translate: calc(25vw - 13em);
+}
+
+.duel[data-found] .pack[data-side="record"] {
+  translate: calc(13em - 25vw);
+}
+
+.duel .spot[data-marked] {
+  z-index: 1;
+  scale: 1.5;
+  background: #fff;
+  box-shadow: 0 0 0 0.13em var(--ink);
+}
+
+.duel .spot[data-marked][data-spot="name"] {
+  scale: 1.12;
+}
+
+.duel-offer {
+  grid-row: 4;
+  inline-size: 100%;
+  max-inline-size: none !important;
+  padding: 1rem 2rem 1.75rem var(--gutter);
+}
+
+.duel .duel-offer,
+.duel-offer .lead {
+  color: var(--ink);
+}
+
+p.duel-offer {
+  grid-column: 1;
+}
+
+.duel-offer strong {
+  display: block;
+}
+
+div.duel-offer {
+  grid-column: 2;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-inline: 2rem var(--gutter);
+}
+
+div.duel-offer .button {
+  flex: none;
+}
+
+/* From here on the menu stands at the bottom of the screen. */
+@media (max-width: 75rem) {
+  .page > .duel {
+    min-block-size: clamp(33rem, 100svh - 8.75rem, 64rem);
+    font-size: min(1.52vw, 2.6svh);
+  }
+
+  .duel-offer {
+    padding-block: 0.5rem 1.25rem;
+  }
+}
+
+@media (max-width: 64rem) {
+  .page > .duel {
+    grid-template-rows: repeat(6, auto);
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+    font-size: min(3.42vw, 1.45rem, max(4.6svh, 0.9rem));
+  }
+
+  .ground[data-side="package"] {
+    grid-area: 1 / 1 / 5 / 2;
+    background: linear-gradient(var(--package) 0 78%, #f5a052 78%, #ffab5e);
+  }
+
+  .ground[data-side="record"] {
+    grid-area: 5 / 1 / 7 / 2;
+    background: linear-gradient(var(--record) 0 38%, #90c1e4 38%, #a0cdec);
+  }
+
+  .duel h1 {
+    padding-block-start: 0.5rem;
+    font-size: min(19vw, 8.5rem, max(22svh, 3.75rem));
+    line-height: 0.88;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .duel > .pack[data-side="package"] {
+    grid-row: 3;
+    margin-block: 1.75em 2.6em;
+  }
+
+  .duel > .pack[data-side="record"] {
+    grid-area: 5 / 1;
+    margin-block: 2.2em 2.6em;
+  }
+
+  .duel[data-found] .pack[data-side="package"] {
+    translate: 0 calc(1.8em + 2.5rem);
+  }
+
+  .duel[data-found] .pack[data-side="record"] {
+    translate: 0 -1.4em;
+  }
+
+  /* Under its own box. The box slides over it when the difference is found. */
+  p.duel-offer {
+    grid-area: 4 / 1;
+    padding: 0 var(--edge) 0.75rem;
+    transition: opacity 0.3s;
+  }
+
+  .duel[data-found] p.duel-offer {
+    opacity: 0;
+  }
+
+  .duel-offer strong {
+    display: inline;
+  }
+
+  div.duel-offer {
+    grid-area: 6 / 1;
+    display: grid;
+    justify-content: start;
+    padding: 0 var(--edge) 2rem;
+  }
+}
+
+/* --- The pair of marks: empty, reading the package, both compared --- */
+
+.twin {
+  flex: none;
+  display: block;
+  inline-size: 2.75rem;
+  block-size: 1.75rem;
+  background:
+    linear-gradient(var(--line-strong) 0 0) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--package) 0 0) 0 0 / 0% 100% no-repeat,
+    linear-gradient(var(--record) 0 0) 100% 0 / 0% 100% no-repeat;
+  border: 2px solid var(--line-strong);
+  border-radius: 0.3125rem;
+}
+
+[data-state="done"] > .twin,
+[data-state="now"] > .twin {
+  background-image:
+    linear-gradient(var(--ink) 0 0), linear-gradient(var(--package) 0 0), linear-gradient(var(--record) 0 0);
+  border-color: var(--ink);
+}
+
+[data-state="done"] > .twin {
+  background-size:
+    2px 100%,
+    50% 100%,
+    50% 100%;
+}
+
+[data-state="now"] > .twin {
+  background-size:
+    2px 100%,
+    50% 100%,
+    0% 100%;
+  animation: fill 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes fill {
+  from {
+    background-size:
+      2px 100%,
+      0% 100%,
+      0% 100%;
+  }
+  to {
+    background-size:
+      2px 100%,
+      50% 100%,
+      50% 100%;
+  }
+}
