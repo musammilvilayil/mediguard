@@ -9,10 +9,40 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.errors import register_error_handlers
 from app.middleware import BodySizeLimit, RequestLog
-from app.routes import activity, admin, auth, features, health, reports, stats, verifications
+from app.routes import (
+    activity,
+    admin,
+    auth,
+    codes,
+    expert_reviews,
+    features,
+    health,
+    medicines,
+    notifications,
+    prices,
+    reports,
+    stats,
+    verifications,
+)
 from app.services.limits import Limits
 from app.services.retention import clear_daily
 from app.services.verification import warm_up
+
+_ROUTES = (
+    health,
+    features,
+    auth,
+    verifications,
+    prices,
+    codes,
+    medicines,
+    expert_reviews,
+    notifications,
+    reports,
+    stats,
+    admin,
+    activity,
+)
 
 
 @asynccontextmanager
@@ -48,10 +78,10 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Check-Key", "X-Check-Pass"],
         expose_headers=["Content-Disposition", "Retry-After"],
     )
-    for module in (health, features, auth, verifications, reports, stats, admin, activity):
+    for module in _ROUTES:
         app.include_router(module.router, prefix="/api")
     return app

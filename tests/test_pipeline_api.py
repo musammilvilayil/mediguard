@@ -219,7 +219,6 @@ def test_uploads_at_the_same_time_take_turns(monkeypatch):
     ("role", "sees_details"),
     [
         (Role.CONSUMER, False),
-        (Role.PHARMACIST, False),
         (Role.HEALTHCARE_PROFESSIONAL, True),
         (Role.ADMIN, True),
     ],
@@ -289,9 +288,7 @@ def test_history_search_and_filters(client, two_people, params, expected):
     [
         (Role.CONSUMER, "suspicious", None),
         (Role.CONSUMER, "all", None),
-        (Role.PHARMACIST, "suspicious", 2),
-        (Role.PHARMACIST, "all", None),
-        (Role.HEALTHCARE_PROFESSIONAL, "suspicious", 2),
+        (Role.HEALTHCARE_PROFESSIONAL, "suspicious", None),
         (Role.HEALTHCARE_PROFESSIONAL, "all", None),
         (Role.ADMIN, "all", 4),
         (Role.ADMIN, "suspicious", 2),
@@ -360,4 +357,7 @@ def test_small_photos_are_small_and_follow_the_same_access_rules(client, monkeyp
     assert response.headers["cache-control"] == "private, no-store"
     with Image.open(BytesIO(response.content)) as small:
         assert max(small.size) == 320
-    assert client.get(url, headers=headers_for(client, Role.PHARMACIST)).status_code == 404
+    assert (
+        client.get(url, headers=headers_for(client, Role.HEALTHCARE_PROFESSIONAL)).status_code
+        == 404
+    )

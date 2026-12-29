@@ -48,12 +48,12 @@ def test_users_can_be_searched_and_never_show_a_password_hash(client, admin):
 def test_a_new_role_works_at_once(client, admin):
     number = add_user(email="asha@shop.example")
     theirs = sign_in(client, "asha@shop.example")
-    assert client.get("/api/stats", headers=theirs).status_code == 403
+    assert client.get("/api/expert-reviews/assigned", headers=theirs).status_code == 403
     response = client.patch(
-        f"/api/admin/users/{number}", headers=admin, json={"role": "PHARMACIST"}
+        f"/api/admin/users/{number}", headers=admin, json={"role": "HEALTHCARE_PROFESSIONAL"}
     )
-    assert response.json()["role"] == "PHARMACIST"
-    assert client.get("/api/stats", headers=theirs).status_code == 200
+    assert response.json()["role"] == "HEALTHCARE_PROFESSIONAL"
+    assert client.get("/api/expert-reviews/assigned", headers=theirs).status_code == 200
 
 
 def test_admins_cannot_change_their_own_role(client, admin):
@@ -178,7 +178,7 @@ def test_statistics_add_up(client, three_checks):
                 .where(Verification.verification_id == number)
                 .values(verification_date=when)
             )
-    staff = headers_for(client, Role.PHARMACIST)
+    staff = headers_for(client, Role.ADMIN)
     body = client.get("/api/stats?days=7", headers=staff).json()
     assert body["total"] == 2
     assert body["by_status"] == {"APPEARS_GENUINE": 1, "SUSPICIOUS": 1, "UNABLE_TO_VERIFY": 0}
@@ -198,7 +198,6 @@ def test_admin_statistics(client, admin, three_checks):
     assert body["verifications"]["total"] == 3
     assert body["users_by_role"] == {
         "CONSUMER": 1,
-        "PHARMACIST": 0,
         "HEALTHCARE_PROFESSIONAL": 0,
         "ADMIN": 1,
     }
@@ -253,7 +252,9 @@ def test_exports_follow_the_same_access_rules(client, three_checks):
     url = "/api/verifications/export"
     assert client.get(url).status_code == 401
     assert client.get(url, headers=three_checks, params={"scope": "all"}).status_code == 403
-    staff = headers_for(client, Role.HEALTHCARE_PROFESSIONAL)
+    other = headers_for(client, Role.HEALTHCARE_PROFESSIONAL)
+    assert client.get(url, headers=other, params={"scope": "suspicious"}).status_code == 403
+    staff = headers_for(client, Role.ADMIN)
     text = client.get(url, headers=staff, params={"scope": "suspicious"}).text
     assert text.count(",Suspicious,") == 2
     assert client.get(url, headers=staff, params={"format": "xlsx"}).status_code == 422

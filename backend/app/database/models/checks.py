@@ -1,4 +1,4 @@
-"""The nine MediGuard tables. database/schema.sql is the same schema as plain SQL."""
+"""Checks of a package, what was found, and reports about them."""
 
 import enum
 from datetime import date, datetime
@@ -10,24 +10,18 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
-    Enum,
     ForeignKey,
     Index,
     Numeric,
     String,
     Text,
-    UniqueConstraint,
     func,
-    text,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-
-class Role(enum.StrEnum):
-    CONSUMER = "CONSUMER"
-    PHARMACIST = "PHARMACIST"
-    HEALTHCARE_PROFESSIONAL = "HEALTHCARE_PROFESSIONAL"
-    ADMIN = "ADMIN"
+from app.database.models.accounts import Role
+from app.database.models.base import Base, enum_column
+from app.database.models.catalogue import Medicine
 
 
 class VerificationStatus(enum.StrEnum):
@@ -48,90 +42,6 @@ class ReviewStatus(enum.StrEnum):
     DISMISSED = "DISMISSED"
 
 
-def _enum(python_enum: type[enum.Enum], name: str) -> Enum:
-    """ENUM on MySQL; VARCHAR plus a CHECK on SQLite, so tests reject bad values too."""
-    return Enum(python_enum, name=name, create_constraint=True)
-
-
-class Base(DeclarativeBase):
-    pass
-
-
-class User(Base):
-    __tablename__ = "users"
-
-    user_id: Mapped[int] = mapped_column(primary_key=True)
-    full_name: Mapped[str] = mapped_column(String(100))
-    email: Mapped[str] = mapped_column(String(150), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[Role] = mapped_column(_enum(Role, "user_role"))
-    phone: Mapped[str | None] = mapped_column(String(20))
-    # A switched-off account keeps its history, but nobody can sign in with it.
-    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("1"), default=True)
-    created_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP, server_default=func.current_timestamp()
-    )
-
-
-class Manufacturer(Base):
-    __tablename__ = "manufacturers"
-    __table_args__ = (CheckConstraint("name <> ''"),)
-
-    manufacturer_id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(150), unique=True)
-    country: Mapped[str | None] = mapped_column(String(80))
-    created_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP, server_default=func.current_timestamp()
-    )
-
-
-class Medicine(Base):
-    __tablename__ = "medicines"
-    __table_args__ = (Index("ix_medicines_medicine_name", "medicine_name"),)
-
-    medicine_id: Mapped[int] = mapped_column(primary_key=True)
-    medicine_name: Mapped[str] = mapped_column(String(150))
-    generic_name: Mapped[str | None] = mapped_column(String(150))
-    manufacturer_id: Mapped[int] = mapped_column(
-        ForeignKey("manufacturers.manufacturer_id", ondelete="RESTRICT")
-    )
-    dosage_form: Mapped[str | None] = mapped_column(String(50))
-    strength: Mapped[str | None] = mapped_column(String(50))
-    created_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP, server_default=func.current_timestamp()
-    )
-
-    batches: Mapped[list["MedicineBatch"]] = relationship(back_populates="medicine")
-    maker: Mapped[Manufacturer] = relationship()
-
-    @property
-    def manufacturer(self) -> str:
-        return self.maker.name
-
-
-class MedicineBatch(Base):
-    __tablename__ = "medicine_batches"
-    __table_args__ = (
-        UniqueConstraint("medicine_id", "batch_number"),
-        CheckConstraint(
-            "manufacturing_date IS NULL OR expiry_date IS NULL OR expiry_date >= manufacturing_date"
-        ),
-        Index("ix_medicine_batches_batch_number", "batch_number"),
-    )
-
-    batch_id: Mapped[int] = mapped_column(primary_key=True)
-    medicine_id: Mapped[int] = mapped_column(ForeignKey("medicines.medicine_id"))
-    batch_number: Mapped[str] = mapped_column(String(100))
-    manufacturing_date: Mapped[date | None] = mapped_column(Date)
-    expiry_date: Mapped[date | None] = mapped_column(Date)
-    reference_code: Mapped[str | None] = mapped_column(String(150))
-    created_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP, server_default=func.current_timestamp()
-    )
-
-    medicine: Mapped[Medicine] = relationship(back_populates="batches")
-
-
 class Verification(Base):
     __tablename__ = "verifications"
     __table_args__ = (
@@ -144,17 +54,21 @@ class Verification(Base):
     # Empty for somebody who checked a package without an account.
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id"))
     # The role at the time of the check. It stays when the account gets another one.
-    actor_role: Mapped[Role] = mapped_column(_enum(Role, "actor_role"))
+    actor_role: Mapped[Role] = mapped_column(enum_column(Role, "actor_role"))
     batch_id: Mapped[int | None] = mapped_column(ForeignKey("medicine_batches.batch_id"))
+    # The medicine whose name was read, for the price comparison. Not a statement that the package
+    # is genuine, and not used for the result.
+    medicine_id: Mapped[int | None] = mapped_column(ForeignKey("medicines.medicine_id"))
     image_path: Mapped[str] = mapped_column(String(255))
     verification_status: Mapped[VerificationStatus] = mapped_column(
-        _enum(VerificationStatus, "verification_status")
+        enum_column(VerificationStatus, "verification_status")
     )
     verification_date: Mapped[datetime | None] = mapped_column(
         TIMESTAMP, server_default=func.current_timestamp()
     )
 
     details: Mapped["VerificationDetail"] = relationship(back_populates="verification")
+    medicine: Mapped[Medicine | None] = relationship()
 
 
 class VerificationDetail(Base):
@@ -221,34 +135,14 @@ class FlaggedReport(Base):
     report_id: Mapped[int] = mapped_column(primary_key=True)
     verification_id: Mapped[int] = mapped_column(ForeignKey("verifications.verification_id"))
     reported_by: Mapped[int | None] = mapped_column(ForeignKey("users.user_id"))
-    reporter_role: Mapped[Role] = mapped_column(_enum(Role, "reporter_role"))
+    reporter_role: Mapped[Role] = mapped_column(enum_column(Role, "reporter_role"))
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.user_id"))
     report_reason: Mapped[str] = mapped_column(Text)
     review_status: Mapped[ReviewStatus] = mapped_column(
-        _enum(ReviewStatus, "review_status"), server_default=ReviewStatus.PENDING.value
+        enum_column(ReviewStatus, "review_status"), server_default=ReviewStatus.PENDING.value
     )
     admin_remarks: Mapped[str | None] = mapped_column(Text)
     reported_at: Mapped[datetime | None] = mapped_column(
         TIMESTAMP, server_default=func.current_timestamp()
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
-
-
-class AuditEvent(Base):
-    """Who did what, and when. Never holds passwords, photos or text read from a package."""
-
-    __tablename__ = "audit_events"
-    __table_args__ = (
-        Index("ix_audit_events_created_at", "created_at"),
-        Index("ix_audit_events_type_date", "event_type", "created_at"),
-        CheckConstraint("event_type <> ''"),
-    )
-
-    event_id: Mapped[int] = mapped_column(primary_key=True)
-    # Empty for what the system does by itself.
-    actor_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id"))
-    event_type: Mapped[str] = mapped_column(String(50))
-    event_data: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
-    created_at: Mapped[datetime | None] = mapped_column(
-        TIMESTAMP, server_default=func.current_timestamp()
-    )

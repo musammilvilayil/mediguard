@@ -72,6 +72,8 @@ class Limits:
             settings.max_anonymous_checks_per_10_minutes, ten_minutes
         )
         self._anonymous_reports = RateLimit(settings.max_anonymous_reports_per_hour, 60 * 60)
+        self._searches = RateLimit(settings.max_searches_per_minute, 60)
+        self._scans = RateLimit(settings.max_scans_per_10_minutes, ten_minutes)
 
     def address(self, request: Request) -> str:
         """nginx states the visitor's address. Without a proxy anybody could write that header."""
@@ -102,6 +104,14 @@ class Limits:
             wait = self._anonymous_checks.use((kind, self.address(request)))
         if wait:
             raise _too_many("too_many_checks", "That was a lot of photos in a short time.", wait)
+
+    def before_search(self, request: Request) -> None:
+        if wait := self._searches.use(self.address(request)):
+            raise _too_many("too_many_searches", "That was a lot of searches.", wait)
+
+    def before_scan(self, request: Request) -> None:
+        if wait := self._scans.use(self.address(request)):
+            raise _too_many("too_many_scans", "That was a lot of codes in a short time.", wait)
 
     def before_anonymous_report(self, request: Request) -> None:
         if wait := self._anonymous_reports.use(self.address(request)):

@@ -9,6 +9,7 @@ from app.auth.dependencies import require_roles
 from app.auth.hashing import hash_password
 from app.database.connection import get_db
 from app.database.models import (
+    ApprovalStatus,
     FlaggedReport,
     ReviewStatus,
     Role,
@@ -16,7 +17,17 @@ from app.database.models import (
     Verification,
     VerificationDetail,
 )
-from app.database.schemas import (
+from app.errors import ApiError
+from app.routes import (
+    admin_imports,
+    admin_manufacturers,
+    admin_medicines,
+    admin_records,
+    admin_reviews,
+)
+from app.routes.auth import save_new_user
+from app.schemas.analytics import Usage
+from app.schemas.core import (
     AdminReport,
     AdminReportList,
     AdminStats,
@@ -26,10 +37,9 @@ from app.database.schemas import (
     UserList,
     UserOut,
 )
-from app.errors import ApiError
-from app.routes import admin_manufacturers, admin_medicines
-from app.routes.auth import save_new_user
+from app.services.analytics import usage
 from app.services.audit import Event, record
+from app.services.notifications import notify_about_approval
 from app.services.statistics import admin_statistics
 
 # The role check is on the router, so a new admin route cannot be added without it.
@@ -38,6 +48,9 @@ router = APIRouter(
 )
 router.include_router(admin_medicines.router)
 router.include_router(admin_manufacturers.router)
+router.include_router(admin_records.router)
+router.include_router(admin_imports.router)
+router.include_router(admin_reviews.router)
 
 Db = Annotated[Session, Depends(get_db)]
 Admin = Annotated[User, Depends(require_roles(Role.ADMIN))]
@@ -54,6 +67,7 @@ def list_users(
     q: Annotated[str | None, Query(max_length=100, description="Name or email")] = None,
     role: Role | None = None,
     is_active: bool | None = None,
+    approval_status: ApprovalStatus | None = None,
     limit: Limit = 20,
     offset: Offset = 0,
 ) -> dict:
@@ -69,6 +83,8 @@ def list_users(
         query = query.where(User.role == role)
     if is_active is not None:
         query = query.where(User.is_active == is_active)
+    if approval_status:
+        query = query.where(User.approval_status == approval_status)
     return {
         "total": db.scalar(select(func.count()).select_from(query.subquery())),
         "items": db.scalars(query.order_by(User.user_id).limit(limit).offset(offset)).all(),
@@ -77,19 +93,15 @@ def list_users(
 
 @router.post("/users", status_code=201, response_model=UserOut)
 def add_staff(body: StaffRequest, admin: Admin, db: Db) -> User:
-    """Creates a pharmacist, healthcare professional or admin. They can change the password."""
-    user = User(
-        full_name=body.full_name,
-        email=body.email,
-        password_hash=hash_password(body.password),
-        role=body.role,
-    )
+    """Creates an approved healthcare professional or an admin. They can change the password."""
+    user = User(**body.model_dump(exclude={"password"}), password_hash=hash_password(body.password))
     return save_new_user(db, user, actor=admin, event=Event.USER_CREATED)
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)
 def change_user(user_id: int, body: UserChange, admin: Admin, db: Db) -> User:
-    """Another role, or switched off and on. Accounts are not deleted: their checks stay."""
+    """Approves a professional, changes details or the role, or switches the account off and on.
+    Accounts are not deleted: their checks stay."""
     if user_id == admin.user_id:
         # Otherwise the last admin could lock everyone out of these pages.
         raise ApiError(409, "own_role", "You cannot change your own account. Ask another admin.")
@@ -106,6 +118,27 @@ def change_user(user_id: int, body: UserChange, admin: Admin, db: Db) -> User:
             after=body.role.value,
         )
         user.role = body.role
+        if body.role is not Role.HEALTHCARE_PROFESSIONAL:
+            user.approval_status = ApprovalStatus.APPROVED  # only professionals need one
+    if body.approval_status and body.approval_status is not user.approval_status:
+        if user.role is not Role.HEALTHCARE_PROFESSIONAL:
+            raise ApiError(409, "not_a_professional", "Only professionals need an approval.")
+        user.approval_status = body.approval_status
+        approved = body.approval_status is ApprovalStatus.APPROVED
+        if body.approval_status is not ApprovalStatus.PENDING:
+            event = Event.PROFESSIONAL_APPROVED if approved else Event.PROFESSIONAL_REJECTED
+            record(db, admin, event, user_id=user_id)
+            notify_about_approval(db, user, approved)
+    details = body.model_dump(
+        include={"full_name", "phone", "designation", "organisation", "registration_number"},
+        exclude_unset=True,
+    )
+    if body.full_name is None:
+        details.pop("full_name", None)
+    if details:
+        for name, value in details.items():
+            setattr(user, name, value)
+        record(db, admin, Event.USER_CHANGED, user_id=user_id)
     if body.is_active is not None and body.is_active is not user.is_active:
         event = Event.USER_ENABLED if body.is_active else Event.USER_DISABLED
         record(db, admin, event, user_id=user_id)
@@ -198,3 +231,15 @@ def _admin_report(row) -> dict:
 @router.get("/stats", response_model=AdminStats)
 def stats(admin: Admin, db: Db, days: Annotated[int, Query(ge=7, le=365)] = 30) -> dict:
     return admin_statistics(db, days, admin)
+
+
+@router.get("/analytics", response_model=Usage)
+def analytics(db: Db, days: Annotated[int, Query(ge=7, le=365)] = 30) -> dict:
+    """How much each part of the application was used."""
+    return usage(db, days)
+
+
+@router.get("/attention", response_model=dict[str, int])
+def attention(db: Db) -> dict[str, int]:
+    """How many records are out of date, by kind: {"prices:expired": 3, …}."""
+    return admin_records.needs_attention(db)

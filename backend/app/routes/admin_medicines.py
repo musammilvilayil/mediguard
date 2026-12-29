@@ -1,5 +1,6 @@
 """Reference data: medicines and their batches. Mounted under /admin, which checks the role."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -9,17 +10,26 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
-from app.database.models import Manufacturer, Medicine, MedicineBatch, User, Verification
-from app.database.schemas import (
+from app.database.models import (
+    DataSource,
+    Manufacturer,
+    Medicine,
+    MedicineBatch,
+    User,
+    Verification,
+)
+from app.errors import ApiError
+from app.routes.admin_manufacturers import find_or_add
+from app.schemas.core import (
     BatchOut,
     BatchRequest,
     MedicineList,
     MedicineOut,
     MedicineRequest,
 )
-from app.errors import ApiError
-from app.routes.admin_manufacturers import find_or_add
 from app.services.audit import Event, record
+from app.services.catalogue import derive_ingredients, find_same, set_ingredients
+from app.services.formulation import usual_route
 from app.services.parsing import normalize_batch
 
 router = APIRouter()
@@ -57,7 +67,6 @@ def list_medicines(
 def add_medicine(body: MedicineRequest, user: CurrentUser, db: Db) -> dict:
     medicine = Medicine()
     _fill(db, medicine, body)
-    db.add(medicine)
     db.flush()
     record(db, user, Event.MEDICINE_ADDED, medicine_id=medicine.medicine_id)
     db.commit()
@@ -74,10 +83,27 @@ def change_medicine(medicine_id: int, body: MedicineRequest, user: CurrentUser, 
 
 
 def _fill(db: Session, medicine: Medicine, body: MedicineRequest) -> None:
-    values = body.model_dump()
-    medicine.maker = find_or_add(db, values.pop("manufacturer"))
-    for name, value in values.items():
+    maker = find_or_add(db, body.manufacturer)
+    same = find_same(db, body.medicine_name, maker.manufacturer_id, body.strength, body.dosage_form)
+    if same and same is not medicine:
+        raise ApiError(
+            409,
+            "duplicate_medicine",
+            f"{same.medicine_name} of {maker.name} is already in the records.",
+        )
+    if body.source_id and db.get(DataSource, body.source_id) is None:
+        raise ApiError(422, "invalid_input", "Choose a source from the records.")
+    medicine.maker = maker
+    for name, value in body.model_dump(exclude={"manufacturer", "ingredients"}).items():
         setattr(medicine, name, value)
+    medicine.last_verified = datetime.now(UTC).date()
+    db.add(medicine)
+    db.flush()
+    if body.ingredients:
+        medicine.route = medicine.route or usual_route(medicine.dosage_form)
+        set_ingredients(db, medicine, [(item.name, item.strength) for item in body.ingredients])
+    else:
+        derive_ingredients(db, medicine)
 
 
 @router.delete("/medicines/{medicine_id}", status_code=204)
@@ -85,6 +111,10 @@ def delete_medicine(medicine_id: int, user: CurrentUser, db: Db) -> None:
     medicine = _find_medicine(db, medicine_id)
     if db.scalar(select(MedicineBatch.batch_id).where(MedicineBatch.medicine_id == medicine_id)):
         raise ApiError(409, "has_batches", "Delete this medicine's batches first.")
+    if db.scalar(
+        select(Verification.verification_id).where(Verification.medicine_id == medicine_id).limit(1)
+    ):
+        raise ApiError(409, "medicine_in_use", "Past checks name this medicine, so it stays.")
     db.delete(medicine)
     record(db, user, Event.MEDICINE_DELETED, medicine_id=medicine_id)
     db.commit()
@@ -174,5 +204,9 @@ def _with_count(db: Session, medicine: Medicine) -> dict:
     return {
         **{column.name: getattr(medicine, column.name) for column in Medicine.__table__.columns},
         "manufacturer": medicine.manufacturer,
+        "ingredients": medicine.ingredients,
+        "source_name": medicine.source.name if medicine.source else None,
+        "is_demo": medicine.is_demo,
+        "comparable": medicine.formulation_key is not None,
         "batch_count": db.scalar(count),
     }

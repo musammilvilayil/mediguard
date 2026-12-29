@@ -3,8 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.config import Settings, get_settings
-from app.database.schemas import Features
 from app.database.seed import DEMO_USERS, demo_is_on
+from app.schemas.core import Features
 from app.services import gemini
 
 router = APIRouter(tags=["features"])

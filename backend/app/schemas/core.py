@@ -13,7 +13,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.database.models import ReviewStatus, Role, VerificationStatus
+from app.database.models import ApprovalStatus, ReviewStatus, Role, VerificationStatus
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -30,6 +30,15 @@ Phone = Annotated[str, StringConstraints(pattern=r"^\+?[0-9][0-9 ()-]{5,18}$")]
 NewPassword = Annotated[str, Field(min_length=10, max_length=128)]
 
 
+def _text(length: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=length)
+
+
+Designation = Annotated[str, _text(100)]
+Organisation = Annotated[str, _text(150)]
+RegistrationNumber = Annotated[str, _text(60)]
+
+
 class RegisterRequest(BaseModel):
     # Unknown fields are refused, so sending "role": "ADMIN" is an error, not silently dropped.
     model_config = ConfigDict(extra="forbid")
@@ -40,6 +49,14 @@ class RegisterRequest(BaseModel):
     phone: Phone | None = None
 
 
+class ProfessionalRequest(RegisterRequest):
+    """An admin looks at it before the account can review packages."""
+
+    designation: Designation
+    organisation: Organisation
+    registration_number: RegistrationNumber
+
+
 class ProfileRequest(BaseModel):
     """What people may change about themselves. The email and role are not among it."""
 
@@ -47,6 +64,8 @@ class ProfileRequest(BaseModel):
 
     full_name: FullName
     phone: Phone | None = None
+    designation: Designation | None = None
+    organisation: Organisation | None = None
 
 
 class PasswordRequest(BaseModel):
@@ -69,6 +88,10 @@ class UserOut(BaseModel):
     email: str
     role: Role
     phone: str | None
+    designation: str | None
+    organisation: str | None
+    registration_number: str | None
+    approval_status: ApprovalStatus
     is_active: bool
     created_at: UtcDatetime
 
@@ -166,7 +189,7 @@ class VerificationBrief(BaseModel):
 class HistoryItem(VerificationBrief):
     flagged: bool
     conflicts: list[str] = Field(description="The details that differ from the record")
-    has_notes: bool = Field(description="A professional wrote a note. Always false for consumers")
+    has_notes: bool = Field(description="An admin wrote a note. Always false for others")
 
 
 class CheckProgress(BaseModel):
@@ -280,7 +303,7 @@ class VerificationOut(VerificationBrief):
     analysis: dict | None = Field(
         default=None, description="Only for healthcare professionals and admins"
     )
-    professional_notes: str | None = Field(default=None, description="Only for staff")
+    professional_notes: str | None = Field(default=None, description="Only for admins")
     notes_by: str | None = None
     notes_at: UtcDatetime | None = None
 
@@ -360,11 +383,17 @@ class UserChange(BaseModel):
 
     role: Role | None = None
     is_active: bool | None = None
+    approval_status: ApprovalStatus | None = None
+    full_name: FullName | None = None
+    phone: Phone | None = None
+    designation: Designation | None = None
+    organisation: Organisation | None = None
+    registration_number: RegistrationNumber | None = None
 
     @model_validator(mode="after")
     def _something(self) -> "UserChange":
-        if self.role is None and self.is_active is None:
-            raise ValueError("Say which role, or whether the account is active.")
+        if not self.model_fields_set:
+            raise ValueError("Say what to change.")
         return self
 
 
@@ -376,11 +405,11 @@ class StaffRequest(BaseModel):
     full_name: FullName
     email: Email
     password: NewPassword
-    role: Literal[Role.PHARMACIST, Role.HEALTHCARE_PROFESSIONAL, Role.ADMIN]
-
-
-def _text(length: int) -> StringConstraints:
-    return StringConstraints(strip_whitespace=True, min_length=1, max_length=length)
+    role: Literal[Role.HEALTHCARE_PROFESSIONAL, Role.ADMIN]
+    phone: Phone | None = None
+    designation: Designation | None = None
+    organisation: Organisation | None = None
+    registration_number: RegistrationNumber | None = None
 
 
 class ManufacturerRequest(BaseModel):
@@ -388,12 +417,14 @@ class ManufacturerRequest(BaseModel):
 
     name: Annotated[str, _text(150)]
     country: Annotated[str, _text(80)] | None = None
+    address: Annotated[str, _text(300)] | None = None
 
 
 class ManufacturerOut(BaseModel):
     manufacturer_id: int
     name: str
     country: str | None
+    address: str | None
     medicine_count: int
 
 
@@ -402,26 +433,59 @@ class ManufacturerList(BaseModel):
     items: list[ManufacturerOut]
 
 
+class IngredientAmount(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    name: Annotated[str, _text(150)]
+    strength: Annotated[str, _text(50)] | None = None
+
+
 class MedicineRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     medicine_name: Annotated[str, _text(150)]
+    brand_name: Annotated[str, _text(150)] | None = None
     manufacturer: Annotated[
         str, _text(150), Field(description="A name that is not known yet is added")
     ]
     generic_name: Annotated[str, _text(150)] | None = None
     dosage_form: Annotated[str, _text(50)] | None = None
     strength: Annotated[str, _text(50)] | None = None
+    ingredients: list[IngredientAmount] | None = Field(
+        default=None,
+        max_length=20,
+        description="Left out: taken from the generic name and strength",
+    )
+    route: Annotated[str, _text(50)] | None = None
+    release_type: Annotated[str, _text(50)] | None = None
+    therapeutic_category: Annotated[str, _text(150)] | None = None
+    source_id: int | None = None
+    source_url: Annotated[str, StringConstraints(max_length=500, pattern=r"^https?://\S+$")] | (
+        None
+    ) = None
+    source_reference: Annotated[str, _text(255)] | None = None
 
 
 class MedicineOut(BaseModel):
     medicine_id: int
     medicine_name: str
+    brand_name: str | None
     generic_name: str | None
     manufacturer_id: int
     manufacturer: str
     dosage_form: str | None
     strength: str | None
+    ingredients: list[IngredientAmount]
+    route: str | None
+    release_type: str | None
+    therapeutic_category: str | None
+    source_id: int | None
+    source_name: str | None
+    source_url: str | None
+    source_reference: str | None
+    last_verified: date | None
+    is_demo: bool
+    comparable: bool = Field(description="Enough is known to compare its price with others")
     batch_count: int
 
 
@@ -483,9 +547,9 @@ class VerificationStats(BaseModel):
     )
     by_role: dict[Role, int] = Field(description="Who made the checks, by role")
     mine: dict[VerificationStatus, int] = Field(description="Your own checks in this period")
-    waiting: dict[Literal["without_notes", "open_reports"], int] = Field(
-        description="Suspicious checks that nobody wrote a note on, and reports without an answer"
-    )
+    waiting: dict[
+        Literal["unassigned_reviews", "open_reports", "code_reviews", "new_professionals"], int
+    ] = Field(description="Work for an admin")
 
 
 class Activity(BaseModel):

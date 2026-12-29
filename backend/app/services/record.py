@@ -8,7 +8,14 @@ from functools import lru_cache
 from importlib import metadata
 
 from app.config import Settings
-from app.database.models import Role, User, Verification, VerificationDetail, VerificationFinding
+from app.database.models import (
+    Medicine,
+    Role,
+    User,
+    Verification,
+    VerificationDetail,
+    VerificationFinding,
+)
 from app.services import classifier, gemini
 from app.services.classifier import ClassifierResult
 from app.services.decision import Decision
@@ -33,6 +40,7 @@ class Evidence:
     detection: DetectionResult | None = None
     text: OcrResult | None = None
     match: MatchResult | None = None
+    medicine: Medicine | None = None  # which one it is, not whether it is genuine
     cnn: ClassifierResult = classifier.UNAVAILABLE
     qr: QrResult = field(default_factory=QrResult)
     opinion: Opinion = gemini.NOT_CONFIGURED
@@ -71,6 +79,7 @@ def new_verification(
         user_id=user.user_id if user else None,
         actor_role=user.role if user else Role.CONSUMER,
         batch_id=match.batch.batch_id if match and match.batch else None,
+        medicine_id=evidence.medicine.medicine_id if evidence.medicine else None,
         image_path=image_path,
         verification_status=outcome.decision.status,
         details=VerificationDetail(

@@ -1,0 +1,17 @@
+medicine_name,brand_name,route,release_type,therapeutic_category,gtin,mrp,pack_size,units_per_pack,unit_name
+Samplomol 500,Samplomol,Oral,Conventional,Analgesics,09520000000011,18.00,15 tablets,15,tablet
+Samplomol 650,Samplomol,Oral,Conventional,Analgesics,09520000000028,30.00,15 tablets,15,tablet
+Demoxil 250,Demoxil,Oral,Conventional,Antibacterials for systemic use,09520000000035,42.00,10 capsules,10,capsule
+Demoxil 500,Demoxil,Oral,Conventional,Antibacterials for systemic use,09520000000042,78.00,10 capsules,10,capsule
+Testifen 400,Testifen,Oral,Conventional,Anti-inflammatory and antirheumatic products,09520000000059,18.00,15 tablets,15,tablet
+Mockazole 20,Mockazole,Oral,Gastro-resistant,Drugs for acid related disorders,09520000000066,44.00,15 capsules,15,capsule
+Trialformin 500,Trialformin,Oral,Conventional,Drugs used in diabetes,09520000000073,20.00,10 tablets,10,tablet
+Placetrizine 10,Placetrizine,Oral,Conventional,Antihistamines for systemic use,09520000000080,19.00,10 tablets,10,tablet
+Protodipine 5,Protodipine,Oral,Conventional,Calcium channel blockers,09520000000097,25.00,10 tablets,10,tablet
+Examplostatin 10,Examplostatin,Oral,Conventional,Lipid modifying agents,09520000000103,50.00,10 tablets,10,tablet
+Fictomycin 500,Fictomycin,Oral,Conventional,Antibacterials for systemic use,09520000000110,72.00,3 tablets,3,tablet
+Dummysartan 50,Dummysartan,Oral,Conventional,Agents acting on the renin-angiotensin system,09520000000127,55.00,10 tablets,10,tablet
+Specimol Syrup,Specimol,Oral,Conventional,Analgesics,09520000000134,38.00,60 ml,60,ml
+Prototussin Syrup,Prototussin,Oral,Conventional,Cough and cold preparations,09520000000141,95.00,100 ml,100,ml
+Samplosone Cream,Samplosone,Topical,Conventional,"Corticosteroids, dermatological preparations",09520000000158,60.00,15 g,15,g
+Demohaler 100,Demohaler,Inhalation,Conventional,Drugs for obstructive airway diseases,09520000000165,160.00,200 doses,200,dose

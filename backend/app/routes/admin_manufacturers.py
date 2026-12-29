@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
 from app.database.models import Manufacturer, Medicine
-from app.database.schemas import ManufacturerList, ManufacturerOut, ManufacturerRequest
 from app.errors import ApiError
+from app.schemas.core import ManufacturerList, ManufacturerOut, ManufacturerRequest
 from app.services.audit import Event, record
 
 router = APIRouter()
@@ -58,7 +58,7 @@ def change_manufacturer(
     same = by_name(db, body.name)
     if same and same is not maker:
         raise _duplicate()
-    maker.name, maker.country = body.name, body.country
+    maker.name, maker.country, maker.address = body.name, body.country, body.address
     _flush(db)
     record(db, user, Event.MANUFACTURER_CHANGED, manufacturer_id=manufacturer_id)
     db.commit()
@@ -117,5 +117,6 @@ def _with_count(db: Session, maker: Manufacturer) -> dict:
         "manufacturer_id": maker.manufacturer_id,
         "name": maker.name,
         "country": maker.country,
+        "address": maker.address,
         "medicine_count": _medicine_count(db, maker.manufacturer_id),
     }

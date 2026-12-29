@@ -50,7 +50,13 @@ class Visitor:
 
     @property
     def role(self) -> Role:
-        return self.user.role if self.user else Role.CONSUMER
+        """What this person may do now. A professional whom no admin has approved yet may do what
+        everybody may."""
+        if self.user is None or (
+            self.user.role is Role.HEALTHCARE_PROFESSIONAL and not self.user.is_approved
+        ):
+            return Role.CONSUMER
+        return self.user.role
 
 
 def get_visitor(
@@ -74,6 +80,8 @@ def require_roles(*allowed: Role) -> Callable[[User], User]:
     def check(user: Annotated[User, Depends(get_current_user)]) -> User:
         if user.role not in allowed:
             raise ApiError(403, "role_not_allowed", "Your account cannot do this.")
+        if user.role is Role.HEALTHCARE_PROFESSIONAL and not user.is_approved:
+            raise ApiError(403, "not_approved", "An admin has not approved your account yet.")
         return user
 
     return check

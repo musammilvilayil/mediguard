@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["backend", "tests", "datasets"]
+pythonpath = ["backend", "tests", "datasets", "scripts"]
 addopts = "-ra --strict-markers"
 markers = [
     "mysql: needs the MySQL container from docker compose",
@@ -18,6 +18,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
 # Tests use assert, throwaway passwords, and SQL built from names they made up themselves.
 "tests/*" = ["S101", "S105", "S106", "S608"]
 "*.ipynb" = ["E501", "S101"]
+# Tables of names and addresses, one entry per line.
+"datasets/build_*.py" = ["E501"]
 # Mostly sentences for a page.
 # Every check in it is an assertion that the script itself reports.
 "scripts/acceptance.py" = ["S101"]

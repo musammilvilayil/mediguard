@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+import write_schema
 from app.database.connection import get_engine
 from app.database.models import (
     Base,
@@ -50,19 +51,29 @@ def _verification(db, user_id) -> Verification:
     return verification
 
 
-def test_there_are_exactly_nine_tables():
-    """Six at first. The addendum (X0) adds manufacturers, findings and audit events."""
+def test_the_tables_are_those_of_the_specification():
+    """The original six, the three of the addendum and those of the platform (chapter 13)."""
     assert set(Base.metadata.tables) == {
-        "users",
-        "manufacturers",
-        "medicines",
-        "medicine_batches",
-        "verifications",
-        "verification_details",
-        "verification_findings",
+        "users", "medicines", "medicine_batches", "verifications", "verification_details",
         "flagged_reports",
-        "audit_events",
-    }
+        "manufacturers", "verification_findings", "audit_events",
+        "active_ingredients", "medicine_ingredients", "medicine_information",
+        "medicine_interactions",
+        "medicine_qr_codes", "qr_scan_history",
+        "medicine_price_records", "price_comparison_history",
+        "rare_disease_medicines", "medicine_country_status", "medicine_availability_records",
+        "expert_review_requests", "expert_review_responses", "expert_review_activity",
+        "data_sources", "data_sync_logs", "notifications",
+    }  # fmt: skip
+
+
+def test_schema_sql_is_up_to_date():
+    """If this fails: python scripts/write_schema.py"""
+    assert write_schema.TARGET.read_text(encoding="utf-8") == write_schema.schema()
+
+
+def test_there_is_no_pharmacist_role():
+    assert [role.value for role in Role] == ["CONSUMER", "HEALTHCARE_PROFESSIONAL", "ADMIN"]
 
 
 def test_email_is_unique(db):

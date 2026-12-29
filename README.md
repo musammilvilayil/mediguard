@@ -60,9 +60,9 @@ Staff need an account. The sign-in page has a button for each of these:
 | Role | Email | Password | Can also |
 |---|---|---|---|
 | Consumer | `consumer@mediguard.example` | `Consumer-Demo-2026` | |
-| Pharmacist | `pharmacist@mediguard.example` | `Pharmacist-Demo-2026` | See all suspicious checks, write professional notes, see statistics |
-| Healthcare professional | `clinician@mediguard.example` | `Clinician-Demo-2026` | The same, and see the detailed analysis |
-| Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Answer reviews, change records, manage accounts, see all checks and the activity log |
+| Healthcare professional | `clinician@mediguard.example` | `Clinician-Demo-2026` | Review the packages that an admin assigns, report codes that do not match |
+| Second healthcare professional | `reviewer@mediguard.example` | `Reviewer-Demo-2026` | The same. With two of them an admin can also reassign a request |
+| Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Assign expert reviews, change all records, import files, manage accounts, see analytics and the activity log |
 
 These passwords are public. The demo accounts are created and shown only when `APP_ENV` is not `production` and
 `SEED_DEMO_DATA` is `true`. Registering always creates a consumer account. Staff accounts are added by an admin.

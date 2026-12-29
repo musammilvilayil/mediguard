@@ -17,11 +17,11 @@ from datetime import date
 from enum import StrEnum
 
 from rapidfuzz import fuzz
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import Settings
-from app.database.models import Medicine, MedicineBatch
+from app.database.models import DataSource, Medicine, MedicineBatch
 from app.services.parsing import (
     DESCRIPTIONS,
     DateField,
@@ -151,7 +151,7 @@ class _Name:
     misspelled: bool = False
 
 
-def _name_lines(ocr: OcrResult) -> tuple[tuple[TextLine, ...], str]:
+def name_lines(ocr: OcrResult) -> tuple[tuple[TextLine, ...], str]:
     """Where to look for the name, and who read it. What somebody typed is the only candidate."""
     stated = ocr.medicine_name
     if stated is None or stated.source == "photo":
@@ -160,8 +160,19 @@ def _name_lines(ocr: OcrResult) -> tuple[tuple[TextLine, ...], str]:
     return ((line,) if stated.source == "typed" else (line, *ocr.name_candidates)), stated.source
 
 
+# The medicine list also holds products of official sources that have no batch records. A package
+# cannot be compared with those, and a similar name among them would only be a false alarm.
+_COMPARABLE = select(Medicine).where(
+    or_(
+        Medicine.batches.any(),
+        Medicine.source_id.is_(None),
+        Medicine.source.has(DataSource.is_demo.is_(True)),
+    )
+)
+
+
 def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
-    candidates, source = _name_lines(ocr)
+    candidates, source = name_lines(ocr)
     lines = [line for line in candidates if line.confidence >= settings.ocr_min_confidence]
     largest = candidates[0].text if candidates else None
     if not lines:
@@ -177,7 +188,7 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
 
     exact: list[tuple[int, Medicine, TextLine]] = []
     close: list[tuple[float, Medicine, TextLine, bool]] = []
-    for medicine in db.scalars(select(Medicine)):
+    for medicine in db.scalars(_COMPARABLE):
         reference = normalize_name(medicine.medicine_name)
         words = {word for word in reference.split() if not word[0].isdigit()}
         strength = _numbers(reference)

@@ -5,7 +5,16 @@ from pathlib import Path
 import pytest
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import Manufacturer, Medicine, MedicineBatch, Role, User
+from app.database.models import (
+    Manufacturer,
+    Medicine,
+    MedicineBatch,
+    MedicineInformation,
+    MedicineQrCode,
+    PriceRecord,
+    Role,
+    User,
+)
 from app.database.seed import DEMO_USERS, PHOTO_TESTS_CSV, seed, seed_reference_data
 from helpers import sign_in
 from sqlalchemy import func, select
@@ -28,7 +37,13 @@ def test_sample_data_is_complete_and_labelled():
     assert _count(Medicine) >= 15
     assert _count(MedicineBatch) >= 40
     with Session(get_engine()) as session:
-        assert all(m.manufacturer.startswith("SAMPLE ") for m in session.scalars(select(Medicine)))
+        invented = [m for m in session.scalars(select(Medicine)) if m.is_demo]
+        assert len(invented) >= 15
+        assert all(m.manufacturer.startswith("SAMPLE ") for m in invented)
+        # Everything else names an official source.
+        assert all(m.source for m in session.scalars(select(Medicine)))
+        for price in session.scalars(select(PriceRecord)):
+            assert price.source.is_demo == bool(price.medicine and price.medicine.is_demo)
         assert all(
             b.reference_code.startswith("SAMPLE-") for b in session.scalars(select(MedicineBatch))
         )
@@ -36,7 +51,7 @@ def test_sample_data_is_complete_and_labelled():
 
 def test_seeding_twice_changes_nothing():
     seed(get_engine())
-    models = (User, Manufacturer, Medicine, MedicineBatch)
+    models = (User, Manufacturer, Medicine, MedicineBatch, PriceRecord, MedicineInformation)
     before = [_count(model) for model in models]
     seed(get_engine())
     assert [_count(model) for model in models] == before
@@ -52,7 +67,9 @@ def test_records_for_real_photos_join_an_older_database_and_change_nothing_in_it
     assert after.items() >= before.items()
     with PHOTO_TESTS_CSV.open(encoding="utf-8", newline="") as file:
         names = {row["medicine_name"] for row in csv.DictReader(file)}
-    assert sorted(after[i] for i in after.keys() - before.keys()) == sorted(names)
+    with Session(get_engine()) as session:
+        invented = {m.medicine_id for m in session.scalars(select(Medicine)) if m.is_demo}
+    assert sorted(after[i] for i in invented - before.keys()) == sorted(names)
 
 
 def test_a_photo_record_that_an_admin_deleted_does_not_come_back():
@@ -94,4 +111,25 @@ def test_demo_data_can_be_kept_out(monkeypatch, name, value):
     get_settings.cache_clear()
     seed(get_engine())
     assert _count(User) == 0
-    assert _count(Medicine) == 0
+    with Session(get_engine()) as session:
+        # The official reference data is no demonstration, so it stays.
+        assert _count(Medicine) > 100
+        assert not [m for m in session.scalars(select(Medicine)) if m.is_demo]
+        assert not session.scalars(select(MedicineQrCode)).all()
+
+
+def test_the_old_pharmacist_account_becomes_a_reviewer():
+    with Session(get_engine()) as session, session.begin():
+        session.add(
+            User(
+                full_name="Demo Pharmacist",
+                email="pharmacist@mediguard.example",
+                role=Role.HEALTHCARE_PROFESSIONAL,
+                password_hash="x",
+            )
+        )
+    seed(get_engine())
+    with Session(get_engine()) as session:
+        emails = session.scalars(select(User.email).order_by(User.user_id)).all()
+    assert emails[0] == "reviewer@mediguard.example"
+    assert len(emails) == len(DEMO_USERS)

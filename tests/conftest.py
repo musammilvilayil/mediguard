@@ -11,6 +11,7 @@ import pytest
 from app.config import Settings, get_settings
 from app.database.connection import get_engine
 from app.database.models import Base
+from app.database.seed import seed
 from app.main import create_app
 from app.services import external, ocr, verification
 from fastapi.testclient import TestClient
@@ -34,6 +35,21 @@ def _fresh_state(tmp_path, monkeypatch):
     Base.metadata.create_all(get_engine())
     yield
     get_engine().dispose()
+
+
+_seeded: list[bytes] = []
+
+
+@pytest.fixture
+def reference_data():
+    """All records that MediGuard comes with. Loading them takes seconds, so it is done once and
+    copied into the empty database of each test."""
+    connection = get_engine().raw_connection().driver_connection
+    if not _seeded:
+        seed(get_engine())
+        _seeded.append(connection.serialize())
+    connection.deserialize(_seeded[0])
+    connection.execute("PRAGMA foreign_keys = ON")
 
 
 @pytest.fixture

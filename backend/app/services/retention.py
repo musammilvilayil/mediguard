@@ -2,7 +2,8 @@
 
 The API does this once a day. By hand: docker compose exec backend python -m app.services.retention
 The result, its date and its reports stay. A check with an open report is left alone until an
-admin has answered it.
+admin has answered it, and one with an expert review is kept: the photo and the report belong to
+the answer that the person asked for.
 """
 
 import json
@@ -10,12 +11,18 @@ import logging
 import threading
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import Settings, get_settings
 from app.database.connection import get_engine
-from app.database.models import FlaggedReport, ReviewStatus, Verification
+from app.database.models import (
+    ExpertReviewRequest,
+    FlaggedReport,
+    PriceComparison,
+    ReviewStatus,
+    Verification,
+)
 from app.services.audit import Event, record
 from app.services.storage import delete_image
 
@@ -28,15 +35,19 @@ EXPLANATION = (
     "Only the result and its date are kept."
 )
 _BATCH = 200
+_reviewed_check = ExpertReviewRequest.verification_id
+_REVIEWED = select(_reviewed_check)
 
 
 def is_cleared(verification: Verification) -> bool:
     return verification.image_path == CLEARED
 
 
-def clear_date(verification: Verification, settings: Settings) -> datetime | None:
+def clear_date(db: Session, verification: Verification, settings: Settings) -> datetime | None:
     """When this check's photo and text are deleted, or None if they are not."""
     if not settings.retention_days or is_cleared(verification):
+        return None
+    if db.scalar(_REVIEWED.where(_reviewed_check == verification.verification_id)):
         return None
     return verification.verification_date + timedelta(days=settings.retention_days)
 
@@ -56,6 +67,7 @@ def clear_old_checks(db: Session, settings: Settings, now: datetime | None = Non
             Verification.verification_date < before,
             Verification.image_path != CLEARED,
             Verification.verification_id.not_in(in_review),
+            Verification.verification_id.not_in(_REVIEWED),
         )
         .order_by(Verification.verification_id)
         .limit(_BATCH)
@@ -67,6 +79,11 @@ def clear_old_checks(db: Session, settings: Settings, now: datetime | None = Non
             # The photo goes first. If it cannot be deleted, the check is tried again tomorrow.
             if delete_image(verification.image_path, settings):
                 _clear(verification)
+                db.execute(
+                    update(PriceComparison)
+                    .where(PriceComparison.verification_id == verification.verification_id)
+                    .values(medicine_id=None)
+                )
                 cleared += 1
         if cleared > before_these:
             record(db, None, Event.OLD_CHECKS_CLEARED, count=cleared - before_these)
@@ -79,6 +96,7 @@ def _clear(verification: Verification) -> None:
     analysis = json.loads(details.ai_analysis)
     verification.image_path = CLEARED
     verification.batch_id = None
+    verification.medicine_id = None
     details.ocr_medicine_name = None
     details.ocr_batch_number = None
     details.ocr_manufacturing_date = None

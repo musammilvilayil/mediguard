@@ -11,23 +11,14 @@ from alembic import command
 from alembic.config import Config
 from app.config import BACKEND_DIR, REPO_DIR, get_settings
 from app.database.connection import build_engine
+from app.database.models import Base
 from dotenv import dotenv_values
 from sqlalchemy import URL, text
 from sqlalchemy.exc import DatabaseError, IntegrityError
 
 pytestmark = pytest.mark.mysql
 
-TABLES = {
-    "users",
-    "manufacturers",
-    "medicines",
-    "medicine_batches",
-    "verifications",
-    "verification_details",
-    "verification_findings",
-    "flagged_reports",
-    "audit_events",
-}
+TABLES = set(Base.metadata.tables)
 # What must be the same in schema.sql and the migration. Constraint names are left out
 # because MySQL generates them.
 STRUCTURE = {
@@ -104,7 +95,7 @@ def alembic_config(databases, monkeypatch):
     return Config(BACKEND_DIR / "alembic.ini")
 
 
-def test_migration_creates_exactly_nine_tables(root, databases, alembic_config):
+def test_migration_creates_exactly_these_tables(root, databases, alembic_config):
     command.upgrade(alembic_config, "head")
     tables = root.exec_driver_sql(f"SHOW TABLES FROM {databases['by_alembic']}").scalars()
     assert set(tables) == TABLES
@@ -123,8 +114,8 @@ def test_schema_sql_matches_the_migration(root, databases, alembic_config):
 
     by_sql = _structure(root, databases["by_sql"])
     by_alembic = _structure(root, databases["by_alembic"])
-    assert len(by_sql["foreign keys"]) == 11
-    assert len(by_sql["checks"]) == 8
+    foreign_keys = sum(len(table.foreign_keys) for table in Base.metadata.tables.values())
+    assert len(by_sql["foreign keys"]) == foreign_keys
     assert {engine for _, engine in by_sql["engines"]} == {"InnoDB"}
     for part in STRUCTURE:
         assert by_sql[part] == by_alembic[part], part

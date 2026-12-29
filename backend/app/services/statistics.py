@@ -8,12 +8,17 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.database.models import (
+    ApprovalStatus,
+    ExpertReviewRequest,
+    ExpertReviewStatus,
     FlaggedReport,
     Manufacturer,
     Medicine,
     MedicineBatch,
+    QrScan,
     ReviewStatus,
     Role,
+    ScanReview,
     User,
     Verification,
     VerificationDetail,
@@ -108,22 +113,21 @@ def _counts(db: Session, column, kinds, condition) -> dict:
 
 
 def _waiting(db: Session) -> dict[str, int]:
-    """Work for staff, whatever its age: nothing may be forgotten because it is old."""
-    without_notes = (
-        select(func.count())
-        .select_from(Verification)
-        .join(Verification.details)
-        .where(
-            Verification.verification_status == VerificationStatus.SUSPICIOUS,
-            VerificationDetail.professional_notes.is_(None),
-        )
-    )
-    open_reports = (
-        select(func.count())
-        .select_from(FlaggedReport)
-        .where(FlaggedReport.review_status.in_([ReviewStatus.PENDING, ReviewStatus.UNDER_REVIEW]))
-    )
-    return {"without_notes": db.scalar(without_notes), "open_reports": db.scalar(open_reports)}
+    """Work for an admin, whatever its age: nothing may be forgotten because it is old."""
+
+    def count(*conditions) -> int:
+        return db.scalar(select(func.count()).where(*conditions))
+
+    return {
+        "unassigned_reviews": count(ExpertReviewRequest.status == ExpertReviewStatus.PENDING),
+        "open_reports": count(
+            FlaggedReport.review_status.in_([ReviewStatus.PENDING, ReviewStatus.UNDER_REVIEW])
+        ),
+        "code_reviews": count(
+            QrScan.review_status.in_([ScanReview.PENDING, ScanReview.UNDER_REVIEW])
+        ),
+        "new_professionals": count(User.approval_status == ApprovalStatus.PENDING),
+    }
 
 
 def admin_statistics(db: Session, days: int, admin: User) -> dict:

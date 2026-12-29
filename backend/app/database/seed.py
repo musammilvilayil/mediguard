@@ -1,6 +1,7 @@
-"""Loads sample medicines and one demo account per role: python -m app.database.seed
+"""Loads the reference data and, except in production, sample medicines and demo accounts:
+python -m app.database.seed
 
-Safe to run on every start: existing rows are never changed.
+Safe to run on every start: what an admin changed stays as it is.
 """
 
 import csv
@@ -14,6 +15,12 @@ from sqlalchemy.orm import Session
 from app.config import REPO_DIR, Settings, get_settings
 from app.database.connection import build_engine
 from app.database.models import Manufacturer, Medicine, MedicineBatch, Role, User
+from app.database.seed_platform import (
+    complete_older_records,
+    seed_demo_products,
+    seed_reference_files,
+    seed_sources,
+)
 
 logger = logging.getLogger("mediguard.seed")
 REFERENCE_SQL = REPO_DIR / "database" / "seed_reference_data.sql"
@@ -31,6 +38,8 @@ class DemoUser(NamedTuple):
     role: Role
     password: str
     password_hash: str  # Argon2id, so that starting up does not have to hash each time
+    designation: str | None = None
+    organisation: str | None = None
 
 
 DEMO_USERS = (
@@ -43,20 +52,25 @@ DEMO_USERS = (
         "$3VFNiM6Y9FDZrtMY/aPAGyuqI6KzGu69E75j26fln8U",
     ),
     DemoUser(
-        "Demo Pharmacist",
-        "pharmacist@mediguard.example",
-        Role.PHARMACIST,
-        "Pharmacist-Demo-2026",
-        "$argon2id$v=19$m=65536,t=3,p=4$vsHvVzGhSen64VZRlq/wDQ"
-        "$P27M0PhFKx8ElXS5tGN5FO4mWcM/US1kU0aWlaWalXY",
-    ),
-    DemoUser(
         "Demo Clinician",
         "clinician@mediguard.example",
         Role.HEALTHCARE_PROFESSIONAL,
         "Clinician-Demo-2026",
         "$argon2id$v=19$m=65536,t=3,p=4$kFAYfHG9JPAmdVs+KUFPBw"
         "$7MSFWRHXT3pzXKnLKGUw+pak7v+Vg66t1xu1iWh92go",
+        "Clinical reviewer (demonstration)",
+        "Demo Hospital",
+    ),
+    # A second one, so that an admin can give a request to somebody else.
+    DemoUser(
+        "Demo Reviewer",
+        "reviewer@mediguard.example",
+        Role.HEALTHCARE_PROFESSIONAL,
+        "Reviewer-Demo-2026",
+        "$argon2id$v=19$m=65536,t=3,p=4$jMADodZDw51XWesk/jSbag"
+        "$CbraMwYmPnLSUoCAgjVTp/bE+m+lS/iaol5wlWpu3e4",
+        "Package reviewer (demonstration)",
+        "Demo Clinic",
     ),
     DemoUser(
         "Demo Admin",
@@ -108,6 +122,7 @@ def seed_photo_tests(session: Session) -> int:
                     maker=makers[maker],
                     dosage_form=row["dosage_form"],
                     strength=row["strength"],
+                    release_type=row["release_type"] or None,
                 )
                 session.add(medicines[name])
             if not row["batch_number"]:
@@ -126,14 +141,37 @@ def seed_photo_tests(session: Session) -> int:
     return added
 
 
+def rename_old_demo_account(session: Session) -> None:
+    """The demo account of the former pharmacist role becomes the second reviewer, with its
+    history. Its old password was public too."""
+    old = session.scalar(select(User).where(User.email == "pharmacist@mediguard.example"))
+    new = next(user for user in DEMO_USERS if user.email == "reviewer@mediguard.example")
+    if old and not session.scalar(select(User.user_id).where(User.email == new.email)):
+        old.full_name, old.email, old.password_hash = new.full_name, new.email, new.password_hash
+        old.designation, old.organisation = new.designation, new.organisation
+        session.flush()
+
+
 def seed_demo_users(session: Session) -> int:
     existing = set(session.scalars(select(User.email)))
     new = [
-        User(full_name=u.full_name, email=u.email, role=u.role, password_hash=u.password_hash)
+        User(
+            full_name=u.full_name,
+            email=u.email,
+            role=u.role,
+            password_hash=u.password_hash,
+            designation=u.designation,
+            organisation=u.organisation,
+        )
         for u in DEMO_USERS
         if u.email not in existing
     ]
     session.add_all(new)
+    for demo in DEMO_USERS:  # accounts from before there was a designation
+        if demo.designation and demo.email in existing:
+            user = session.scalar(select(User).where(User.email == demo.email))
+            user.designation = user.designation or demo.designation
+            user.organisation = user.organisation or demo.organisation
     return len(new)
 
 
@@ -143,15 +181,23 @@ def demo_is_on(settings: Settings) -> bool:
 
 def seed(engine: Engine) -> None:
     settings = get_settings()
-    if not demo_is_on(settings):
-        # The demo passwords are public, so these accounts must never reach production.
+    # The demo passwords are public, so these accounts must never reach production.
+    demo = demo_is_on(settings)
+    if not demo:
         logger.warning("Demo data skipped (APP_ENV=%s).", settings.app_env)
-        return
     with Session(engine) as session, session.begin():
-        added = seed_reference_data(session)
-        logger.info("Sample medicines: %s.", "added" if added else "already present")
-        logger.info("Records for real photos added: %d.", seed_photo_tests(session))
-        logger.info("Demo accounts added: %d.", seed_demo_users(session))
+        seed_sources(session)
+        if demo:
+            added = seed_reference_data(session)
+            logger.info("Sample medicines: %s.", "added" if added else "already present")
+            logger.info("Records for real photos added: %d.", seed_photo_tests(session))
+        complete_older_records(session)
+        if demo:
+            logger.info("Demonstration codes added: %d.", seed_demo_products(session))
+        logger.info("Official reference records added: %d.", seed_reference_files(session))
+        if demo:
+            rename_old_demo_account(session)
+            logger.info("Demo accounts added: %d.", seed_demo_users(session))
 
 
 if __name__ == "__main__":

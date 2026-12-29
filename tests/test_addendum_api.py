@@ -278,10 +278,9 @@ def suspicious(client, monkeypatch):
     return check(client, consumer)["verification_id"], consumer
 
 
-@pytest.mark.parametrize("role", [Role.PHARMACIST, Role.HEALTHCARE_PROFESSIONAL, Role.ADMIN])
-def test_staff_can_write_notes_that_consumers_do_not_see(client, suspicious, role):
+def test_admins_can_write_notes_that_others_do_not_see(client, suspicious):
     number, consumer = suspicious
-    staff = headers_for(client, role)
+    staff = headers_for(client, Role.ADMIN)
     url = f"{URL}/{number}/notes"
     body = client.patch(url, json={"professional_notes": "Asked the maker."}, headers=staff).json()
     assert (body["professional_notes"], body["notes_by"]) == ("Asked the maker.", "Test User")
@@ -303,25 +302,27 @@ def test_staff_can_write_notes_that_consumers_do_not_see(client, suspicious, rol
     assert emptied["professional_notes"] is None
 
 
-def test_notes_only_on_checks_that_this_person_may_see(client, monkeypatch):
+def test_only_admins_write_notes(client, monkeypatch):
     fakes.package_says(monkeypatch, *fakes.GENUINE)
     number = check(client, headers_for(client))["verification_id"]
     url = f"{URL}/{number}/notes"
-    staff = headers_for(client, Role.PHARMACIST)
-    assert client.patch(url, json={"professional_notes": "x"}, headers=staff).status_code == 404
+    staff = headers_for(client, Role.HEALTHCARE_PROFESSIONAL)
+    assert client.patch(url, json={"professional_notes": "x"}, headers=staff).status_code == 403
 
 
 def test_staff_totals_include_their_own_work(client, suspicious):
-    staff = headers_for(client, Role.PHARMACIST)
+    staff = headers_for(client, Role.ADMIN)
     check(client, staff)
     send(client)
     body = client.get("/api/stats", headers=staff).json()
     assert body["total"] == 3
     assert body["by_role"] == {
-        "CONSUMER": 2, "PHARMACIST": 1, "HEALTHCARE_PROFESSIONAL": 0, "ADMIN": 0,
+        "CONSUMER": 2, "HEALTHCARE_PROFESSIONAL": 0, "ADMIN": 1,
     }  # fmt: skip
     assert body["mine"]["SUSPICIOUS"] == 1
-    assert body["waiting"] == {"without_notes": 3, "open_reports": 0}
+    assert body["waiting"] == {
+        "unassigned_reviews": 0, "open_reports": 0, "code_reviews": 0, "new_professionals": 0,
+    }  # fmt: skip
 
 
 def test_people_can_change_their_name_but_not_their_role(client):
@@ -353,10 +354,10 @@ def test_admins_add_staff_and_switch_accounts_off_and_on(client):
     admin = headers_for(client, Role.ADMIN)
     person = {
         "full_name": "Pat Example", "email": "pat@test.example",
-        "password": PASSWORD, "role": "PHARMACIST",
+        "password": PASSWORD, "role": "HEALTHCARE_PROFESSIONAL",
     }  # fmt: skip
     made = client.post("/api/admin/users", json=person, headers=admin)
-    assert (made.status_code, made.json()["role"]) == (201, "PHARMACIST")
+    assert (made.status_code, made.json()["role"]) == (201, "HEALTHCARE_PROFESSIONAL")
     assert client.post("/api/admin/users", json=person, headers=admin).status_code == 409
     for bad in ({"role": "CONSUMER"}, {"password": "short"}):
         new = person | {"email": "other@test.example"} | bad
@@ -436,7 +437,7 @@ def test_admin_actions_are_logged(client, suspicious):
         full_name="P",
         email="p@test.example",
         password=PASSWORD,
-        role="PHARMACIST",
+        role="HEALTHCARE_PROFESSIONAL",
     )["user_id"]
     call("PATCH", f"/admin/users/{user}", role="ADMIN")
     call("PATCH", f"/admin/users/{user}", role="ADMIN")  # no change, so no event
@@ -465,7 +466,7 @@ def test_admin_actions_are_logged(client, suspicious):
         "manufacturer_deleted", "report_reviewed", "notes_changed", "history_exported",
     ]  # fmt: skip
     assert {actor for _, actor, _ in made} == {me}
-    assert made[1][2] == {"user_id": user, "before": "PHARMACIST", "after": "ADMIN"}
+    assert made[1][2] == {"user_id": user, "before": "HEALTHCARE_PROFESSIONAL", "after": "ADMIN"}
     for private in ("Secret remark", PASSWORD, "p@test.example", "samplomol"):
         assert private not in str(made)
 
@@ -493,7 +494,7 @@ def test_a_refused_change_is_not_logged(client):
 def test_the_activity_page_is_for_admins_and_can_be_filtered(client):
     url = "/api/activity"
     assert client.get(url).status_code == 401
-    for role in (Role.CONSUMER, Role.PHARMACIST, Role.HEALTHCARE_PROFESSIONAL):
+    for role in (Role.CONSUMER, Role.HEALTHCARE_PROFESSIONAL):
         assert client.get(url, headers=headers_for(client, role)).status_code == 403
     admin = headers_for(client, Role.ADMIN)
     client.post("/api/admin/manufacturers", json={"name": "Quince"}, headers=admin)
@@ -502,10 +503,10 @@ def test_the_activity_page_is_for_admins_and_can_be_filtered(client):
         return client.get(url, params=params, headers=admin).json()
 
     everything = found()
-    assert everything["total"] == 5
+    assert everything["total"] == 4
     assert everything["items"][0]["event_type"] == "manufacturer_added"
     assert everything["items"][0]["actor_name"] == "Test User"
-    assert found(event_type="signed_in")["total"] == 4
+    assert found(event_type="signed_in")["total"] == 3
     assert found(actor="admin@test")["total"] == 2
     assert found(date_to="2020-01-01")["total"] == 0
     assert found(limit=1, offset=1)["items"][0]["event_type"] == "signed_in"
@@ -537,7 +538,7 @@ def test_a_failed_save_leaves_no_photo_behind(client, monkeypatch):
 
 def test_registration_still_gives_a_consumer_with_history(client):
     person = {"full_name": "A", "email": "a@test.example", "password": PASSWORD}
-    assert client.post("/api/auth/register", json=person).json()["role"] == "CONSUMER"
+    assert client.post("/api/auth/register", json=person).json()["user"]["role"] == "CONSUMER"
     headers = sign_in(client, "a@test.example")
     check(client, headers)
     assert client.get(f"{URL}/history", headers=headers).json()["total"] == 1

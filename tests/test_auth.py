@@ -28,13 +28,46 @@ def _me(client, token: str):
 def test_register_then_sign_in(client):
     created = client.post("/api/auth/register", json=NEW_USER)
     assert created.status_code == 201
-    assert created.json()["role"] == "CONSUMER"
-    assert created.json()["full_name"] == "Asha Rao"
+    assert created.json()["user"]["role"] == "CONSUMER"
+    assert created.json()["user"]["full_name"] == "Asha Rao"
     assert "password" not in created.text
+    # Registering signs in, so that what somebody was doing can go on.
+    token = {"Authorization": f"Bearer {created.json()['access_token']}"}
+    assert client.get("/api/auth/me", headers=token).status_code == 200
 
     me = client.get("/api/auth/me", headers=sign_in(client, "ASHA@test.example"))
     assert me.json()["email"] == "asha@test.example"
     assert me.json()["created_at"].endswith("Z")
+
+
+PROFESSIONAL = {
+    "designation": "Clinical pharmacologist",
+    "organisation": "Test Hospital",
+    "registration_number": "TEST-1",
+}
+
+
+def test_a_professional_can_review_only_after_an_admin_approved_the_account(client):
+    body = client.post("/api/auth/register/professional", json=NEW_USER | PROFESSIONAL).json()
+    user = body["user"]
+    assert (user["role"], user["approval_status"]) == ("HEALTHCARE_PROFESSIONAL", "PENDING")
+    theirs = {"Authorization": f"Bearer {body['access_token']}"}
+    waiting = client.get("/api/expert-reviews/assigned", headers=theirs)
+    assert (waiting.status_code, waiting.json()["code"]) == (403, "not_approved")
+
+    admin = headers_for(client, Role.ADMIN)
+    url = f"/api/admin/users/{user['user_id']}"
+    assert client.patch(url, json={"approval_status": "APPROVED"}, headers=admin).status_code == 200
+    assert client.get("/api/expert-reviews/assigned", headers=theirs).status_code == 200
+    kinds = [n["kind"] for n in client.get("/api/notifications", headers=theirs).json()["items"]]
+    assert kinds == ["account_approved"]
+
+
+def test_a_professional_registration_needs_its_details(client):
+    for name in PROFESSIONAL:
+        body = NEW_USER | PROFESSIONAL
+        del body[name]
+        assert client.post("/api/auth/register/professional", json=body).status_code == 422
 
 
 def test_registration_cannot_choose_a_role(client):
@@ -125,7 +158,7 @@ def test_forged_tokens_are_rejected(client):
     assert client.get("/api/auth/me").status_code == 401
 
 
-@pytest.mark.parametrize("role", [Role.CONSUMER, Role.PHARMACIST, Role.HEALTHCARE_PROFESSIONAL])
+@pytest.mark.parametrize("role", [Role.CONSUMER, Role.HEALTHCARE_PROFESSIONAL])
 def test_non_admins_calling_an_admin_route_are_rejected(client, role):
     response = client.get("/api/admin/users", headers=headers_for(client, role))
     assert response.status_code == 403

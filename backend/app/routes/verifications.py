@@ -19,12 +19,14 @@ from app.database.models import (
     FindingKind,
     FlaggedReport,
     MedicineBatch,
+    Role,
     User,
     Verification,
     VerificationDetail,
     VerificationStatus,
 )
-from app.database.schemas import (
+from app.errors import ApiError
+from app.schemas.core import (
     CheckProgress,
     ExternalOut,
     NotesRequest,
@@ -32,9 +34,8 @@ from app.database.schemas import (
     VerificationList,
     VerificationOut,
 )
-from app.errors import ApiError
 from app.services import external, progress
-from app.services.access import DETAIL_ROLES, STAFF, find_permitted, visible_verifications
+from app.services.access import DETAIL_ROLES, find_permitted, visible_verifications
 from app.services.audit import Event, record
 from app.services.classifier import SCORE_MEANING
 from app.services.decision import recommendation
@@ -52,7 +53,7 @@ router = APIRouter(prefix="/verifications", tags=["verifications"])
 Db = Annotated[Session, Depends(get_db)]
 Config = Annotated[Settings, Depends(get_settings)]
 Limited = Annotated[Limits, Depends(get_limits)]
-Staff = Annotated[User, Depends(require_roles(*STAFF))]
+Admin = Annotated[User, Depends(require_roles(Role.ADMIN))]
 
 KEY = r"^[A-Za-z0-9-]{16,64}$"
 CheckKey = Annotated[str | None, Header(alias="X-Check-Key", pattern=KEY)]
@@ -67,7 +68,7 @@ class HistoryFilter(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     flagged: bool | None = None
-    has_notes: bool | None = Field(default=None, description="For staff only")
+    has_notes: bool | None = Field(default=None, description="For admins only")
 
     def apply(self, user: User) -> Select[tuple[Verification]]:
         query = visible_verifications(user, self.scope).join(Verification.details)
@@ -96,7 +97,7 @@ class HistoryFilter(BaseModel):
                 .exists()
             )
             query = query.where(has_report if self.flagged else ~has_report)
-        if self.has_notes is not None and user.role in STAFF:
+        if self.has_notes is not None and user.role is Role.ADMIN:
             note = VerificationDetail.professional_notes
             query = query.where(note.is_not(None) if self.has_notes else note.is_(None))
         return query
@@ -183,9 +184,9 @@ def create_verification(
     with _reported(visitor, check_key) as report:
         verification = run_verification(db, visitor.user, data, settings, report, typed)
     if visitor.user:
-        return _full(db, verification, visitor)
+        return full_verification(db, verification, visitor)
     number = verification.verification_id
-    return _full(db, verification, Visitor(None, number)) | {
+    return full_verification(db, verification, Visitor(None, number)) | {
         "access_pass": create_check_pass(number)
     }
 
@@ -206,7 +207,7 @@ def history(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict:
-    """Newest first. Staff can also ask for everyone's suspicious checks, and admins for all."""
+    """Newest first. Admins can also ask for everyone's."""
     query = filters.apply(user)
     total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
     newest = Verification.verification_date.desc(), Verification.verification_id.desc()
@@ -225,7 +226,8 @@ def history(
             | {
                 "flagged": item.verification_id in flagged,
                 "conflicts": conflicting_fields(item.details.ai_analysis),
-                "has_notes": user.role in STAFF and item.details.professional_notes is not None,
+                "has_notes": user.role is Role.ADMIN
+                and item.details.professional_notes is not None,
             }
             for item in found
         ],
@@ -257,14 +259,14 @@ def export_history(
 @router.get("/{verification_id}", response_model=VerificationOut)
 def get_verification(verification_id: int, visitor: AnyVisitor, db: Db) -> dict:
     """Without an account: send the check's access_pass as X-Check-Pass."""
-    return _full(db, find_permitted(db, visitor, verification_id), visitor)
+    return full_verification(db, find_permitted(db, visitor, verification_id), visitor)
 
 
 @router.patch("/{verification_id}/notes", response_model=VerificationOut)
 def change_notes(
-    verification_id: int, body: NotesRequest, user: Staff, visitor: AnyVisitor, db: Db
+    verification_id: int, body: NotesRequest, user: Admin, visitor: AnyVisitor, db: Db
 ) -> dict:
-    """A note for colleagues. Consumers do not see it, and the result does not change."""
+    """A note for other admins. Consumers do not see it, and the result does not change."""
     verification = find_permitted(db, visitor, verification_id)
     details = verification.details
     details.professional_notes = body.professional_notes or None
@@ -272,7 +274,7 @@ def change_notes(
     details.notes_at = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
     record(db, user, Event.NOTES_CHANGED, verification_id=verification_id)
     db.commit()
-    return _full(db, verification, visitor)
+    return full_verification(db, verification, visitor)
 
 
 @router.get("/{verification_id}/external", response_model=ExternalOut)
@@ -357,7 +359,7 @@ def _preview(evidence: Evidence) -> dict:
     }
 
 
-def _full(db: Session, verification: Verification, viewer: Visitor) -> dict:
+def full_verification(db: Session, verification: Verification, viewer: Visitor) -> dict:
     details = verification.details
     analysis = json.loads(details.ai_analysis)
     # Checks from before the addendum have no findings and fewer parts in their analysis.
@@ -370,7 +372,7 @@ def _full(db: Session, verification: Verification, viewer: Visitor) -> dict:
     response = {
         **_brief(verification),
         "image_url": f"/api/verifications/{verification.verification_id}/image",
-        "clear_date": clear_date(verification, get_settings()),
+        "clear_date": clear_date(db, verification, get_settings()),
         "is_owner": viewer.owns(verification),
         "explanation": analysis["explanation"],
         "recommendation": recommendation(verification.verification_status, expired=expired),
@@ -394,15 +396,15 @@ def _full(db: Session, verification: Verification, viewer: Visitor) -> dict:
         "cnn_available": analysis["cnn"]["available"],
         "cnn_meaning": SCORE_MEANING,
         "database_match": details.database_match,
-        # People see their own reports; staff and admins see every report on this check.
+        # People see their own reports; admins see every report on this check.
         "reports": [
             report
             for report in reports
-            if viewer.role in STAFF
+            if viewer.role is Role.ADMIN
             or report.reported_by == (viewer.user.user_id if viewer.user else None)
         ],
     }
-    if viewer.role in STAFF:
+    if viewer.role is Role.ADMIN:
         writer = db.get(User, details.notes_by) if details.notes_by else None
         response |= {
             "professional_notes": details.professional_notes,

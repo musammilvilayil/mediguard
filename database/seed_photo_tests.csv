@@ -1,40 +1,40 @@
-reference_code,medicine_name,generic_name,manufacturer,dosage_form,strength,batch_number,manufacturing_date,expiry_date,photo
-SAMPLE-PHOTO-0001,Cetcip 10,Cetirizine hydrochloride,SAMPLE Cipla,Tablet,10 mg,DF8262,2008-07-01,2011-06-30,samples/real/cetcip-strip.jpg
-SAMPLE-PHOTO-0002,Chlordiazepoxide 5,Chlordiazepoxide,SAMPLE Dr. Reddy's,Capsule,5 mg,1067B,,2009-04-30,samples/real/chlordiazepoxide-tub.jpg
-SAMPLE-PHOTO-0003-WRONG-DATE,Oxycodon-HCl Winthrop 10,Oxycodone hydrochloride,SAMPLE Zentiva,Tablet,10 mg,6230058,,2019-02-28,samples/real/oxycodon-blister.jpg
-SAMPLE-PHOTO-0004,Ibuphil 400,Ibuprofen,SAMPLE Maker not shown,Tablet,400 mg,ST358,,2027-08-31,tests/real_photos/matches-record/ibuphil-400.jpg
-SAMPLE-PHOTO-0005,Clamycine 250,Clarithromycin,SAMPLE Galpharma,Tablet,250 mg,G253,2024-06-01,2027-06-30,tests/real_photos/matches-record/clamycine-250.jpg
-SAMPLE-PHOTO-0006,Blopress 8,Candesartan cilexetil,SAMPLE Hikma,Tablet,8 mg,240454,2024-08-01,2027-08-31,tests/real_photos/matches-record/blopress-8.jpg
-SAMPLE-PHOTO-0007,Levodis 500,Levofloxacin,SAMPLE Galpharma,Tablet,500 mg,G206,2025-02-01,2027-02-28,tests/real_photos/matches-record/levodis-500.jpg
-SAMPLE-PHOTO-0008,Hypoten 50,Atenolol,SAMPLE Hikma,Tablet,50 mg,250025,2025-01-01,2028-01-31,tests/real_photos/matches-record/hypoten-50.jpg
-SAMPLE-PHOTO-0009-WRONG-DATE,Aprofort 150/5,Irbesartan and amlodipine,SAMPLE Teriak,Tablet,150 mg / 5 mg,25001,2025-02-01,2026-02-28,tests/real_photos/wrong-expiry-date/aprofort-150-5.jpg
-SAMPLE-PHOTO-0010-WRONG-DATE,Capocard 50,Captopril,SAMPLE Maker not shown,Tablet,50 mg,1P0981B,2024-09-01,2026-09-30,tests/real_photos/wrong-expiry-date/capocard-50.jpg
-SAMPLE-PHOTO-0011-WRONG-DATE,Ibuphil 600,Ibuprofen,SAMPLE Maker not shown,Tablet,600 mg,ST407,,2026-12-31,tests/real_photos/wrong-expiry-date/ibuphil-600.jpg
-SAMPLE-PHOTO-0012-WRONG-DATE,NovaClav 500,Amoxicillin and clavulanic acid,SAMPLE Adwya,Tablet,500 mg / 62.5 mg,25004,2025-02-01,2026-02-28,tests/real_photos/wrong-expiry-date/novaclav-500.jpg
-SAMPLE-PHOTO-0013-WRONG-DATE,Vitapred 5,Prednisolone,SAMPLE Taha Pharma,Tablet,5 mg,25036,2025-02-01,2026-02-28,tests/real_photos/wrong-expiry-date/vitapred-5.jpg
-SAMPLE-PHOTO-0014-WRONG-MEDICINE,Debricol 200,Trimebutine,SAMPLE Galpharma,Tablet,200 mg,G209,2024-06-01,2027-06-30,tests/real_photos/batch-of-another-medicine/clamycine-500.jpg
-SAMPLE-PHOTO-0015-WRONG-MEDICINE,Clamycine 500,Clarithromycin,SAMPLE Galpharma,Tablet,500 mg,G317,2025-02-01,2028-02-29,tests/real_photos/batch-of-another-medicine/debricol-200.jpg
-SAMPLE-PHOTO-0016-WRONG-MEDICINE,Cincor 10,Bisoprolol,SAMPLE Maker not shown,Tablet,10 mg,026,2024-05-01,2026-05-31,tests/real_photos/batch-of-another-medicine/astair-10.jpg
-SAMPLE-PHOTO-0017-WRONG-MEDICINE,Elixtra 2.5,Apixaban,SAMPLE Opalia,Tablet,2.5 mg,1P1357A,2024-12-01,2027-12-31,tests/real_photos/batch-of-another-medicine/cincor-10.jpg
-SAMPLE-PHOTO-0018-WRONG-MEDICINE,Astair 10,Montelukast,SAMPLE Opalia,Tablet,10 mg,014,2024-10-01,2026-10-31,tests/real_photos/batch-of-another-medicine/elixtra-2-5.jpg
-SAMPLE-PHOTO-0019-OTHER-SPELLING,Estrada 2,Estradiol,SAMPLE Lino Pharma,Tablet,2 mg,4007,2024-04-01,2026-04-30,tests/real_photos/misspelled-name/estrado-2.jpg
-SAMPLE-PHOTO-0020-OTHER-SPELLING,Novasfan 80,Phloroglucinol,SAMPLE Adwya,Tablet,80 mg,24001,2024-05-01,2026-05-31,tests/real_photos/misspelled-name/novasfon-80.jpg
-SAMPLE-PHOTO-0021-OTHER-SPELLING,Myolex 4,Thiocolchicoside,SAMPLE Adwya,Tablet,4 mg,24017,2024-11-01,2026-11-30,tests/real_photos/misspelled-name/myolax-4.jpg
-SAMPLE-PHOTO-0022-OTHER-SPELLING,Levoric 500,Levofloxacin,SAMPLE Recordati,Tablet,500 mg,003,2024-11-01,2026-11-30,tests/real_photos/misspelled-name/levorec-500.jpg
-SAMPLE-PHOTO-0023-OTHER-SPELLING,Seratyl 20,Fluoxetine,SAMPLE Galpharma,Tablet,20 mg,G167,2024-09-01,2027-09-30,tests/real_photos/misspelled-name/serotyl-20.jpg
-SAMPLE-PHOTO-0024,Araven 150,Irbesartan,SAMPLE Maker not shown,Tablet,150 mg,P061,,2026-01-31,tests/real_photos/expired/araven-150.jpg
-SAMPLE-PHOTO-0025,Coaraven 150/12.5,Irbesartan and hydrochlorothiazide,SAMPLE Maker not shown,Tablet,150 mg / 12.5 mg,P093,,2026-11-30,tests/real_photos/expired/coaraven-150.jpg
-SAMPLE-PHOTO-0026,Coaraven 300/12.5,Irbesartan and hydrochlorothiazide,SAMPLE Maker not shown,Tablet,300 mg / 12.5 mg,P195,,2026-09-30,tests/real_photos/expired/coaraven-300.jpg
-SAMPLE-PHOTO-0027,Epinephrine 0.1,Epinephrine,SAMPLE Hospira,Injection,0.1 mg/mL,78-127-DK,,2011-03-01,tests/real_photos/expired/epinephrine-ampoule-box.jpg
-SAMPLE-PHOTO-0028,Cetamol 250,Paracetamol,SAMPLE PyongSu Pharma J.V.,Tablet,250 mg,001,2008-03-10,2011-02-28,tests/real_photos/expired/cetamol-250.jpg
-,Blopress 16,Candesartan cilexetil,SAMPLE Hikma,Tablet,16 mg,,,,tests/real_photos/unknown-batch/blopress-16.jpg
-,Levodis 500,Levofloxacin,SAMPLE Galpharma,Tablet,500 mg,,,,tests/real_photos/unknown-batch/levodis-500-other-batch.jpg
-,Hypoten 100,Atenolol,SAMPLE Hikma,Tablet,100 mg,,,,tests/real_photos/unknown-batch/hypoten-100.jpg
-,Nexus 40,Esomeprazole,SAMPLE Hikma,Capsule,40 mg,,,,tests/real_photos/unknown-batch/nexus-40.jpg
-,Afusidic 250,Sodium fusidate,SAMPLE Opalia,Tablet,250 mg,,,,tests/real_photos/unknown-batch/afusidic-250-other-batch.jpg
-SAMPLE-PHOTO-0029,Co-Aradeux 150/12.5,Irbesartan and hydrochlorothiazide,SAMPLE Maker not shown,Tablet,150 mg / 12.5 mg,1P0997A,2024-09-01,2026-09-30,tests/real_photos/other-batch-in-qr/co-aradeux-150.jpg
-SAMPLE-PHOTO-0030,Enomeral 20,Esomeprazole,SAMPLE Taha Pharma,Capsule,20 mg,25040,2023-03-01,2026-02-28,tests/real_photos/other-batch-in-qr/enomeral-20.jpg
-SAMPLE-PHOTO-0031,Levorec 750,Levofloxacin,SAMPLE Recordati,Tablet,750 mg,003,2024-11-01,2026-11-30,tests/real_photos/other-batch-in-qr/levorec-750.jpg
-SAMPLE-PHOTO-0032,Glimid 4,Glimepiride,SAMPLE Adwya,Tablet,4 mg,24004,2024-10-01,2027-10-31,tests/real_photos/other-batch-in-qr/glimid-4.jpg
-SAMPLE-PHOTO-0033,Afusidic 250,Sodium fusidate,SAMPLE Opalia,Tablet,250 mg,053,2024-09-01,2026-09-30,tests/real_photos/other-batch-in-qr/afusidic-250.jpg
-SAMPLE-PHOTO-0034,Araven 300,Irbesartan,SAMPLE Maker not shown,Tablet,300 mg,P157,,2027-01-31,tests/real_photos/blurry/araven-300.jpg
+reference_code,medicine_name,generic_name,manufacturer,dosage_form,strength,release_type,batch_number,manufacturing_date,expiry_date,photo
+SAMPLE-PHOTO-0001,Cetcip 10,Cetirizine hydrochloride,SAMPLE Cipla,Tablet,10 mg,Conventional,DF8262,2008-07-01,2011-06-30,samples/real/cetcip-strip.jpg
+SAMPLE-PHOTO-0002,Chlordiazepoxide 5,Chlordiazepoxide,SAMPLE Dr. Reddy's,Capsule,5 mg,,1067B,,2009-04-30,samples/real/chlordiazepoxide-tub.jpg
+SAMPLE-PHOTO-0003-WRONG-DATE,Oxycodon-HCl Winthrop 10,Oxycodone hydrochloride,SAMPLE Zentiva,Tablet,10 mg,,6230058,,2019-02-28,samples/real/oxycodon-blister.jpg
+SAMPLE-PHOTO-0004,Ibuphil 400,Ibuprofen,SAMPLE Maker not shown,Tablet,400 mg,Conventional,ST358,,2027-08-31,tests/real_photos/matches-record/ibuphil-400.jpg
+SAMPLE-PHOTO-0005,Clamycine 250,Clarithromycin,SAMPLE Galpharma,Tablet,250 mg,Conventional,G253,2024-06-01,2027-06-30,tests/real_photos/matches-record/clamycine-250.jpg
+SAMPLE-PHOTO-0006,Blopress 8,Candesartan cilexetil,SAMPLE Hikma,Tablet,8 mg,,240454,2024-08-01,2027-08-31,tests/real_photos/matches-record/blopress-8.jpg
+SAMPLE-PHOTO-0007,Levodis 500,Levofloxacin,SAMPLE Galpharma,Tablet,500 mg,Conventional,G206,2025-02-01,2027-02-28,tests/real_photos/matches-record/levodis-500.jpg
+SAMPLE-PHOTO-0008,Hypoten 50,Atenolol,SAMPLE Hikma,Tablet,50 mg,Conventional,250025,2025-01-01,2028-01-31,tests/real_photos/matches-record/hypoten-50.jpg
+SAMPLE-PHOTO-0009-WRONG-DATE,Aprofort 150/5,Irbesartan and amlodipine,SAMPLE Teriak,Tablet,150 mg / 5 mg,,25001,2025-02-01,2026-02-28,tests/real_photos/wrong-expiry-date/aprofort-150-5.jpg
+SAMPLE-PHOTO-0010-WRONG-DATE,Capocard 50,Captopril,SAMPLE Maker not shown,Tablet,50 mg,,1P0981B,2024-09-01,2026-09-30,tests/real_photos/wrong-expiry-date/capocard-50.jpg
+SAMPLE-PHOTO-0011-WRONG-DATE,Ibuphil 600,Ibuprofen,SAMPLE Maker not shown,Tablet,600 mg,Conventional,ST407,,2026-12-31,tests/real_photos/wrong-expiry-date/ibuphil-600.jpg
+SAMPLE-PHOTO-0012-WRONG-DATE,NovaClav 500,Amoxicillin and clavulanic acid,SAMPLE Adwya,Tablet,500 mg / 62.5 mg,,25004,2025-02-01,2026-02-28,tests/real_photos/wrong-expiry-date/novaclav-500.jpg
+SAMPLE-PHOTO-0013-WRONG-DATE,Vitapred 5,Prednisolone,SAMPLE Taha Pharma,Tablet,5 mg,,25036,2025-02-01,2026-02-28,tests/real_photos/wrong-expiry-date/vitapred-5.jpg
+SAMPLE-PHOTO-0014-WRONG-MEDICINE,Debricol 200,Trimebutine,SAMPLE Galpharma,Tablet,200 mg,,G209,2024-06-01,2027-06-30,tests/real_photos/batch-of-another-medicine/clamycine-500.jpg
+SAMPLE-PHOTO-0015-WRONG-MEDICINE,Clamycine 500,Clarithromycin,SAMPLE Galpharma,Tablet,500 mg,Conventional,G317,2025-02-01,2028-02-29,tests/real_photos/batch-of-another-medicine/debricol-200.jpg
+SAMPLE-PHOTO-0016-WRONG-MEDICINE,Cincor 10,Bisoprolol,SAMPLE Maker not shown,Tablet,10 mg,,026,2024-05-01,2026-05-31,tests/real_photos/batch-of-another-medicine/astair-10.jpg
+SAMPLE-PHOTO-0017-WRONG-MEDICINE,Elixtra 2.5,Apixaban,SAMPLE Opalia,Tablet,2.5 mg,,1P1357A,2024-12-01,2027-12-31,tests/real_photos/batch-of-another-medicine/cincor-10.jpg
+SAMPLE-PHOTO-0018-WRONG-MEDICINE,Astair 10,Montelukast,SAMPLE Opalia,Tablet,10 mg,,014,2024-10-01,2026-10-31,tests/real_photos/batch-of-another-medicine/elixtra-2-5.jpg
+SAMPLE-PHOTO-0019-OTHER-SPELLING,Estrada 2,Estradiol,SAMPLE Lino Pharma,Tablet,2 mg,,4007,2024-04-01,2026-04-30,tests/real_photos/misspelled-name/estrado-2.jpg
+SAMPLE-PHOTO-0020-OTHER-SPELLING,Novasfan 80,Phloroglucinol,SAMPLE Adwya,Tablet,80 mg,,24001,2024-05-01,2026-05-31,tests/real_photos/misspelled-name/novasfon-80.jpg
+SAMPLE-PHOTO-0021-OTHER-SPELLING,Myolex 4,Thiocolchicoside,SAMPLE Adwya,Tablet,4 mg,,24017,2024-11-01,2026-11-30,tests/real_photos/misspelled-name/myolax-4.jpg
+SAMPLE-PHOTO-0022-OTHER-SPELLING,Levoric 500,Levofloxacin,SAMPLE Recordati,Tablet,500 mg,Conventional,003,2024-11-01,2026-11-30,tests/real_photos/misspelled-name/levorec-500.jpg
+SAMPLE-PHOTO-0023-OTHER-SPELLING,Seratyl 20,Fluoxetine,SAMPLE Galpharma,Tablet,20 mg,,G167,2024-09-01,2027-09-30,tests/real_photos/misspelled-name/serotyl-20.jpg
+SAMPLE-PHOTO-0024,Araven 150,Irbesartan,SAMPLE Maker not shown,Tablet,150 mg,,P061,,2026-01-31,tests/real_photos/expired/araven-150.jpg
+SAMPLE-PHOTO-0025,Coaraven 150/12.5,Irbesartan and hydrochlorothiazide,SAMPLE Maker not shown,Tablet,150 mg / 12.5 mg,,P093,,2026-11-30,tests/real_photos/expired/coaraven-150.jpg
+SAMPLE-PHOTO-0026,Coaraven 300/12.5,Irbesartan and hydrochlorothiazide,SAMPLE Maker not shown,Tablet,300 mg / 12.5 mg,,P195,,2026-09-30,tests/real_photos/expired/coaraven-300.jpg
+SAMPLE-PHOTO-0027,Epinephrine 0.1,Epinephrine,SAMPLE Hospira,Injection,0.1 mg/mL,,78-127-DK,,2011-03-01,tests/real_photos/expired/epinephrine-ampoule-box.jpg
+SAMPLE-PHOTO-0028,Cetamol 250,Paracetamol,SAMPLE PyongSu Pharma J.V.,Tablet,250 mg,,001,2008-03-10,2011-02-28,tests/real_photos/expired/cetamol-250.jpg
+,Blopress 16,Candesartan cilexetil,SAMPLE Hikma,Tablet,16 mg,,,,,tests/real_photos/unknown-batch/blopress-16.jpg
+,Levodis 500,Levofloxacin,SAMPLE Galpharma,Tablet,500 mg,Conventional,,,,tests/real_photos/unknown-batch/levodis-500-other-batch.jpg
+,Hypoten 100,Atenolol,SAMPLE Hikma,Tablet,100 mg,Conventional,,,,tests/real_photos/unknown-batch/hypoten-100.jpg
+,Nexus 40,Esomeprazole,SAMPLE Hikma,Capsule,40 mg,,,,,tests/real_photos/unknown-batch/nexus-40.jpg
+,Afusidic 250,Sodium fusidate,SAMPLE Opalia,Tablet,250 mg,,,,,tests/real_photos/unknown-batch/afusidic-250-other-batch.jpg
+SAMPLE-PHOTO-0029,Co-Aradeux 150/12.5,Irbesartan and hydrochlorothiazide,SAMPLE Maker not shown,Tablet,150 mg / 12.5 mg,,1P0997A,2024-09-01,2026-09-30,tests/real_photos/other-batch-in-qr/co-aradeux-150.jpg
+SAMPLE-PHOTO-0030,Enomeral 20,Esomeprazole,SAMPLE Taha Pharma,Capsule,20 mg,,25040,2023-03-01,2026-02-28,tests/real_photos/other-batch-in-qr/enomeral-20.jpg
+SAMPLE-PHOTO-0031,Levorec 750,Levofloxacin,SAMPLE Recordati,Tablet,750 mg,Conventional,003,2024-11-01,2026-11-30,tests/real_photos/other-batch-in-qr/levorec-750.jpg
+SAMPLE-PHOTO-0032,Glimid 4,Glimepiride,SAMPLE Adwya,Tablet,4 mg,,24004,2024-10-01,2027-10-31,tests/real_photos/other-batch-in-qr/glimid-4.jpg
+SAMPLE-PHOTO-0033,Afusidic 250,Sodium fusidate,SAMPLE Opalia,Tablet,250 mg,,053,2024-09-01,2026-09-30,tests/real_photos/other-batch-in-qr/afusidic-250.jpg
+SAMPLE-PHOTO-0034,Araven 300,Irbesartan,SAMPLE Maker not shown,Tablet,300 mg,,P157,,2027-01-31,tests/real_photos/blurry/araven-300.jpg

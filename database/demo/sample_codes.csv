@@ -1,0 +1,5 @@
+medicine_name,batch_number,gtin,serial_number,code_text,note
+Samplomol 500,SMP2401A,09520000000011,,,Demonstration code of a batch
+Samplomol 500,SMP2401A,09520000000011,DEMO0001,,Demonstration code of one package
+Samplomol 650,SML6501,09520000000028,,,Demonstration code of a batch
+Demoxil 250,,,,MEDIGUARD-SAMPLE-DEMOXIL-250,Demonstration code that does not follow GS1

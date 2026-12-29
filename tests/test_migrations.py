@@ -45,7 +45,7 @@ def check_nothing_was_lost(connection) -> None:
         " FROM verifications ORDER BY verification_id"
     ) == [
         (11, 1, "CONSUMER", 7, "a.jpg", "SUSPICIOUS"),
-        (12, 2, "PHARMACIST", None, "b.jpg", "UNABLE_TO_VERIFY"),
+        (12, 2, "HEALTHCARE_PROFESSIONAL", None, "b.jpg", "UNABLE_TO_VERIFY"),
     ]
     assert rows(
         "SELECT detail_id, ocr_batch_number, ai_analysis, quality_score, fields_edited_by_user"
@@ -55,7 +55,7 @@ def check_nothing_was_lost(connection) -> None:
     assert rows(
         "SELECT report_id, reported_by, reporter_role, report_reason, review_status"
         " FROM flagged_reports"
-    ) == [(31, 2, "PHARMACIST", "Looks odd", "UNDER_REVIEW")]
+    ) == [(31, 2, "HEALTHCARE_PROFESSIONAL", "Looks odd", "UNDER_REVIEW")]
     assert rows("SELECT COUNT(*) FROM verifications WHERE verification_date IS NULL") == [(0,)]
     assert rows("SELECT DISTINCT is_active FROM users") == [(1,)]
 

@@ -10,16 +10,17 @@ from app.auth.hashing import hash_password, needs_rehash, verify_password
 from app.auth.tokens import create_access_token
 from app.config import get_settings
 from app.database.connection import get_db
-from app.database.models import Role, User
-from app.database.schemas import (
+from app.database.models import ApprovalStatus, Role, User
+from app.errors import ApiError
+from app.schemas.core import (
     LoginRequest,
     PasswordRequest,
+    ProfessionalRequest,
     ProfileRequest,
     RegisterRequest,
     TokenResponse,
     UserOut,
 )
-from app.errors import ApiError
 from app.services.audit import Event, record
 from app.services.limits import Limits, get_limits
 
@@ -28,9 +29,10 @@ Db = Annotated[Session, Depends(get_db)]
 Limited = Annotated[Limits, Depends(get_limits)]
 
 
-@router.post("/register", status_code=201, response_model=UserOut)
-def register(body: RegisterRequest, request: Request, db: Db, limits: Limited) -> User:
-    """Creates a CONSUMER account. Only an admin can give someone another role."""
+@router.post("/register", status_code=201, response_model=TokenResponse)
+def register(body: RegisterRequest, request: Request, db: Db, limits: Limited) -> TokenResponse:
+    """Creates a CONSUMER account and signs in with it, so that a request for an expert review
+    can go on at once. Only an admin can give someone another role."""
     limits.before_registration(request)
     user = User(
         full_name=body.full_name,
@@ -39,7 +41,33 @@ def register(body: RegisterRequest, request: Request, db: Db, limits: Limited) -
         role=Role.CONSUMER,
         phone=body.phone,
     )
-    return save_new_user(db, user, actor=user, event=Event.REGISTERED)
+    return _signed_in(save_new_user(db, user, actor=user, event=Event.REGISTERED))
+
+
+@router.post("/register/professional", status_code=201, response_model=TokenResponse)
+def register_professional(
+    body: ProfessionalRequest, request: Request, db: Db, limits: Limited
+) -> TokenResponse:
+    """An account for a healthcare professional. It can do what everybody can until an admin has
+    approved it."""
+    limits.before_registration(request)
+    values = body.model_dump(exclude={"password"})
+    user = User(
+        **values,
+        password_hash=hash_password(body.password),
+        role=Role.HEALTHCARE_PROFESSIONAL,
+        approval_status=ApprovalStatus.PENDING,
+    )
+    save_new_user(db, user, actor=user, event=Event.PROFESSIONAL_APPLIED)
+    return _signed_in(user)
+
+
+def _signed_in(user: User) -> TokenResponse:
+    return TokenResponse(
+        access_token=create_access_token(user),
+        expires_in=get_settings().access_token_minutes * 60,
+        user=UserOut.model_validate(user),
+    )
 
 
 def save_new_user(db: Session, user: User, *, actor: User, event: Event) -> User:
@@ -73,11 +101,7 @@ def login(body: LoginRequest, request: Request, db: Db, limits: Limited) -> Toke
         user.password_hash = hash_password(body.password)
     record(db, user, Event.SIGNED_IN)
     db.commit()
-    return TokenResponse(
-        access_token=create_access_token(user),
-        expires_in=get_settings().access_token_minutes * 60,
-        user=UserOut.model_validate(user),
-    )
+    return _signed_in(user)
 
 
 @router.get("/me", response_model=UserOut)
@@ -88,8 +112,9 @@ def me(user: CurrentUser) -> User:
 @router.patch("/me", response_model=UserOut)
 def change_profile(body: ProfileRequest, user: CurrentUser, db: Db) -> User:
     user.full_name = body.full_name
-    if "phone" in body.model_fields_set:
-        user.phone = body.phone
+    for name in ("phone", "designation", "organisation"):
+        if name in body.model_fields_set and (name == "phone" or user.role is not Role.CONSUMER):
+            setattr(user, name, getattr(body, name))
     record(db, user, Event.PROFILE_CHANGED)
     db.commit()
     db.refresh(user)

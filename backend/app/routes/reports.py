@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import AnyVisitor, CurrentUser
 from app.database.connection import get_db
 from app.database.models import FlaggedReport, ReviewStatus
-from app.database.schemas import MyReportList, ReportBrief, ReportRequest
 from app.errors import ApiError
+from app.schemas.core import MyReportList, ReportBrief, ReportRequest
 from app.services.access import find_permitted
 from app.services.limits import Limits, get_limits
 
@@ -28,7 +28,7 @@ def flag_verification(
     """Ask an admin to look at a check. The check itself is not changed.
 
     Consumers can do this for their own checks, also without an account (X-Check-Pass).
-    Pharmacists and healthcare professionals can do it for anyone's suspicious check.
+    Professionals can do it for a check that they review, and admins for any.
     """
     user_id = visitor.user.user_id if visitor.user else None
     if user_id is None:

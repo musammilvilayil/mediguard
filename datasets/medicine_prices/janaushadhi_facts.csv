@@ -1,0 +1,18 @@
+drug_code,product,formulation,pack_size,units,unit,mrp
+23,Paracetamol Tablets IP 500 mg,paracetamol-500,10 tablets,10,tablet,6.56
+511,Paracetamol Tablets IP 650 mg,paracetamol-650,15 tablets,15,tablet,15.47
+44,Amoxycillin Capsules IP 250 mg,amoxicillin-250,10 capsules,10,capsule,13.13
+45,Amoxycillin Capsules IP 500 mg,amoxicillin-500,10 capsules,10,capsule,36.09
+16,Ibuprofen Tablets IP 400 mg,ibuprofen-400,15 tablets,15,tablet,9.08
+207,Omeprazole Gastro-Resistant Capsules IP 20 mg,omeprazole-20,10 capsules,10,capsule,10.21
+145,Metformin Hydrochloride Tablets IP 500 mg,metformin-500,10 tablets,10,tablet,6.81
+264,Amlodipine Tablets IP 5 mg,amlodipine-5,10 tablets,10,tablet,5.68
+266,Atorvastatin Tablets IP 10 mg,atorvastatin-10,10 tablets,10,tablet,9.08
+72,Azithromycin Tablets IP 500 mg,azithromycin-500,3 tablets,3,tablet,39.38
+289,Losartan Tablets IP 50 mg,losartan-50,10 tablets,10,tablet,12.47
+96,Levofloxacin Tablets IP 500 mg,levofloxacin-500,10 tablets,10,tablet,34.03
+265,Atenolol Tablets IP 50 mg,atenolol-50,14 tablets,14,tablet,6.81
+740,Clarithromycin Tablets IP 250 mg,clarithromycin-250,10 tablets,10,tablet,76.88
+269,Clopidogrel Tablets IP 75 mg,clopidogrel-75,10 tablets,10,tablet,19.28
+300,Telmisartan Tablets IP 40 mg,telmisartan-40,10 tablets,10,tablet,12.38
+255,Salbutamol Inhalation IP 100 mcg,salbutamol-100,200 doses,200,dose,52.50

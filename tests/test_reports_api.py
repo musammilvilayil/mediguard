@@ -60,21 +60,21 @@ def test_nobody_can_flag_a_check_they_cannot_see(client, monkeypatch):
     number = check(client, headers_for(client), monkeypatch, fakes.GENUINE)
     add_user(email="other@test.example")
     other = sign_in(client, "other@test.example")
-    pharmacist = headers_for(client, Role.PHARMACIST)
-    for headers in (other, pharmacist):
+    professional = headers_for(client, Role.HEALTHCARE_PROFESSIONAL)
+    for headers in (other, professional):
         assert flag(client, headers, number).status_code == 404
     assert flag(client, other, 999).status_code == 404
     with Session(get_engine()) as session:
         assert session.scalar(select(FlaggedReport)) is None
 
 
-def test_staff_can_add_a_note_to_someone_elses_suspicious_check(client, monkeypatch):
+def test_an_admin_can_report_someone_elses_check(client, monkeypatch):
     consumer = headers_for(client)
     number = check(client, consumer, monkeypatch)
-    pharmacist = headers_for(client, Role.PHARMACIST)
-    assert flag(client, pharmacist, number, "Seen two more like this.").status_code == 201
+    admin = headers_for(client, Role.ADMIN)
+    assert flag(client, admin, number, "Seen two more like this.").status_code == 201
     url = f"/api/verifications/{number}"
-    assert len(client.get(url, headers=pharmacist).json()["reports"]) == 1
+    assert len(client.get(url, headers=admin).json()["reports"]) == 1
     assert client.get(url, headers=consumer).json()["reports"] == []
 
 
@@ -145,9 +145,9 @@ def test_bad_reviews_are_refused(client, monkeypatch):
 
 
 def test_my_reports_shows_only_mine(client, monkeypatch):
-    consumer, pharmacist = headers_for(client), headers_for(client, Role.PHARMACIST)
+    consumer, admin = headers_for(client), headers_for(client, Role.ADMIN)
     number = check(client, consumer, monkeypatch)
     flag(client, consumer, number)
-    flag(client, pharmacist, number, "A note from the pharmacy.")
+    flag(client, admin, number, "Seen two more like this.")
     body = client.get("/api/reports", headers=consumer).json()
     assert (body["total"], body["items"][0]["report_reason"]) == (1, REASON)

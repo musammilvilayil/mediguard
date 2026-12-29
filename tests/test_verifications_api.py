@@ -158,9 +158,7 @@ def test_another_consumer_sees_the_same_answer_as_for_a_missing_id(client):
 @pytest.mark.parametrize(
     ("role", "status", "expected"),
     [
-        (Role.PHARMACIST, VerificationStatus.SUSPICIOUS, 200),
-        (Role.PHARMACIST, VerificationStatus.UNABLE_TO_VERIFY, 404),
-        (Role.HEALTHCARE_PROFESSIONAL, VerificationStatus.SUSPICIOUS, 200),
+        (Role.HEALTHCARE_PROFESSIONAL, VerificationStatus.SUSPICIOUS, 404),
         (Role.HEALTHCARE_PROFESSIONAL, VerificationStatus.APPEARS_GENUINE, 404),
         (Role.ADMIN, VerificationStatus.UNABLE_TO_VERIFY, 200),
     ],

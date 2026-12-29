@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     db_host: str = "127.0.0.1"
     mysql_port: int = 3307
     mysql_database: str = "mediguard_db"
-    # Holds only Alembic's version table, so mysql_database has exactly the nine app tables.
+    # Holds only Alembic's version table, so mysql_database has exactly the tables of the app.
     mysql_meta_database: str = "mediguard_meta"
     mysql_app_user: str = "mediguard_app"
     mysql_app_password: SecretStr = SecretStr("")
@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     # How long somebody without an account can open the result of their own check.
     check_pass_hours: int = Field(default=24, gt=0)
     max_anonymous_reports_per_hour: int = Field(default=10, gt=0)
+    # Suggestions while typing count too.
+    max_searches_per_minute: int = Field(default=120, gt=0)
+    max_scans_per_10_minutes: int = Field(default=60, gt=0)
+    # Records that nobody compared with their source for this many days are listed for the admin.
+    outdated_after_days: int = Field(default=180, gt=0)
     # Photos and the text read from them are deleted after this many days. 0 keeps them.
     retention_days: int = Field(default=90, ge=0)
 
