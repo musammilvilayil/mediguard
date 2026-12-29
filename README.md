@@ -2,7 +2,16 @@
 
 MediGuard checks a photo of a medicine package. It reads the name, strength, manufacturer, batch number and dates,
 fills them into a form that you can correct, compares them with reference records, and answers **Appears genuine**,
-**Suspicious** or **Unable to verify**, with the reasons. No account is needed.
+**Suspicious** or **Unable to verify**, with the reasons.
+
+| Part | Account needed |
+|---|---|
+| **AI Medicine Verification** of a package photo | No |
+| **Compare Medicine Prices** of exactly the same formulation, after a verification | No |
+| **Medicine QR Scanner**, with the camera or a photo | No |
+| **Medicine Information Search**: ingredients, uses, precautions, interactions, each with its source | No |
+| **Rare Disease-Related Medicines**: approval and supply, India and other regions apart | No |
+| **Expert review** of a suspicious package by a healthcare professional | Yes, a free one |
 
 > **Preliminary screening only.** MediGuard cannot confirm that a medicine is genuine or counterfeit.
 > Ask a pharmacist, the manufacturer or your medicines regulator, and do not change your medication
@@ -45,10 +54,14 @@ every uploaded photo.
 
 ## Try it
 
-1. Open **Check a package** and pick a sample: eight made-up packages or eight photos of real ones. They are also in
+1. Open **AI Verification** and pick a sample: eight made-up packages or eight photos of real ones. They are also in
    [samples](samples/README.md) and [samples/real](samples/real/README.md), with the answer that each one should get.
-2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Verify package**.
-3. Below the result, **Request a review** sends it to an admin.
+2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Start Verification**.
+3. **Compare Medicine Prices** lists products with the same ingredients, strength, form, route and release type.
+4. After a suspicious result, such as the sample "Wrong expiry date", choose **Request Expert Review**. The request
+   goes on by itself once you have an account. Sign in as the admin to assign it, as the professional to answer it, and
+   as yourself to read the answer.
+5. **QR Scanner** has five sample codes, and **Medicine Search** suggests names while you type.
 
 Fifty more real photos, five for every kind of answer, are in [tests/real_photos](tests/real_photos/README.md).
 
@@ -65,10 +78,14 @@ Staff need an account. The sign-in page has a button for each of these:
 | Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Assign expert reviews, change all records, import files, manage accounts, see analytics and the activity log |
 
 These passwords are public. The demo accounts are created and shown only when `APP_ENV` is not `production` and
-`SEED_DEMO_DATA` is `true`. Registering always creates a consumer account. Staff accounts are added by an admin.
+`SEED_DEMO_DATA` is `true`. Healthcare professionals can register too, but get requests only after an admin has approved them.
+Admin accounts are added by an admin.
 
-The sample medicines and batches are invented and labelled `SAMPLE`, except three that were copied from the photos of real
-packages to test them. Never use any of them to judge a real medicine. An admin can add real records on the **Records** page.
+**What is real and what is not.** The batches, the medicines of `SAMPLE …` companies, their prices and the codes for the
+scanner are invented, except some batch records that were copied from the photos of real packages to test them. Never use them to
+judge a real medicine. The medicine information, the rare disease list and the other prices are a small selection from official
+sources, copied on 29 December 2026. Every entry names its source and date. An admin can change all of it under
+**Administration**, or import CSV and Excel files there.
 
 ## How it decides
 
@@ -109,7 +126,10 @@ recorded answers only, because there was no key to try it with.
   found by a general model or by its print, and the look of the package is not judged.
 - **Even when trained, the visual model will probably not work on brands it has not seen.** The public photo sets are
   small, cover few brands, and nobody confirmed their labels in a laboratory.
-- **Its records are samples.** With real records it is only as good as they are.
+- **Its batch records and QR codes are samples.** No Indian authority publishes a list of genuine batches or codes that an
+  application may use, so a real package mostly gets "Unable to verify" and a real code "Unregistered code".
+- **It has no live data.** It does not know today's price or whether a pharmacy has a medicine in stock, and says so.
+- **The medicine list is a selection**, not a full catalogue. A missing name says nothing about a medicine.
 
 Measured results, with the commands that produced them, are in [docs/EVALUATION.md](docs/EVALUATION.md).
 
@@ -125,6 +145,8 @@ Every setting is listed with its default in [.env.example](.env.example). Change
 | `APP_ENV` | `development` | `production` leaves out the demo accounts |
 | `RETENTION_DAYS` | 90 | When photos and the text read from them are deleted. 0 keeps them |
 | `MAX_WRONG_PASSWORDS`, `MAX_CHECKS_PER_10_MINUTES`, `MAX_ANONYMOUS_CHECKS_PER_10_MINUTES` | 10, 30, 15 | Limits against misuse |
+| `MAX_SEARCHES_PER_MINUTE`, `MAX_SCANS_PER_10_MINUTES` | 120, 60 | The same for the medicine search and the QR scanner, per address |
+| `OUTDATED_AFTER_DAYS` | 180 | After this, the admin is reminded to compare a record with its source again |
 | `CHECK_PASS_HOURS` | 24 | How long a visitor without an account can open their own result |
 | `GEMINI_API_KEY`, `KEEP_OFFLINE` | empty, `true` | The optional second opinion, see above |
 | `CNN_ARCH` | `efficientnet_b0` | Which visual model is used: this one or `resnet50` |
@@ -214,8 +236,8 @@ folder outside it, so that private photos are not copied to the cloud.
 |---|---|
 | `backend/app` | The API: accounts, routes, the steps of a check, the database |
 | `backend/training` | Training scripts and the Colab notebook |
-| `database` | Table definitions and sample data |
-| `datasets` | Downloading and preparing the training photos |
+| `database` | Table definitions, the official data in `reference`, the invented data in `demo` |
+| `datasets` | Downloading and preparing the training photos, building the official data, sample QR codes |
 | `docs` | [Architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md), [evaluation](docs/EVALUATION.md), [security](docs/SECURITY.md) |
 | `frontend` | The website |
 | `samples` | Photos to try the app with: made-up packages, and real ones in `samples/real` with their authors and licenses |
@@ -227,6 +249,13 @@ project stands.
 
 ## Credits and licenses
 
+- **Medicine information** is shortened from US drug labels in [openFDA](https://open.fda.gov/license/) (CC0 1.0). **Rare disease
+  medicines** come from the medicine data tables of the [European Medicines Agency](https://www.ema.europa.eu/en/about-us/about-website/legal-notice),
+  which is the source of these data, and from the US FDA. The disease names and ORPHA codes are from
+  [Orphadata](https://www.orphadata.com/) by Inserm (CC BY 4.0).
+- **Single prices and approvals in India** are quoted with source and date from the NPPA, the Jan Aushadhi list and the CDSCO. These
+  lists have no open license. Ask the publisher before you import a whole one. Details are in
+  [DATASETS.md](datasets/DATASETS.md#medicine-data).
 - **Training photos** would come from public Roboflow Universe projects. Three are listed as
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which asks you to name their authors when you publish a
   model or a result: [medicine-package](https://universe.roboflow.com/ocean-phktt/medicine-package) by ocean-phktt,

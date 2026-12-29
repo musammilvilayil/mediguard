@@ -5,7 +5,8 @@ This page explains what that page cannot.
 
 ## Sign in
 
-Checking a package needs no account, see [below](#without-an-account). For everything else, `POST /api/auth/login`
+Verifying a package, comparing prices, scanning codes and searching medicines need no account, see
+[below](#without-an-account). For everything else, `POST /api/auth/login`
 returns an `access_token`. Send it with every other request:
 
 ```
@@ -19,30 +20,42 @@ a changed role takes effect at once.
 
 | Route | Who may use it | What it does |
 |---|---|---|
-| `POST /api/auth/register` | Anyone | Creates a consumer account. No other role can be chosen |
+| `POST /api/auth/register` | Anyone | Creates a consumer account, or one of a healthcare professional that an admin has to approve |
 | `POST /api/auth/login` | Anyone | Signs in |
-| `GET /api/auth/me`, `PATCH /api/auth/me` | Signed in | Your own account, and changing your name |
+| `GET /api/auth/me`, `PATCH /api/auth/me` | Signed in | Your own account, and changing your name or contact number |
 | `POST /api/auth/password` | Signed in | Changes your password. Needs the current one |
 | `GET /api/features` | Anyone | Whether Gemini is set up, the demo accounts, and how long a pass lasts |
 | `POST /api/verifications/preview` | Anyone | Reads a photo (form field `image`). Nothing is saved |
 | `POST /api/verifications` | Anyone | Checks a photo and saves the result |
 | `GET /api/verifications/progress/{key}` | Anyone | Which step your running check is at |
-| `GET /api/verifications/history` | Signed in | Your checks. `scope=suspicious` (staff) or `scope=all` (admin) shows others' |
+| `GET /api/verifications/history` | Signed in | Your checks. `scope=suspicious` or `scope=all` (admin) shows others' |
 | `GET /api/verifications/export` | Signed in | The same list as CSV or PDF, with the same limits on who sees what |
-| `GET /api/verifications/{id}` | Owner, admin, and other staff if suspicious | One result |
+| `GET /api/verifications/{id}` | Owner and admin | One result |
 | `GET /api/verifications/{id}/image` | The same | Its photo |
 | `GET /api/verifications/{id}/external` | The same | What is publicly known about the medicine's name. Needs a Gemini key |
-| `PATCH /api/verifications/{id}/notes` | Staff who may see the check | Professional notes. Consumers never get them |
-| `GET /api/stats` | Staff | Numbers for the statistics page |
-| `POST /api/reports` | Whoever may see the check | Requests a review. The result itself is not changed |
+| `GET /api/verifications/{id}/prices` | The same | Products of exactly the same formulation, with their prices |
+| `PATCH /api/verifications/{id}/notes` | Admin | Internal notes. Nobody else gets them |
+| `GET /api/medicines`, `/suggestions`, `/{id}` | Anyone | Medicine information search. `q` finds part of a name or ingredient |
+| `GET /api/rare-medicines`, `/filters`, `/{id}` | Anyone | Medicines for rare diseases. Names of diseases are not searched |
+| `POST /api/qr/scans`, `/api/qr/scans/image` | Anyone | Compares the text of a code, or a photo of one, with the records |
+| `GET /api/qr/scans/mine`, `POST /api/qr/scans/{id}/report` | Signed in, approved professional | Your scans, and reporting a difference |
+| `POST /api/expert-reviews`, `GET /api/expert-reviews/mine` | Signed in | Asks for an expert review of a suspicious result, and your requests |
+| `GET /api/expert-reviews/assigned`, `POST …/{number}/start`, `PUT …/draft`, `POST …/send` | The professional it is assigned to | The work on a request |
+| `GET /api/expert-reviews/{number}`, `POST …/close` | Its sender, its professional, admin | One request, such as `MR-1001` |
+| `GET /api/notifications`, `POST /api/notifications/read` | Signed in | Your messages |
+| `POST /api/reports` | Whoever may see the check | Reports a problem with a result. The result itself is not changed |
 | `GET /api/reports` | Signed in | Your reports and the answers to them |
-| `/api/admin/users`, `/api/admin/reports`, `/api/admin/stats` | Admin | Accounts, reviews, numbers |
+| `/api/admin/users`, `/api/admin/reports`, `/api/admin/stats`, `/api/admin/analytics` | Admin | Accounts, flagged reports, numbers |
+| `/api/admin/expert-reviews`, `/professionals`, `/{number}/assign` | Admin | All requests, the work of each professional, assigning and reassigning |
+| `/api/admin/qr-scans` | Admin | Scans that need a look, and the decision on them |
+| `/api/admin/imports` | Admin | CSV and Excel files, empty templates, and earlier imports |
 | `/api/admin/manufacturers`, `/api/admin/medicines`, `/api/admin/batches` | Admin | Reference records |
+| `/api/admin/ingredients`, `medicine-information`, `prices`, `qr-codes`, `rare-medicines`, `country-status`, `availability`, `sources` | Admin | The other records. `PATCH` replaces the whole record |
 | `GET /api/activity` | Admin | Who signed in and who changed what. Filters: `event_type`, `actor`, `date_from`, `date_to` |
 | `GET /api/health` | Anyone | Whether the API reaches its database |
 
-*Staff* means pharmacists, healthcare professionals and admins. A check that you may not see is answered with 404,
-exactly like one that does not exist, so nobody can find out which ids are in use.
+A check or request that you may not see is answered with 404, exactly like one that does not exist, so nobody can find out which
+numbers are in use. A healthcare professional sees a package only as part of a request that is assigned to them.
 
 ### Sending the form with the photo
 
@@ -57,7 +70,21 @@ Next to `image`, `POST /api/verifications` takes `medicine_name`, `composition`,
 ### Without an account
 
 The answer to `POST /api/verifications` then holds an `access_pass`. Send it as `X-Check-Pass` to open this check, its
-photo and its review, for `CHECK_PASS_HOURS` hours. It opens nothing else.
+photo, its prices and its review, for `CHECK_PASS_HOURS` hours. It opens nothing else.
+
+To ask for an expert review of such a check, register, sign in, and send both headers with `POST /api/expert-reviews`. The check
+then belongs to the new account.
+
+### An expert review
+
+`PENDING` → `ASSIGNED` → `IN_REVIEW` → `RESPONSE_SENT` → `CLOSED`. The request keeps a copy of the AI report from the day it was
+sent. No route changes that copy. A draft is seen by its professional only, and the answer needs `package_observations` and
+`professional_assessment`.
+
+### A scanned code
+
+`scan_status` is `VERIFIED_INFORMATION`, `UNREGISTERED_CODE`, `INFORMATION_MISMATCH` or `UNABLE_TO_VERIFY`. The first one says that
+the code agrees with the records. It is no proof that the medicine is genuine, because a code can be copied.
 
 ### What a result holds
 
@@ -97,7 +124,9 @@ Limits against misuse answer with status 429, `"retryable": true` and a `Retry-A
 | `too_many_accounts` | New accounts per hour from one address | `MAX_NEW_ACCOUNTS_PER_HOUR` |
 | `too_many_checks` | Checks per account in 10 minutes, and as many previews | `MAX_CHECKS_PER_10_MINUTES` |
 | `too_many_checks` | The same per address, without an account | `MAX_ANONYMOUS_CHECKS_PER_10_MINUTES` |
-| `too_many_reports` | Review requests per hour from one address, without an account | `MAX_ANONYMOUS_REPORTS_PER_HOUR` |
+| `too_many_reports` | Reported problems per hour from one address, without an account | `MAX_ANONYMOUS_REPORTS_PER_HOUR` |
+| `too_many_searches` | Searches and suggestions per minute from one address | `MAX_SEARCHES_PER_MINUTE` |
+| `too_many_scans` | Scanned codes from one address in 10 minutes | `MAX_SCANS_PER_10_MINUTES` |
 
 ## Deleted details
 

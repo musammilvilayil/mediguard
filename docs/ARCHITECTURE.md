@@ -9,9 +9,9 @@ flowchart LR
         nginx["frontend<br/>nginx: website files, passes /api on"]
         subgraph private["Private network, no way out to the internet"]
             api["backend<br/>FastAPI and the models"]
-            db[("mysql<br/>MySQL 8.4, nine tables")]
+            db[("mysql<br/>MySQL 8.4, 26 tables")]
             photos[["uploads volume<br/>private photos"]]
-            migrate["migrate<br/>runs once per start:<br/>tables and sample data"]
+            migrate["migrate<br/>runs once per start:<br/>tables, official data, sample data"]
         end
     end
     weights[["backend/model_weights<br/>read only"]]
@@ -57,9 +57,49 @@ The visual score, Gemini and a QR code can only hold back `APPEARS_GENUINE`. Non
 When a model breaks or the database does not answer, nothing is saved and the website says that nothing was
 verified and offers to try again.
 
+## One set of medicine records
+
+```mermaid
+flowchart LR
+    records[("Medicine records<br/>medicines, batches, ingredients,<br/>information, prices, codes, rare diseases")]
+    admin["Administration<br/>forms, CSV and Excel files"] --> records
+    records --> verify["AI Medicine Verification"]
+    verify --> prices["Compare Medicine Prices"]
+    records --> prices
+    records --> scan["Medicine QR Scanner"]
+    records --> search["Medicine Information Search<br/>and rare disease medicines"]
+    verify -- "SUSPICIOUS" --> review["Expert review"]
+    review --> answer["Answer of the professional,<br/>next to the unchanged AI report"]
+```
+
+- **The result of a verification does not depend on the catalogue.** It is decided by the batch records alone, as above. Which
+  medicine it is, for the prices, is found separately and only by an exact match.
+- **Two products are compared only when their `formulation_key` is the same**: active ingredients, strengths, form, route and
+  release type. If one of these is unknown, nothing is compared.
+- **A code read by the camera is decoded in the browser** (zxing-wasm). A photo of a code is decoded by the API with the same library,
+  and is not kept.
+- **Every record names its source**, with the date of the source and the day it was last compared with it.
+
+## An expert review
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: a consumer asks, the AI report is copied
+    PENDING --> ASSIGNED: an admin chooses a professional
+    ASSIGNED --> ASSIGNED: reassigned
+    ASSIGNED --> IN_REVIEW: started, or a draft saved
+    IN_REVIEW --> ASSIGNED: reassigned, the draft is deleted
+    IN_REVIEW --> RESPONSE_SENT: the answer is sent
+    RESPONSE_SENT --> CLOSED: read by the consumer, or closed by an admin
+    PENDING --> CLOSED: closed by an admin
+```
+
+A guest who asks is led to the registration first. The website remembers the check and its pass in the browser tab, sends the
+request after signing in, and the check then belongs to the new account. Every step sends a notification.
+
 ## Tables
 
-There are exactly nine. Foreign keys stop anything that is still in use from being deleted.
+There are 26. Foreign keys stop anything that is still in use from being deleted.
 
 ```mermaid
 erDiagram
@@ -72,6 +112,27 @@ erDiagram
     verifications ||--|| verification_details : "has"
     verification_details ||--o{ verification_findings : "issues and evidence"
     verifications ||--o{ flagged_reports : "is reported in"
+    verifications ||--o| expert_review_requests : "is sent as"
+    users ||--o{ expert_review_requests : "asks or answers"
+    expert_review_requests ||--o| expert_review_responses : "gets"
+    expert_review_requests ||--o{ expert_review_activity : "history"
+    users ||--o{ notifications : "gets"
+    data_sources ||--o{ data_sync_logs : "was imported in"
+    data_sources ||--o{ medicine_price_records : "says"
+    data_sources ||--o{ medicine_information : "says"
+    data_sources ||--o{ medicine_country_status : "says"
+    data_sources ||--o{ medicine_availability_records : "says"
+    active_ingredients ||--o{ medicine_ingredients : "is in"
+    medicines ||--o{ medicine_ingredients : "contains"
+    active_ingredients |o--o{ medicine_information : "is described in"
+    medicine_information ||--o{ medicine_interactions : "warns of"
+    medicines |o--o{ medicine_price_records : "costs"
+    verifications ||--o{ price_comparison_history : "was compared"
+    medicines ||--o{ medicine_qr_codes : "carries"
+    medicine_qr_codes |o--o{ qr_scan_history : "was scanned"
+    medicines ||--o| rare_disease_medicines : "is listed in"
+    medicines ||--o{ medicine_country_status : "approval, orphan status, marketing"
+    medicines ||--o{ medicine_availability_records : "distribution, stock"
 ```
 
 A check by somebody without an account has no user, only the role `CONSUMER`. The answer to that check holds a signed

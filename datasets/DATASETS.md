@@ -54,6 +54,26 @@ and not yet checked against the files.
 **Comparing the look:** not prepared.
 <!-- stats:end -->
 
+## Medicine data
+
+The search, the price comparison and the rare disease section use a small selection from official sources, copied on 2026-12-29. The
+files are in [database/reference](../database/reference), and every row names its source, address and date.
+
+| File | Rows | Source | Reuse |
+|---|---|---|---|
+| `medicine_information.csv` | 74 | openFDA drug labels, shortened | CC0 1.0 |
+| `rare_medicines.csv`, `rare_country_status.csv` | 56, 168 | EMA medicine data tables, Drugs@FDA, FDA orphan designations, CDSCO lists of new drugs | EMA with acknowledgement, FDA CC0 1.0, CDSCO single facts only |
+| Disease names and ORPHA codes in it | | Orphadata, Inserm | CC BY 4.0 |
+| `rare_availability.csv` | 56 | National portal for rare diseases | Link only. No source confirms supply or stock, so every row says so |
+| `indian_products.csv` | 138 | Jan Aushadhi product list, NPPA Pharma Sahi Daam | Single prices with source and date |
+| `ceiling_prices.csv` | 14 | NPPA | Single prices with source and month |
+
+- **Whole lists of the NPPA, PMBI and CDSCO are not included**, because they have no open license. After asking the publisher, an admin
+  can import one under **Administration → Import a file**.
+- **"Status unknown" means that the named list does not mention the medicine.** It does not mean "not approved".
+- **The files are made by** `datasets/build_medicine_information.py`, `build_rare_medicines.py` and `build_indian_prices.py` from
+  downloads that are not part of the project. `datasets/build_qr_samples.py` draws the invented codes in `datasets/qr_samples`.
+
 ## How the sets are made
 
 - **One class per purpose.** Every kind of package becomes `package`. Print becomes `name`, `batch` or `date`.

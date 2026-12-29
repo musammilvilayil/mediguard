@@ -1,7 +1,7 @@
 # Security and privacy review
 
-Reviewed on 2026-12-20, and again on 2026-12-21 after checks without an account, staff accounts, the activity log and
-the optional Gemini part were added. Done by reading the code, running the tests and looking at the running containers.
+Reviewed on 2026-12-20, on 2026-12-21 after checks without an account, staff accounts, the activity log and the optional
+Gemini part were added, and on 2026-12-29 after the change to three roles, expert reviews, the QR scanner, search and imports. Done by reading the code, running the tests and looking at the running containers.
 
 ## What is protected, and how
 
@@ -9,13 +9,18 @@ the optional Gemini part were added. Done by reading the code, running the tests
 |---|---|---|
 | Guessing passwords | Argon2id. Signing in pauses after 10 wrong passwords per email and address in 15 minutes, or 100 per address | `test_protection.py`, `test_auth.py` |
 | Finding out who has an account | Signing in takes as long, and is refused in the same words, when the email is unknown | `test_auth.py` |
-| Making yourself an admin | Registration always creates a consumer and refuses a `role` field. Only an admin adds staff. Roles are read from the database on every request | `test_auth.py`, `test_admin_api.py` |
+| Making yourself an admin | Registration creates a consumer, or a professional who sees no package before an admin approves the account. Only an admin adds admins. Roles are read from the database on every request | `test_auth.py`, `test_admin_api.py` |
 | Using an account that was switched off | Asked on every request, so it stops at once, also for somebody who is signed in | `test_addendum_api.py` |
 | Seeing other people's checks or photos | Every route asks `services/access.py`. A check that is not yours looks the same as a missing one | `test_verifications_api.py`, `test_pipeline_api.py` |
 | Opening checks that were made without an account | Each has a signed pass, which opens only that check, for 24 hours. It is no sign-in, and a sign-in is no pass. It is sent as a header, so it never stands in an address or a log | `test_addendum_api.py` |
-| Consumers reading what staff write | Professional notes are left out of every answer to a consumer, also about their own check | `test_addendum_api.py` |
+| Consumers reading internal notes | They are left out of every answer to anybody but admins | `test_addendum_api.py` |
+| Professionals looking around | They open a package only as part of a request that is assigned to them. After reassigning, it is closed to the first one | `test_workflows.py`, browser test |
+| Changing the AI result afterwards | The request holds its own copy of the report, and no route writes to it. The professional's answer is a separate record | `test_workflows.py` |
+| Links in a scanned code | The text of a code is shown as plain text and never opened. Codes that are not about a medicine are not stored | `test_workflows.py` |
+| Harmful import files | Only admins import. The size and the number of rows are limited, and each row is checked on its own | `test_workflows.py` |
+| Learning what people search for | Searches are counted without the words | `test_workflows.py` |
 | Harmful uploads | Only real JPEG and PNG content, with limits on bytes and pixels. Each photo is drawn again into a new file, which drops location data and anything hidden | `test_uploads.py` |
-| Overloading the service | 30 checks per account in 10 minutes, 15 per address without an account, and 10 review requests per hour. One photo is analysed at a time, and few password hashes at once | `test_protection.py`, `test_pipeline_api.py`, `test_addendum_api.py` |
+| Overloading the service | 30 checks per account in 10 minutes, 15 per address without an account, 120 searches a minute, 60 scans in 10 minutes, and 10 reports per hour. One photo is analysed at a time, and few password hashes at once | `test_protection.py`, `test_pipeline_api.py`, `test_addendum_api.py` |
 | SQL injection | All queries go through SQLAlchemy with bound values. The API's database account cannot change tables | Code review, `test_mysql_schema.py` |
 | Scripts injected into pages | React escapes all text, nothing inserts raw HTML, and the Content-Security-Policy only runs the site's own files | Code review, browser test |
 | Formulas hidden in exported CSV files | Cells that start like a formula are made plain text | `test_admin_api.py` |
@@ -56,8 +61,9 @@ list of files that Docker leaves out. It never got into an image.
   people use one installation.
 - **With Gemini switched on, photos leave the computer**, and Google's terms apply to them. The API then also has general
   internet access.
-- **Staff see photos of suspicious checks** without the owner's name. A photo can still show something personal,
-  such as a pharmacy label.
+- **The professional sees who asked**: name, email and contact number, because the specification wants it. Only the assigned one and
+  admins do. A photo can also show something personal, such as a pharmacy label.
+- **Nobody checks the registration number of a professional automatically.** The admin has to do this before approving.
 - **Review texts, professional notes and the activity log are kept** when the photo is deleted. Texts can contain whatever
   the person wrote.
 - **Without an account, nobody can ask for their own photo to be deleted earlier.** It goes after 90 days like all others.

@@ -26,6 +26,7 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
 SAMPLES = REPO / "samples"
+CODES = REPO / "datasets" / "qr_samples"
 PAGE = REPO / "docs" / "ACCEPTANCE.md"
 PROJECT = "mediguard-acceptance"
 WEB, API = "http://localhost:5273", "http://localhost:8110"
@@ -52,8 +53,25 @@ TABLES = {
     "verification_findings",
     "flagged_reports",
     "audit_events",
+    "data_sources",
+    "data_sync_logs",
+    "active_ingredients",
+    "medicine_ingredients",
+    "medicine_information",
+    "medicine_interactions",
+    "medicine_price_records",
+    "price_comparison_history",
+    "medicine_qr_codes",
+    "qr_scan_history",
+    "rare_disease_medicines",
+    "medicine_country_status",
+    "medicine_availability_records",
+    "expert_review_requests",
+    "expert_review_responses",
+    "expert_review_activity",
+    "notifications",
 }
-CHECKS = 23
+CHECKS = 28
 results: list[tuple[int, str, bool, str]] = []
 
 
@@ -179,7 +197,8 @@ def write_page(started: datetime, seconds: float) -> None:
                 "",
                 "`npm run accept` wrote this page. It starts a second, empty copy of MediGuard in "
                 "Docker, uses it the way the website does, and removes it again. Points 1 to 12 "
-                "come from the first instructions, 13 to 23 from the addendum.",
+                "come from the first instructions, 13 to 23 from the addendum, 24 to 28 from the "
+                "specification of the platform (PLATFORM_SPEC.md).",
                 "",
                 "| | What must work | Result | What was seen |",
                 "|---|---|---|---|",
@@ -229,7 +248,9 @@ def main() -> None:
         for name, account in demo_accounts().items():
             people[name] = Person(*account)
         roles = {person.role for person in people.values()}
-        assert len(roles) == 4, roles
+        assert roles == {"CONSUMER", "HEALTHCARE_PROFESSIONAL", "ADMIN"}, roles
+        nobody = {"full_name": "No One", "email": "no@test.example", "password": "a-new-password"}
+        visitor.ask("POST", "/auth/register", 422, json={**nobody, "role": "PHARMACIST"})
         new = {"full_name": "New Person", "email": "new@test.example", "password": "a-new-password"}
         visitor.ask("POST", "/auth/register", 201, json=new)
         people["new"] = Person(new["email"], new["password"])
@@ -433,11 +454,11 @@ def main() -> None:
     def staff() -> str:
         admin = people["admin"]
         account = {"email": "staff@test.example", "password": "first-password-1"}
-        body = {**account, "full_name": "New Pharmacist", "role": "PHARMACIST"}
-        people["pharmacist"].ask("POST", "/admin/users", 403, json=body)
+        body = {**account, "full_name": "New Physician", "role": "HEALTHCARE_PROFESSIONAL"}
+        people["clinician"].ask("POST", "/admin/users", 403, json=body)
         number = admin.ask("POST", "/admin/users", 201, json=body).json()["user_id"]
         person = Person(**account)
-        assert person.role == "PHARMACIST"
+        assert person.role == "HEALTHCARE_PROFESSIONAL"
         admin.ask("PATCH", f"/admin/users/{number}", json={"is_active": False})
         person.ask("GET", "/auth/me", 401)
         refused = requests.post(f"{API}/api/auth/login", json=account, timeout=20).status_code
@@ -449,20 +470,16 @@ def main() -> None:
     def notes() -> str:
         path = f"/verifications/{saved['wrong']['verification_id']}"
         body = {"professional_notes": "Compared with the leaflet"}
-        people["new"].ask("PATCH", f"{path}/notes", 403, json=body)
-        people["pharmacist"].ask("PATCH", f"{path}/notes", json=body)
-        seen = people["clinician"].ask("GET", path).json()
+        for name in ("new", "clinician"):
+            people[name].ask("PATCH", f"{path}/notes", 403, json=body)
+        seen = people["admin"].ask("PATCH", f"{path}/notes", json=body).json()
         assert seen["professional_notes"] == body["professional_notes"]
-        assert seen["notes_by"]
         own = people["new"].ask("GET", path).json()
         assert own.get("professional_notes") is None
         assert own.get("notes_by") is None
-        assert own["verification_status"] == seen["verification_status"] == "SUSPICIOUS"
-        good = saved["good"]["verification_id"]
-        people["pharmacist"].ask("GET", f"/verifications/{good}", 404)
-        return (
-            "Written by a pharmacist, read by a healthcare professional, not shown to the consumer"
-        )
+        assert own["verification_status"] == "SUSPICIOUS"
+        people["clinician"].ask("GET", path, 404)
+        return "Written and read by an admin only. A professional without the case sees nothing"
 
     def records() -> str:
         admin = people["admin"]
@@ -487,8 +504,8 @@ def main() -> None:
         return "Manufacturer, medicine and batch added. In use: not deletable. Afterwards: deleted"
 
     def activity() -> str:
-        people["pharmacist"].ask("GET", "/verifications/export?scope=suspicious")
-        for name in ("consumer", "pharmacist", "clinician"):
+        people["admin"].ask("GET", "/verifications/export?scope=all")
+        for name in ("consumer", "reviewer", "clinician"):
             people[name].ask("GET", "/activity", 403)
         kinds = (
             *("signed_in", "user_created", "user_disabled", "manufacturer_added", "batch_added"),
@@ -509,7 +526,7 @@ def main() -> None:
 
     def visitor_limit() -> str:
         """Last, because it uses up what visitors without an account may do."""
-        used = 1  # by without_account
+        used = 2  # by without_account and expert_review
         while used < 50:
             answer = requests.post(
                 f"{API}/api/verifications",
@@ -525,6 +542,93 @@ def main() -> None:
         assert int(answer.headers["Retry-After"]) > 0
         people["new"].upload("matches-records")
         return f"{used} checks, then: “{answer.json()['detail']}” Signed-in people are not affected"
+
+    # --- From the specification of the platform ---
+
+    def expert_review() -> str:
+        one = visitor.upload("wrong-expiry-date")
+        assert one["verification_status"] == "SUSPICIOUS", one["verification_status"]
+        body = {"verification_id": one["verification_id"], "consumer_message": "The date looks odd"}
+        visitor.ask("POST", "/expert-reviews", 401, json=body)
+        person = {"full_name": "Asks", "email": "asks@test.example", "password": "ask-password-1"}
+        visitor.ask("POST", "/auth/register", 201, json=person)
+        asks = Person(person["email"], person["password"])
+        asks.headers["X-Check-Pass"] = one["access_pass"]
+        review = asks.ask("POST", "/expert-reviews", 201, json=body).json()
+        path = f"/expert-reviews/{review['review_number']}"
+        for name in ("clinician", "reviewer", "new"):
+            people[name].ask("GET", path, 404)
+        doctor = people["clinician"]
+        chosen = {"professional_id": doctor.number}
+        doctor.ask("POST", f"/admin{path}/assign", 403, json=chosen)
+        people["admin"].ask("POST", f"/admin{path}/assign", json=chosen)
+        people["reviewer"].ask("GET", path, 404)
+        case = doctor.ask("GET", path).json()
+        doctor.ask("POST", f"{path}/start")
+        answer = {
+            "package_observations": "The last digits sit higher",
+            "professional_assessment": "The date was probably changed",
+        }
+        doctor.ask("PUT", f"{path}/draft", json=answer)
+        assert not asks.ask("GET", path).json().get("response")
+        doctor.ask("POST", f"{path}/send", json=answer)
+        seen = asks.ask("GET", path).json()
+        assert seen["status"] == "RESPONSE_SENT", seen["status"]
+        assert seen["response"]["professional_assessment"] == answer["professional_assessment"]
+        assert doctor.ask("GET", path).json()["ai_report"] == case["ai_report"]
+        told = asks.ask("GET", "/notifications").json()["total"]
+        asks.ask("POST", f"{path}/close", json={})
+        return (
+            f"{review['review_number']}: guest, new account, assigned, draft, answer, closed. "
+            f"{told} notifications. Others got 404, and the AI report stayed the same"
+        )
+
+    def scanner() -> str:
+        found = {}
+        for photo in sorted(CODES.glob("*.png")):
+            files = {"image": (photo.name, photo.read_bytes(), "image/png")}
+            one = visitor.ask("POST", "/qr/scans/image", 201, files=files).json()
+            assert "does not prove" in one["note"]
+            found[photo.stem] = one["scan_status"]
+        assert found == {
+            "registered-batch": "VERIFIED_INFORMATION",
+            "registered-package": "VERIFIED_INFORMATION",
+            "other-expiry-date": "INFORMATION_MISMATCH",
+            "unknown-batch": "UNREGISTERED_CODE",
+            "no-medicine": "UNABLE_TO_VERIFY",
+        }, found
+        return ", ".join(f"{name}: {status}" for name, status in found.items())
+
+    def search() -> str:
+        found = visitor.ask("GET", "/medicines?q=metfor").json()
+        assert found["total"] > 1, found
+        one = visitor.ask("GET", f"/medicines/{found['items'][0]['medicine_id']}").json()
+        assert one["information"], "no medical information"
+        assert one["source"]["name"], one["source"]
+        assert visitor.ask("GET", "/medicines/suggestions?q=para").json()
+        return f"“metfor” finds {found['total']} medicines. Source: {one['source']['name']}"
+
+    def rare() -> str:
+        everything = visitor.ask("GET", "/rare-medicines").json()["total"]
+        indian = visitor.ask("GET", "/rare-medicines?country=IN&status=APPROVED_IN_COUNTRY").json()
+        assert 0 < indian["total"] < everything, (indian["total"], everything)
+        assert visitor.ask("GET", "/rare-medicines?q=gaucher").json()["total"] == 0
+        assert visitor.ask("GET", "/rare-medicines?q=imiglucerase").json()["total"] == 1
+        return f"{everything} medicines, {indian['total']} approved in India. Diseases find nothing"
+
+    def prices() -> str:
+        number = saved["anonymous"]["verification_id"]
+        visitor.ask("GET", f"/verifications/{number}/prices", 404)
+        found = people["pass"].ask("GET", f"/verifications/{number}/prices").json()
+        assert 2 <= len(found["products"]) <= 10, len(found["products"])
+        assert sum(one["is_scanned"] for one in found["products"]) == 1
+        assert found["ceiling"]["amount"], found["ceiling"]
+        for one in found["products"]:
+            assert one["price"] is None or one["price"]["source"]["name"], one
+        return (
+            f"{len(found['products'])} products of the same formulation, "
+            f"{found['lowest_unit_price']} to {found['highest_unit_price']} rupees for one tablet"
+        )
 
     # --- Without the containers ---
 
@@ -566,14 +670,14 @@ def main() -> None:
     try:
         compose("up", "--build", "--detach")
         check(1, "One command starts everything, with sample data", starts)
-        check(2, "Four roles sign in, registering works, admin routes are closed", accounts)
+        check(2, "Three roles sign in, registering works, admin routes are closed", accounts)
         check(3, "A readable photo gives a complete result in the history", readable)
         check(4, "An unusable photo gives no verdict, and a tip", unusable)
         check(5, "Conflict, unknown batch and match give the right answers", rules)
         check(6, "Without a visual model the result says so", no_model)
         check(7, "A report is pending until an admin answers it", reporting)
         check(8, "A failure is never shown as a result", failure)
-        check(9, "Exactly nine tables, with foreign keys", tables)
+        check(9, f"Exactly {len(TABLES)} tables, with foreign keys", tables)
         check(13, "Anybody can check a package without an account", without_account)
         check(14, "A visitor without an account can request a review", review_request)
         check(15, "Reading a photo for the form saves nothing", nothing_saved)
@@ -582,8 +686,13 @@ def main() -> None:
         check(18, "A QR code that names another batch is an issue, not a verdict", qr_codes)
         check(19, "Without a Gemini key everything works and says so", no_gemini)
         check(20, "An admin adds staff and switches accounts off", staff)
-        check(21, "Professional notes are for staff only", notes)
+        check(21, "Internal notes are for admins only", notes)
         check(22, "Admins edit records, and the activity log shows it", records_and_log)
+        check(24, "An expert review, from a guest to the answer", expert_review)
+        check(25, "The QR scanner tells the four answers apart", scanner)
+        check(26, "Anybody can search medicines, with their sources", search)
+        check(27, "Rare disease medicines are found by name, not by disease", rare)
+        check(28, "Prices of the same formulation, after a verification", prices)
         check(23, "Visitors without an account are limited", visitor_limit)
     finally:
         compose("down", "--volumes", "--remove-orphans")
