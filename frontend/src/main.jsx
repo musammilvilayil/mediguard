@@ -1,3 +1,4 @@
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import { lazy, StrictMode, Suspense } from "react";
@@ -35,6 +36,7 @@ import "./styles/results.css";
 import "./styles/lists.css";
 import "./styles/medicines.css";
 import "./styles/landing.css";
+import "./styles/strip.css";
 
 // Only admins need these pages, so only they load them.
 const Administration = lazy(() => import("./pages/admin/Administration.jsx"));

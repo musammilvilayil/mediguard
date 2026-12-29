@@ -11,7 +11,7 @@ Photos of made-up packages, drawn by [scripts/make_samples.py](../scripts/make_s
 | `misspelled-brand.jpg` | One letter of the name is wrong: Samplumol for Samplomol | Suspicious |
 | `expired.jpg` | The same as in the records, but past its expiry date | Appears genuine |
 | `unknown-batch.jpg` | The records do not know this batch | Unable to verify |
-| `other-batch-in-qr.jpg` | The QR code names another batch than the print | Unable to verify |
+| `other-batch-in-qr.jpg` | The QR code names another batch than the print | Suspicious |
 | `blurry.jpg` | Out of focus, so the print is lost | Unable to verify |
 
 The expired box still “appears genuine”, because the question is whether the package agrees with its record. The result says

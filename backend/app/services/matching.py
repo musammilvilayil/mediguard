@@ -196,7 +196,9 @@ def _match_name(db: Session, ocr: OcrResult, settings: Settings) -> _Name:
         for line in lines:
             read = normalize_name(line.text)
             printed = _numbers(read)
-            same_words = words <= set(read.split())
+            # The reader often drops the space of a name: "NeorelaxMR".
+            printed_words = set(read.split())
+            same_words = words <= printed_words or brand.replace(" ", "") in printed_words
             if same_words and (strength <= printed or (not printed and strength <= strengths)):
                 exact.append((len(reference), medicine, line))
             elif same_words and not printed and not strengths:

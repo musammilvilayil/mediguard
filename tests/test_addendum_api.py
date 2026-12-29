@@ -264,7 +264,8 @@ def test_a_qr_code_is_shown_and_compared(client, monkeypatch):
     fakes.package_says(monkeypatch, *fakes.GENUINE)
     body = send(client, data=s.to_bytes(with_code("batch=ZZZ999"))).json()
     assert body["qr"] == {"found": True, "payload": "batch=ZZZ999", "batch": "ZZZ999"}
-    assert body["verification_status"] == "UNABLE_TO_VERIFY"
+    assert body["verification_status"] == "SUSPICIOUS"
+    assert body["finding"] == "The QR code and the print name different batches"
     assert any("QR code names batch" in text for text in body["issues"])
 
 

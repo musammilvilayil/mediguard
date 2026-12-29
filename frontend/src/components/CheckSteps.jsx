@@ -22,9 +22,7 @@ export default function CheckSteps({ step }) {
       <ol className="steps">
         {STEPS.map(({ label }, index) => (
           <li key={label} data-state={index < current ? "done" : index === current ? "now" : "next"}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5 12.5 4.5 4.5L19 7.5" />
-            </svg>
+            <span className="cell" />
             <div>
               <p>{label}</p>
               {index === current && NOW[step] && <p className="aside">{NOW[step]}</p>}

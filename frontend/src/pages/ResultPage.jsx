@@ -79,13 +79,16 @@ function Result({ check, user, role, onChanged }) {
       <header className="band verdict">
         <div>
           <h1>
-            <ToneIcon tone={tone} />
-            {label}
+            <span className="status">
+              <ToneIcon tone={tone} />
+              {label}
+            </span>{" "}
+            {check.finding}
           </h1>
           <p className="lead">{check.explanation}</p>
           <p className="what-next">
             <strong>What to do next</strong>
-            {check.recommendation}
+            {check.next_step} {check.recommendation}
           </p>
         </div>
       </header>
@@ -151,6 +154,7 @@ function Result({ check, user, role, onChanged }) {
             </p>
           )}
         </section>
+        {check.ingredients.length > 0 && <Ingredients check={check} />}
         {!check.cleared && <Findings check={check} />}
         {issues.length > 0 && !check.cleared && (
           <section>
@@ -212,5 +216,32 @@ function Result({ check, user, role, onChanged }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Useful even when there is no record of the package. */
+function Ingredients({ check: { ingredients, verification_status: status } }) {
+  return (
+    <section className="ingredients">
+      <h2>What is in this medicine</h2>
+      <p className="aside">
+        {status === "APPEARS_GENUINE"
+          ? "From the record of this medicine."
+          : "Named on the package, or in the record of this medicine. It says nothing about this package itself."}
+      </p>
+      <dl>
+        {ingredients.map(({ name, uses, source }) => (
+          <div key={name}>
+            <dt>
+              <Link to={`/medicines?q=${encodeURIComponent(name)}`}>{name}</Link>
+            </dt>
+            <dd>
+              {uses ?? "There is no description of it in the medicine information yet."}
+              {source && <span className="aside">Source: {source}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

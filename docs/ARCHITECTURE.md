@@ -50,9 +50,13 @@ flowchart TD
 the form and does everything. The second request does not read the photo a second time: for ten minutes the API
 remembers what it read, under a fingerprint of the file.
 
-The visual score, Gemini and a QR code can only hold back `APPEARS_GENUINE`. None of them can make a package
-`SUSPICIOUS` or genuine alone. A detail that was typed in and fits the record, where clear print does not, gives
+The visual score and Gemini can only hold back `APPEARS_GENUINE`. Neither can make a package `SUSPICIOUS` or genuine alone.
+A QR code that names another batch than the print makes it `SUSPICIOUS`, if the record confirms the print and the photo is
+sharp. A code never speaks for a package. A detail that was typed in and fits the record, where clear print does not, gives
 `UNABLE_TO_VERIFY`.
+
+`services/headline.py` puts the reason of an answer into one sentence with a next step. `services/ingredients.py` finds
+the active ingredients in the print. Neither changes the answer.
 
 When a model breaks or the database does not answer, nothing is saved and the website says that nothing was
 verified and offers to try again.

@@ -20,7 +20,8 @@ a changed role takes effect at once.
 
 | Route | Who may use it | What it does |
 |---|---|---|
-| `POST /api/auth/register` | Anyone | Creates a consumer account, or one of a healthcare professional that an admin has to approve |
+| `POST /api/auth/register` | Anyone | Creates a consumer account. A `role` is refused |
+| `POST /api/auth/register/professional` | Anyone | Creates the account of a healthcare professional, which an admin has to approve |
 | `POST /api/auth/login` | Anyone | Signs in |
 | `GET /api/auth/me`, `PATCH /api/auth/me` | Signed in | Your own account, and changing your name or contact number |
 | `POST /api/auth/password` | Signed in | Changes your password. Needs the current one |
@@ -91,6 +92,10 @@ the code agrees with the records. It is no proof that the medicine is genuine, b
 `verification_status`, `explanation`, `recommendation`, `issues`, `evidence` and `confidence` (0 to 100: how much could be
 read and compared, not the chance of being genuine). `fields` and `other_fields` compare the print with the record,
 `record` is the matched batch, and `quality`, `qr`, `opinion`, `visual` and `models` say how it was checked.
+
+`finding` says in one sentence what was found, such as "No batch number was found on this side", and `next_step` what to do
+about it. Lists of checks have `finding` too. `ingredients` names the active ingredients with what they are used for (`uses`)
+and the `source` of that text. Both are `null` when nothing is on file.
 
 ### Following a check
 

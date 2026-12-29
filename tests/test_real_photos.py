@@ -5,16 +5,35 @@ It takes several minutes, so the other test commands leave it out. The folder na
 """
 
 import csv
+import json
 from pathlib import Path
 
 import pytest
 from app.config import REPO_DIR, Settings
 from app.database.connection import get_engine
-from app.database.seed import PHOTO_TESTS_CSV, seed_photo_tests, seed_reference_data
+from app.database.seed import PHOTO_TESTS_CSV
 from app.services import ocr, verification
+from app.services.headline import headline
+from app.services.record import new_verification
 from app.services.uploads import prepare_upload
 from sqlalchemy.orm import Session
 
+# What the first line of the result may say.
+TITLES = {
+    "matches-record": {"The print agrees with the record"},
+    "wrong-expiry-date": {"The expiry date does not agree with the record"},
+    "batch-of-another-medicine": {"The batch number does not agree with the record"},
+    "misspelled-name": {"The medicine name does not agree with the record"},
+    "expired": {"The print agrees with the record, but the package has expired"},
+    "unknown-batch": {"The medicine is in the records, but this batch is not"},
+    "other-batch-in-qr": {"The QR code and the print name different batches"},
+    "blurry": {"The print is too blurry to read", "The photo is too blurry to be sure"},
+    "no-batch-visible": {"No batch number was found on this side"},
+    "not-a-medicine": {
+        "No medicine details were found in this photo",
+        "This product is not in the records",
+    },
+}
 PHOTOS = Path(__file__).parent / "real_photos"
 GENUINE, SUSPICIOUS, UNABLE = "APPEARS_GENUINE", "SUSPICIOUS", "UNABLE_TO_VERIFY"
 
@@ -26,7 +45,7 @@ CASES = {
     "misspelled-name": (SUSPICIOUS, {"record_conflict"}, {"medicine_name"}),
     "expired": (GENUINE, {"record_match"}, set()),
     "unknown-batch": (UNABLE, {"not_confirmed"}, set()),
-    "other-batch-in-qr": (UNABLE, {"qr_mismatch"}, set()),
+    "other-batch-in-qr": (SUSPICIOUS, {"qr_mismatch"}, set()),
     "blurry": (UNABLE, {"photo_unclear", "evidence_missing"}, set()),
     "no-batch-visible": (UNABLE, {"evidence_missing"}, set()),
     "not-a-medicine": (UNABLE, {"no_package", "evidence_missing", "not_confirmed"}, set()),
@@ -56,25 +75,26 @@ def _exists(photo: str) -> bool:
 
 @pytest.mark.real_photos
 @pytest.mark.parametrize("file", FILES, ids=lambda file: f"{file.parent.name}/{file.stem}")
-def test_photo(file, monkeypatch):
+def test_photo(file, monkeypatch, reference_data):
     monkeypatch.setenv("YOLO_OFFLINE", "true")
     monkeypatch.setitem(ocr.ENGINES, "rapidocr", READER)
     case = file.parent.name
     answer, reasons, different = CASES[case]
 
-    evidence, _ = verification.gather_evidence(
-        prepare_upload(file.read_bytes(), SETTINGS), SETTINGS, {}
-    )
+    image = prepare_upload(file.read_bytes(), SETTINGS)
+    evidence, _ = verification.gather_evidence(image, SETTINGS, {})
     with Session(get_engine()) as db:
-        seed_reference_data(db)
-        seed_photo_tests(db)
         outcome = verification.assess(db, evidence, SETTINGS, {})
         conflicts = {item.field for item in evidence.match.conflicts} if evidence.match else set()
+        record = new_verification(None, image, file.name, evidence, outcome, {}, SETTINGS)
 
     decision = outcome.decision
     assert decision.status == answer, decision.explanation
     assert decision.reason in reasons, decision.explanation
     assert conflicts == different, decision.explanation
+    assert headline(json.loads(record.details.ai_analysis))["title"] in TITLES[case]
+    if case not in {"blurry", "not-a-medicine"}:
+        assert evidence.ingredients, "the active ingredient was not recognised"
     if case == "expired":
         assert "past its expiry date" in decision.warnings[0]
     if case == "blurry":

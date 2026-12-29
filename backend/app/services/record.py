@@ -41,6 +41,7 @@ class Evidence:
     text: OcrResult | None = None
     match: MatchResult | None = None
     medicine: Medicine | None = None  # which one it is, not whether it is genuine
+    ingredients: list[str] = field(default_factory=list)  # printed on it, or of that medicine
     cnn: ClassifierResult = classifier.UNAVAILABLE
     qr: QrResult = field(default_factory=QrResult)
     opinion: Opinion = gemini.NOT_CONFIGURED
@@ -135,6 +136,7 @@ def _analysis(
         "explanation": decision.explanation,
         "warnings": list(decision.warnings),
         "expired": outcome.expired,
+        "ingredients": evidence.ingredients,
         "steps": steps(evidence),
         "quality": evidence.quality.to_dict(),
         "fields": _fields(image, text, match.fields) if match else [],

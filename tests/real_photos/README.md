@@ -11,9 +11,9 @@ photos in it. `npm run test:photos` reads every photo for real and checks the an
 | [misspelled-name](misspelled-name) | The record spells the name differently | Suspicious |
 | [expired](expired) | Agrees with the record, but is past its expiry date | Appears genuine, and the result says first that it is expired |
 | [unknown-batch](unknown-batch) | The medicine is in the records, this batch is not | Unable to verify |
-| [other-batch-in-qr](other-batch-in-qr) | The QR code names another batch than the print | Unable to verify |
+| [other-batch-in-qr](other-batch-in-qr) | The QR code names another batch than the print | Suspicious |
 | [blurry](blurry) | Out of focus | Unable to verify |
-| [no-batch-visible](no-batch-visible) | Front of the box, without batch number or date | Unable to verify |
+| [no-batch-visible](no-batch-visible) | Front of the box, without batch number or date | Unable to verify, with the name of the active ingredient and what it is for |
 | [not-a-medicine](not-a-medicine) | A cup, toothpaste, sweetener, face gel, a contact lens | Unable to verify |
 
 **An answer here says nothing about the real product.** None of these packages is known to be fake. The records are test
@@ -77,7 +77,8 @@ Read by eye. “Made” is empty when the package does not show it.
 | `blurry/doliprane-vitamin-c` | Doliprane Vitamine C | Not visible | | | None |
 | `blurry/mefor-850` | Mefor 850 mg | Not visible | | | None |
 
-The photos in `no-batch-visible` (Augmentin, Celebrex, Doliprane, Panadol and Plavix) and `not-a-medicine` have no record.
+The photos in `no-batch-visible` (Augmentin, Celebrex, Doliprane, Panadol and Plavix) have a record of the medicine, without
+a batch. The photos in `not-a-medicine` have no record.
 The contact lens label is the hard one: it shows a batch number (OF0827) and dates, like a medicine.
 
 ## Limits

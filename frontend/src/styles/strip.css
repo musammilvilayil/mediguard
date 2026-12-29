@@ -1,0 +1,292 @@
+/* The tablet strip: the first thing on the home page, and the small blisters that count steps. */
+
+.strip {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1300 / 1040;
+  container-type: inline-size;
+  filter: drop-shadow(0 1.75rem 1.5rem rgb(94 34 40 / 0.32)) drop-shadow(0 0.25rem 0.25rem rgb(94 34 40 / 0.25));
+}
+
+.strip-foil {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.strip ul {
+  list-style: none;
+}
+
+.strip li {
+  position: absolute;
+  inline-size: 26.1%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.strip li a {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 50%;
+}
+
+.strip li a > span {
+  position: absolute;
+  inset-block-start: 97%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 0.05em 0.35em 0.1em;
+  font-family: var(--display);
+  font-size: clamp(0.875rem, 3.9cqi, 1.9rem);
+  font-weight: 760;
+  font-stretch: 75%;
+  line-height: 1.05;
+  white-space: nowrap;
+  background: rgb(222 226 232 / 0.86);
+  border-radius: 0.2em;
+}
+
+.strip li a:hover > span {
+  background: var(--marker);
+}
+
+.strip li a:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+
+.strip :is(.blister, .loose) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.strip .loose {
+  opacity: 0;
+}
+
+.strip a .blister {
+  transition: scale 0.25s var(--ease);
+}
+
+.strip a:hover .blister {
+  scale: 0.97;
+}
+
+.strip a:active .blister {
+  scale: 0.93;
+}
+
+/* The foil tears, and the tablet falls out in front of the strip. */
+.strip [data-popped] {
+  z-index: 1;
+}
+
+.strip [data-popped] .blister {
+  opacity: 0;
+}
+
+.strip [data-popped] .loose {
+  animation: fall 0.6s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+
+@keyframes fall {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  22% {
+    opacity: 1;
+    translate: 3% -10%;
+    scale: 1.12;
+    rotate: 14deg;
+  }
+  100% {
+    opacity: 1;
+    translate: 18% 320%;
+    scale: 1.2;
+    rotate: 150deg;
+  }
+}
+
+.stamp {
+  position: absolute;
+  inset-block: 9% 9%;
+  inset-inline: 73.5% 4.5%;
+  display: flex;
+  flex-direction: column;
+  color: #2a1263;
+}
+
+.stamp p {
+  font-family: var(--display);
+  font-size: 4.2cqi;
+  font-weight: 840;
+  font-stretch: 75%;
+  line-height: 0.95;
+}
+
+.stamp p span {
+  display: block;
+  font-size: 2.4em;
+  line-height: 0.85;
+}
+
+.stamp p + p {
+  max-inline-size: 11em;
+  margin-block-start: 0.7em;
+  font-size: max(0.625rem, 2.05cqi);
+  font-weight: 640;
+  line-height: 1.15;
+}
+
+/* Stamped by hand, so it never sits quite straight. */
+.stamp dl {
+  display: grid;
+  gap: 0.35em;
+  margin-block-start: auto;
+  font-family: var(--mono);
+  font-size: 3.35cqi;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  rotate: -3deg;
+  transform-origin: 0 100%;
+}
+
+.stamp dt {
+  font-size: 0.72em;
+}
+
+.stamp dd {
+  inline-size: fit-content;
+  padding-inline: 0.12em;
+  margin-inline-start: -0.12em;
+  background: linear-gradient(var(--marker) 0 0) no-repeat 0 0 / 0% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .strip:not(.still) .stamp dd {
+    animation: read 0.5s var(--ease) forwards;
+  }
+
+  .strip:not(.still) .stamp div:nth-child(1) dd {
+    animation-delay: 0.9s;
+  }
+
+  .strip:not(.still) .stamp div:nth-child(2) dd {
+    animation-delay: 1.3s;
+  }
+
+  .strip:not(.still) .stamp div:nth-child(3) dd {
+    animation-delay: 1.7s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip:not(.still) .stamp dd {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes read {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* One blister: with its tablet, or pressed out. */
+.cell {
+  flex: none;
+  display: block;
+  inline-size: 3rem;
+  block-size: 3rem;
+  background: url("/strip/cell.webp") center / contain no-repeat;
+}
+
+[data-state="done"] > .cell {
+  background-image: url("/strip/cell-pressed.webp");
+}
+
+[data-state="now"] > .cell {
+  animation: press 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes press {
+  from {
+    scale: 1.08;
+  }
+  to {
+    scale: 0.9;
+  }
+}
+
+/* --- The opening of the home page --- */
+
+.page > .hero {
+  position: relative;
+  align-items: center;
+  padding-block: clamp(1rem, 2vw, 2rem) clamp(4rem, 7vw, 7rem);
+  background: var(--wall);
+}
+
+.hero > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2rem clamp(1.5rem, 3vw, 3rem);
+  align-items: center;
+}
+
+.hero-words {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+.hero h1 {
+  font-size: clamp(4rem, 1rem + 9.4vw, 9.75rem);
+  font-weight: 880;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+}
+
+.hero .lead {
+  max-inline-size: 31ch;
+  color: var(--ink);
+}
+
+.hero .strip {
+  inline-size: 104%;
+  rotate: 5deg;
+}
+
+@media (max-width: 64rem) {
+  .page > .hero {
+    overflow: hidden;
+    padding-block-end: 3.5rem;
+  }
+
+  .hero > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero h1 {
+    font-size: clamp(4.25rem, 21vw, 8.5rem);
+  }
+
+  .hero .lead {
+    max-inline-size: 36ch;
+  }
+
+  .hero .strip {
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    rotate: 2deg;
+  }
+}

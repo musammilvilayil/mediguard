@@ -21,10 +21,13 @@ export default function ReviewSteps({ review }) {
           data-state={index <= now ? "done" : undefined}
           aria-current={index === now ? "step" : undefined}
         >
-          <strong>{NAMES[status]}</strong>
-          <span className="aside">
-            {review[TIMES[status]] && index <= now ? formatMoment(review[TIMES[status]]) : index <= now ? "Skipped" : ""}
-          </span>
+          <span className="cell" />
+          <div>
+            <strong>{NAMES[status]}</strong>
+            <span className="aside">
+              {review[TIMES[status]] && index <= now ? formatMoment(review[TIMES[status]]) : index <= now ? "Skipped" : ""}
+            </span>
+          </div>
         </li>
       ))}
     </ol>

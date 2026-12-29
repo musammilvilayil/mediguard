@@ -2,13 +2,16 @@
 
     photo unusable, or name or batch number unreadable   UNABLE_TO_VERIFY
     a labelled detail clearly differs from the record,
-      or the package expires before it was made          SUSPICIOUS (blurry photo: UNABLE)
+      the package expires before it was made,
+      or its QR code names another batch than the print,
+      and the record confirms the print                  SUSPICIOUS (blurry photo: UNABLE)
     name, batch number and expiry date all match,
       nothing is in doubt, and the visual check passes   APPEARS_GENUINE
     anything else                                        UNABLE_TO_VERIFY
 
 An unreadable photo or a missing record is never a reason to call a package suspicious.
-A QR code, the wording of a company name, and Gemini's opinion never decide a result alone.
+A QR code can contradict confirmed print, but it never makes a package genuine. The wording of a
+company name and Gemini's opinion never decide a result alone.
 """
 
 from collections.abc import Iterable
@@ -102,7 +105,8 @@ def decide(
     differences = [item.field for item in match.conflicts]
     if differences or doubts.dates_contradict:
         what = (
-            f"The {_names(differences)} on the package does not agree with the reference record."
+            f"The {_names(differences)} on the package {'does' if len(differences) == 1 else 'do'} "
+            "not agree with the reference record."
             if differences
             else "The package says that it expires before it was made."
         )
@@ -125,6 +129,14 @@ def decide(
             f"{NO_VERDICT} {summary}"
         )
         return _unable("not_confirmed", text, warnings)
+    if doubts.other_batch_in_qr and not _is_blurry(quality) and not doubts.edited_against_photo:
+        return Decision(
+            VerificationStatus.SUSPICIOUS,
+            "qr_mismatch",
+            f"The printed details match the reference record, but the QR code names another batch. "
+            f"{summary}",
+            warnings,
+        )
     if held_back := _held_back(quality, match, cnn, settings, doubts):
         reason, why = held_back
         text = f"{why}, so the package cannot be called genuine. {summary}"
@@ -155,8 +167,6 @@ def _held_back(
             f"The details match the reference record only after the {names} was changed by hand, "
             "and the photo clearly shows something else"
         )
-    if doubts.other_batch_in_qr:
-        return "qr_mismatch", f"{matches} the QR code names another batch"
     if all(match.field(name).source == "ai" for name in NEEDED):
         return "ai_only", "The details were read by Gemini only, and not by the app itself"
     unsure = [item.field for item in match.everything if item.status is Match.PARTIAL]

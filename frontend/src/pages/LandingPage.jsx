@@ -4,42 +4,37 @@ import FourSteps from "../components/FourSteps.jsx";
 import ResultMark, { ToneIcon } from "../components/ResultMark.jsx";
 import SampleNotice from "../components/SampleNotice.jsx";
 import ScanDemo from "../components/ScanDemo.jsx";
+import Strip from "../components/Strip.jsx";
 
 /** The first page for visitors. People with an account see their own start page instead. */
 export default function LandingPage() {
   return (
     <div className="page landing">
       <title>MediGuard: verify a medicine package from a photo</title>
-      <ScanDemo>
-        <div className="opening">
-          <h1>Check a medicine package from a photo</h1>
-          <p className="lead">See where the name, batch number and dates on the box differ from the records.</p>
-          <p className="actions">
+      <div className="band hero">
+        <div>
+          <div className="hero-words">
+            <h1>Is it what it says?</h1>
+            <p className="lead">
+              Take a photo of a medicine package. MediGuard reads the batch number and the dates, and shows where they
+              differ from the records.
+            </p>
             <Link to="/check" className="button main-action big">
               Verify a medicine
             </Link>
+          </div>
+          <Strip />
+        </div>
+      </div>
+
+      <ScanDemo>
+        <div className="opening">
+          <h2>One wrong date is enough</h2>
+          <p className="lead">
+            This box says 2030. The record of its batch says 2028. Choose another sample box to see the other answers.
           </p>
         </div>
       </ScanDemo>
-
-      <section className="more-tools">
-        <h2>More than the print on the box</h2>
-        <ul>
-          <Tool to="/scan" name="Scan the code">
-            See what a QR code on the package says, and whether it is in the records.
-          </Tool>
-          <Tool to="/medicines" name="Look up a medicine">
-            Ingredients, uses, precautions and interactions, each with its source.
-          </Tool>
-          <Tool to="/medicines/rare" name="Rare disease medicines">
-            Approval and supply in India and in other regions, kept apart.
-          </Tool>
-        </ul>
-        <p>
-          All of this works without an account. After a verification you can also compare the price with other products
-          of exactly the same formulation.
-        </p>
-      </section>
 
       <section>
         <h2>From a photo to an answer in four steps</h2>
@@ -131,17 +126,6 @@ export default function LandingPage() {
         </p>
       </section>
     </div>
-  );
-}
-
-function Tool({ to, name, children }) {
-  return (
-    <li>
-      <h3>
-        <Link to={to}>{name}</Link>
-      </h3>
-      <p>{children}</p>
-    </li>
   );
 }
 

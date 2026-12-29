@@ -8,8 +8,11 @@ export function problemWith(file) {
   return null;
 }
 
+const FIRST = ["Take a photo", "Choose a file"];
+const AGAIN = ["Take another photo", "Choose another file"];
+
 /** The camera and file buttons. Calls onChoose with a photo that can be sent. */
-export default function PhotoButtons({ onChoose, again = false, disabled }) {
+export default function PhotoButtons({ onChoose, again = false, labels = again ? AGAIN : FIRST, disabled }) {
   const [problem, setProblem] = useState(null);
   const camera = useRef(null);
   const file = useRef(null);
@@ -32,7 +35,7 @@ export default function PhotoButtons({ onChoose, again = false, disabled }) {
           disabled={disabled}
           onClick={() => camera.current.click()}
         >
-          {again ? "Take another photo" : "Take a photo"}
+          {labels[0]}
         </button>
         <button
           type="button"
@@ -40,7 +43,7 @@ export default function PhotoButtons({ onChoose, again = false, disabled }) {
           disabled={disabled}
           onClick={() => file.current.click()}
         >
-          {again ? "Choose another file" : "Choose a file"}
+          {labels[1]}
         </button>
       </div>
       <input

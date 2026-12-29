@@ -180,14 +180,14 @@ def test_missing_key_fields_are_issues(db):
 # --- QR code --------------------------------------------------------------------------------
 
 
-def test_another_batch_in_the_qr_code_holds_back_genuine(db):
+def test_another_batch_in_the_qr_code_is_a_material_conflict(db):
     text = read("Samplomol 500", "BATCH SMP2401A", "EXP 02/2028")
     qr = parse_payload("batch=ZZZ999")
     assert judge(db, text)[0].status == "APPEARS_GENUINE"
     decision, issues, evidence, _ = judge(
         db, text, qr=qr, doubts=Doubts(other_batch_in_qr=qr.batch)
     )
-    assert (decision.status, decision.reason) == ("UNABLE_TO_VERIFY", "qr_mismatch")
+    assert (decision.status, decision.reason) == ("SUSPICIOUS", "qr_mismatch")
     assert mentions(issues, "QR code", "ZZZ999", "SMP2401A")
     assert mentions(evidence, "QR code decoded", "does not prove")
 

@@ -28,6 +28,7 @@ from app.services import classifier, detection, edits, findings, gemini, matchin
 from app.services.decision import Doubts, decide, is_expired
 from app.services.detection import Box, DetectionResult
 from app.services.identify import identify, with_note
+from app.services.ingredients import printed_ingredients
 from app.services.parsing import Field, OcrResult
 from app.services.qr import QrResult, read_qr
 from app.services.quality import assess_quality
@@ -88,6 +89,9 @@ def assess(
             )
             evidence.medicine = identify(db, evidence.text, evidence.match, settings)
             evidence.match = with_note(evidence.match, evidence.medicine)
+            evidence.ingredients = printed_ingredients(
+                db, evidence.text, evidence.medicine, settings
+            )
     today = datetime.now(UTC).date()
     doubts = _doubts(evidence, against, settings)
     return Outcome(

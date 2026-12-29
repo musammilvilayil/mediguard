@@ -91,9 +91,13 @@ sources, copied on 29 December 2026. Every entry names its source and date. An a
 
 | Answer | When |
 |---|---|
-| Suspicious | Clear print differs from the record, such as another date, a batch of another medicine or a misspelled brand, or the package expires before it was made |
+| Suspicious | Clear print differs from the record, such as another date, a batch of another medicine or a misspelled brand, the QR code names another batch than the print, or the package expires before it was made |
 | Appears genuine | Name, batch number and expiry date match the record, the photo is clear, and nothing else speaks against it |
-| Unable to verify | Everything else: a bad photo, unreadable print, no record, or a QR code that names another batch |
+| Unable to verify | Everything else: a bad photo, unreadable print or no record |
+
+Below the answer stands **what was found**, such as “No batch number was found on this side” or “The medicine is in the records, but
+this batch is not”, and what to do next. The active ingredients read on the package are named with what they are used for, also
+when there is no record. If the batch number is on another side of the box, a second photo fills it in.
 
 An unreadable photo or a missing record never makes a package suspicious. A package that matches its record but is
 past its expiry date still appears genuine, and the result says first that it has expired. The **evidence** number
@@ -267,4 +271,5 @@ project stands.
   [Italian-OTC-medicines](https://huggingface.co/datasets/mennox/Italian-OTC-medicines) on Hugging Face, Apache 2.0.
 - **YOLOv8** by Ultralytics is under **AGPL-3.0**. Offering this app to others over a network means publishing its
   source code under the same license, or buying a license from Ultralytics.
-- **RapidOCR** is under Apache 2.0, and the **Atkinson Hyperlegible** typeface under the SIL Open Font License.
+- **RapidOCR** is under Apache 2.0, and the **Atkinson Hyperlegible** and **Archivo** typefaces under the SIL
+  Open Font License. The tablet strip on the website was drawn for this project with three.js.

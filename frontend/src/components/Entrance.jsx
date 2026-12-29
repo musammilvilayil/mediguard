@@ -1,9 +1,7 @@
-import { DEMOS } from "../demos.js";
-import MarkedPhoto from "./MarkedPhoto.jsx";
+import { StillStrip } from "./Strip.jsx";
 
-/** The frame of the sign-in pages: the form, and on wide screens what the account is for. */
+/** The frame of the sign-in pages: the form, and on wide screens a strip of tablets. */
 export default function Entrance({ title, intro, children }) {
-  const [demo] = DEMOS;
   return (
     <div className="page">
       <title>{`${title} · MediGuard`}</title>
@@ -16,7 +14,7 @@ export default function Entrance({ title, intro, children }) {
             </header>
             {children}
           </div>
-          <MarkedPhoto src="/samples/wrong-expiry-date.jpg" alt={demo.alt} />
+          <StillStrip />
         </div>
       </div>
     </div>

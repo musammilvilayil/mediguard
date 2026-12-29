@@ -188,6 +188,7 @@ class VerificationBrief(BaseModel):
     cleared: bool = Field(
         description="The photo and the text read from it were deleted on schedule"
     )
+    finding: str = Field(description="What was found, in one sentence")
     actor_role: Role = Field(description="Who made the check. Without an account: CONSUMER")
     confidence: int | None = Field(description="How complete the evidence is, 0 to 100")
 
@@ -257,6 +258,14 @@ class VisualOut(BaseModel):
     gemini_weight: float = 0.5
 
 
+class IngredientOut(BaseModel):
+    """An active ingredient, and what an official label says it is used for."""
+
+    name: str
+    uses: str | None
+    source: str | None
+
+
 class MatchedBatch(BaseModel):
     """The reference record that the package was matched with."""
 
@@ -288,6 +297,10 @@ class VerificationOut(VerificationBrief):
         "this check again",
     )
     explanation: str
+    next_step: str = Field(description="What to do about what was found")
+    ingredients: list[IngredientOut] = Field(
+        description="Active ingredients on the package, or of the medicine"
+    )
     recommendation: str
     confidence_meaning: str
     expired: bool

@@ -3,6 +3,7 @@
 Uses two temporary databases and drops them afterwards. mediguard_db is never changed.
 """
 
+import os
 import uuid
 from datetime import UTC, datetime
 
@@ -48,7 +49,7 @@ def _url(user: str, password_name: str, database: str | None = None) -> URL:
         username=user,
         password=env[password_name],
         host="127.0.0.1",
-        port=int(env.get("MYSQL_PORT") or 3307),
+        port=int(os.environ.get("MYSQL_PORT") or env.get("MYSQL_PORT") or 3307),
         database=database,
     )
 

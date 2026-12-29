@@ -99,7 +99,10 @@ export async function startLocal({ root, venv, python, run, createEnvFile, isWin
   }
 
   function installWebsite() {
-    if (existsSync(join(root, "frontend/node_modules/vite/bin/vite.js"))) return;
+    // Also after an update that needs a new package.
+    const { dependencies, devDependencies } = JSON.parse(readFileSync(join(root, "frontend/package.json"), "utf8"));
+    const packages = Object.keys({ ...dependencies, ...devDependencies });
+    if (packages.every((name) => existsSync(join(root, "frontend/node_modules", name, "package.json")))) return;
     step("Installing the website packages");
     run(process.execPath, [process.env.npm_execpath, "--prefix", "frontend", "ci"]);
   }

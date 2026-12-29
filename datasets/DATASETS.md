@@ -71,6 +71,8 @@ files are in [database/reference](../database/reference), and every row names it
 - **Whole lists of the NPPA, PMBI and CDSCO are not included**, because they have no open license. After asking the publisher, an admin
   can import one under **Administration → Import a file**.
 - **"Status unknown" means that the named list does not mention the medicine.** It does not mean "not approved".
+- **Not used yet:** the ABDM Drug Registry, ClinicalTrials.gov, CTRI and the websites of manufacturers. So no medicine has the status
+  "Investigational" or "Supply confirmed" so far. An admin can record them.
 - **The files are made by** `datasets/build_medicine_information.py`, `build_rare_medicines.py` and `build_indian_prices.py` from
   downloads that are not part of the project. `datasets/build_qr_samples.py` draws the invented codes in `datasets/qr_samples`.
 

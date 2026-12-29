@@ -10,7 +10,6 @@ import {
   APPROVALS,
   checkName,
   count,
-  describeConflicts,
   formatMoment,
   RESULTS,
   REVIEWS,
@@ -102,11 +101,8 @@ function LatestChecks() {
                     <h3>
                       <Link to={`/checks/${item.verification_id}`}>{checkName(item)}</Link>
                     </h3>
-                    <p className="aside">
-                      {[describeConflicts(item.conflicts), formatMoment(item.verification_date)]
-                        .filter(Boolean)
-                        .join(". ")}
-                    </p>
+                    <p>{item.finding}.</p>
+                    <p className="aside">{formatMoment(item.verification_date)}</p>
                   </div>
                 </li>
               ))}

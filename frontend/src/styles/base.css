@@ -1,38 +1,44 @@
-/* Atkinson Hyperlegible keeps 0 and O, 1 and l, 8 and B apart, which batch numbers depend on.
-   The mono cut lines up print and record, character by character. */
+/* The colours of a tablet strip: calamine pink, silver foil, the violet ink of the batch stamp, and
+   tablets. A tablet is always something to press.
+   Archivo is set narrow and heavy, like the names on a foil. Atkinson Hyperlegible keeps 0 and O,
+   1 and l, 8 and B apart, which batch numbers depend on. Its mono cut lines up print and record,
+   character by character. */
 :root {
   color-scheme: light;
-  --ink: #0f1b29;
-  --ink-raised: #1c2b3c;
-  --ink-soft: #465467;
-  --on-ink-soft: #b7c3d0;
-  --paper: #eef1f4;
+  --ink: #2b1650;
+  --ink-raised: #44297a;
+  --ink-soft: #57456f;
+  --on-ink-soft: #d3c5e8;
+  --wall: #eab8ae;
+  --paper: #f7e4df;
   --surface: #ffffff;
-  --hover: #e3e8ee;
-  --line: #d0d8e0;
-  --line-strong: #7b8998;
-  --link: #114a8f;
+  --hover: #fbeee9;
+  --line: #e4cfd0;
+  --line-strong: #8d7794;
+  --link: #53289f;
 
-  /* The highlighter: print the app has read, and the one main action on a screen. */
-  --marker: #ffdc3d;
-  --marker-strong: #f5c800;
-  --marker-tint: #fff2b3;
+  /* Tablets: the one main action on a screen, and print the app has read. */
+  --marker: #ffb638;
+  --marker-strong: #f0980f;
+  --marker-tint: #ffecc9;
+  --foil: #c3c8d0 url("/strip/foil.webp") center / cover;
 
   /* Reserved for results. Always shown with a shape and words. */
-  --genuine: #007d5b;
-  --genuine-tint: #dcf0e8;
-  --suspicious: #c8400b;
-  --suspicious-tint: #fce7dd;
-  --unable: #75838f;
-  --unable-tint: #e2e7ec;
-  --unable-band: #465462;
-  --error: #a3260f;
+  --genuine: #00704f;
+  --genuine-tint: #d9efe5;
+  --suspicious: #bf360c;
+  --suspicious-tint: #ffe3d6;
+  --unable: #6f7787;
+  --unable-tint: #e6e7ec;
+  --unable-band: #454c5e;
+  --error: #9d210d;
 
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --gap: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
   --edge: clamp(1rem, 4vw, 3rem);
   --content: 76rem;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --display: "Archivo Variable", "Atkinson Hyperlegible Next Variable", sans-serif;
   --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
 
   font-family: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
@@ -70,20 +76,26 @@ fieldset {
   padding: 0;
 }
 
-h1 {
-  font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
-  font-weight: 760;
-  line-height: 1.04;
-  letter-spacing: -0.028em;
+h1,
+h2 {
+  font-family: var(--display);
+  font-stretch: 75%;
+  word-spacing: 0.06em;
   text-wrap: balance;
 }
 
-h2 {
-  font-size: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem);
-  font-weight: 720;
-  line-height: 1.15;
+h1 {
+  font-size: clamp(2.75rem, 1.75rem + 4vw, 5rem);
+  font-weight: 800;
+  line-height: 0.95;
   letter-spacing: -0.015em;
-  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.625rem, 1.45rem + 0.8vw, 2.125rem);
+  font-weight: 740;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
 }
 
 h3 {
@@ -181,7 +193,7 @@ button,
 button:hover,
 .button:hover {
   color: #fff;
-  background: #2b3f55;
+  background: var(--ink-raised);
 }
 
 button:active,
@@ -189,14 +201,22 @@ button:active,
   scale: 0.98;
 }
 
+/* Pressed like a tablet: the lower edge goes in. */
 .main-action,
 .main-action:hover {
   color: var(--ink);
   background: var(--marker);
+  box-shadow: inset 0 -4px 0 var(--marker-strong);
 }
 
 .main-action:hover {
-  background: var(--marker-strong);
+  background: #ffc35a;
+}
+
+.main-action:active {
+  scale: 1;
+  translate: 0 2px;
+  box-shadow: inset 0 -1px 0 var(--marker-strong);
 }
 
 .quiet,
@@ -215,7 +235,7 @@ button.danger {
 }
 
 button.danger:hover {
-  background: #7f1c0a;
+  background: #7c1808;
 }
 
 button:disabled,

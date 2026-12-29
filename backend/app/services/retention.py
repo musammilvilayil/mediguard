@@ -113,7 +113,7 @@ def _clear(verification: Verification) -> None:
     ]:  # which details differed is kept for the statistics
         field.update(read=None, reference=None, note="", area=[])
     analysis.update(explanation=EXPLANATION, warnings=[], detection=None, ocr=None)
-    for name in ("qr", "opinion"):
+    for name in ("qr", "opinion", "ingredients"):
         analysis.pop(name, None)
     details.ai_analysis = json.dumps(analysis)
 

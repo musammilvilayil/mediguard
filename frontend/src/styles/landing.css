@@ -12,7 +12,7 @@
   background: #c9c1b5;
 }
 
-.landing > .demo-result {
+:is(.landing > .demo-result, .landing > .table-top) {
   margin-block-start: calc(-1 * clamp(4rem, 2.5rem + 6vw, 8rem));
 }
 
@@ -51,12 +51,10 @@
   gap: 1.5rem;
 }
 
-.opening h1 {
-  font-size: clamp(2.5rem, 0.6rem + 5.2vw, 6rem);
-  font-weight: 800;
+.opening h2 {
+  font-size: clamp(2.75rem, 1rem + 4.4vw, 5rem);
+  font-weight: 820;
   line-height: 0.94;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
 }
 
 .opening .lead {
@@ -190,10 +188,9 @@
 /* --- The sections below --- */
 
 .landing h2 {
-  font-size: clamp(1.75rem, 1.25rem + 2vw, 3rem);
-  font-weight: 760;
-  line-height: 1.04;
-  letter-spacing: -0.028em;
+  font-size: clamp(2.125rem, 1.5rem + 2.2vw, 3.5rem);
+  font-weight: 800;
+  line-height: 0.98;
 }
 
 .landing section p {
@@ -224,7 +221,7 @@
 }
 
 .difference .print p:last-child {
-  color: #6c7a89;
+  color: #8a7594;
 }
 
 .difference mark {
@@ -270,10 +267,11 @@
   display: flex;
   align-items: center;
   gap: 0.25em;
-  font-size: clamp(2rem, 1.1rem + 3.9vw, 4.75rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 1.25rem + 4.6vw, 5.5rem);
+  font-weight: 840;
+  font-stretch: 75%;
+  line-height: 0.95;
 }
 
 .big-answers dt .tone-icon {
@@ -285,38 +283,6 @@
 .big-answers dd {
   grid-column: 3;
   font-size: 1.1875rem;
-}
-
-.more-tools ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
-  margin-block: 0.75rem;
-  list-style: none;
-}
-
-.more-tools li {
-  position: relative;
-  display: grid;
-  gap: 0.5rem;
-  align-content: start;
-  padding-block-start: 1rem;
-  border-block-start: 4px solid var(--ink);
-}
-
-.more-tools li:hover {
-  border-block-start-color: var(--marker-strong);
-}
-
-.more-tools h3 {
-  font-size: 1.5rem;
-  letter-spacing: -0.015em;
-}
-
-.more-tools a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
 }
 
 /* One date on its way from the box to the answer. The line is the way it goes. */
@@ -490,10 +456,9 @@
 
 .limits h2 {
   max-inline-size: 18ch;
-  font-size: clamp(2.375rem, 1.25rem + 4.8vw, 5.5rem);
-  font-weight: 800;
-  line-height: 0.97;
-  letter-spacing: -0.04em;
+  font-size: clamp(3rem, 1.5rem + 5.6vw, 6.5rem);
+  font-weight: 840;
+  line-height: 0.9;
 }
 
 .limits > div {
@@ -553,7 +518,12 @@
 
 /* --- Sign in and create an account --- */
 
-.entrance {
+.page > .entrance {
+  --line-strong: #755d80;
+  --line: #cf958b;
+  padding-block-end: clamp(3rem, 6vw, 6rem);
+  margin-block-end: calc(-1 * clamp(3.5rem, 2rem + 5vw, 6rem));
+  background: var(--wall);
   grid-column: full !important;
   display: grid;
   grid-template-columns: subgrid;
@@ -573,6 +543,10 @@
 .entrance-form {
   display: grid;
   gap: 1.5rem;
+}
+
+.entrance .lead {
+  color: var(--ink);
 }
 
 .entrance .narrow-form {
@@ -607,8 +581,8 @@
   min-height: 3.25rem;
 }
 
-.entrance .marked-photo {
-  margin-inline-end: calc(-1 * max(0px, (100vw - var(--content)) / 2 - var(--edge)));
+.entrance .strip {
+  rotate: 5deg;
 }
 
 /* --- Narrow screens --- */
@@ -621,10 +595,6 @@
   .opening {
     grid-row: 1;
     padding-block: 2rem 1.5rem;
-  }
-
-  .opening h1 {
-    font-size: clamp(2.625rem, 1.25rem + 6.4vw, 5rem);
   }
 
   .opening .lead {
@@ -671,16 +641,12 @@
     grid-template-columns: minmax(0, 30rem);
   }
 
-  .entrance .marked-photo {
+  .entrance .strip {
     display: none;
   }
 }
 
 @media (max-width: 48rem) {
-  .more-tools ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .table-photo .marked-photo {
     inline-size: 188vw;
     margin-inline-start: -82.5vw;

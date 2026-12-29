@@ -3,22 +3,23 @@
 Eight photos by other people, from Wikimedia Commons, to test the app with real print: foil, stamps, dots, print on its side.
 The batch numbers and dates below were read from the photos by eye.
 
-**An answer here says nothing about the real product.** The records in the app are made up. For three photos there is a test
+**An answer here says nothing about the real product.** The records in the app are made up. For five photos there is a test
 record copied from the photo (reference code `SAMPLE-PHOTO-…`), so the whole check can be shown. One of them has a wrong date
-on purpose. The other five have no record, and then “Unable to verify” is the right answer.
+on purpose. The others show no batch number that the app can read. Then “Unable to verify” is the right answer, and the result
+says what is missing and which active ingredient was recognised.
 
 | Photo | Package | Printed on it | Test record | Expected answer |
 | --- | --- | --- | --- | --- |
 | `cetcip-strip.jpg` | Cetcip 10 mg, Cipla. Black stamp on gold foil | B.No. DF 8262, MFD JUL.08, EXP JUN.11 | The same | Appears genuine |
 | `chlordiazepoxide-tub.jpg` | Chlordiazepoxide 5 mg, tub. Batch and date on their side | B.N. 1067B, Exp 04 2009 | The same | Appears genuine |
 | `oxycodon-blister.jpg` | Oxycodon-HCl Winthrop 10 mg, German blister | Ch.-B. 6230058, Verw. bis 02/2020 | Says 02/2019, wrong on purpose | Suspicious |
-| `iverheal-strip.jpg` | Iverheal 12, one strip on a pile | B.NO.TI-490009, MFD.07/2021, EXP.06/2024 | None | Unable to verify |
-| `neorelax-strip.jpg` | Neorelax MR. Wide purple stamp on foil, on its side | B.No.446AG710, MFD.06/2017, EXP.05/2020 | None | Unable to verify |
-| `welset-strip.jpg` | Welset-650, torn strip | B.No.SHY 0180, the dates are partly torn off | None | Unable to verify |
+| `iverheal-strip.jpg` | Iverheal 12, one strip on a pile | B.NO.TI-490009, MFD.07/2021, EXP.06/2024 | The same | Appears genuine |
+| `neorelax-strip.jpg` | Neorelax MR. Wide purple stamp on foil, on its side | B.No.446AG710, MFD.06/2017, EXP.05/2020 | The same, but the stamp is misread. With batch number, dates and the full strength (4 mg / 100 mg / 325 mg) typed in, it appears genuine | Unable to verify |
+| `welset-strip.jpg` | Welset-650, torn strip | B.No.SHY 0180, the dates are partly torn off | The medicine, without this batch | Unable to verify |
 | `amoxicillin-box.jpg` | Amoxicillin 500 mg, Bristol. Front of the box | No batch or date on this side | None | Unable to verify |
-| `lopex-box.jpg` | Lopex 2 mg, Orion. Box and blister from above | No batch or date on this side | None | Unable to verify |
+| `lopex-box.jpg` | Lopex 2 mg, Orion. Box and blister from above | No batch or date on this side | The medicine, without a batch | Unable to verify |
 
-The first two are long past their expiry date, and the result says so first.
+The first two and Iverheal are long past their expiry date, and the result says so first.
 
 `npm run check:samples -- samples/real` runs only these photos, compares the answers with this table and shows what was read.
 

@@ -21,8 +21,7 @@
 }
 
 .site-header {
-  color: #fff;
-  background: var(--ink);
+  background: var(--wall);
   view-transition-name: site-header;
 }
 
@@ -35,24 +34,22 @@
 .bar {
   display: flex;
   align-items: center;
-  gap: 0 2rem;
-  min-height: 4rem;
-}
-
-.bar :focus-visible {
-  outline-color: var(--marker);
+  gap: 0 2.25rem;
+  min-height: 4.5rem;
 }
 
 .brand {
-  font-size: 1.375rem;
-  font-weight: 780;
-  letter-spacing: -0.025em;
+  font-family: var(--display);
+  font-size: 1.875rem;
+  font-weight: 860;
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
 .brand,
 .brand:hover {
-  color: #fff;
+  color: var(--ink);
 }
 
 .bar nav ul {
@@ -63,24 +60,35 @@
 
 .bar nav a,
 .account > a:not(.button) {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 4rem;
-  color: #dfe6ee;
+  min-height: 4.5rem;
+  color: var(--ink);
   text-decoration: none;
-  border-block: 4px solid transparent;
 }
 
 .bar nav a:hover,
 .account > a:not(.button):hover {
-  color: #fff;
-  border-block-end-color: #4c6077;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .bar a[aria-current="page"]:not(.brand, .button) {
-  font-weight: 680;
-  color: #fff;
-  border-block-end-color: var(--marker);
+  font-weight: 720;
+}
+
+/* A tablet lies under the page you are on. */
+.bar a[aria-current="page"]:not(.brand, .button)::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0.6875rem;
+  inset-inline-start: calc(50% - 0.75rem);
+  inline-size: 1.5rem;
+  block-size: 0.5rem;
+  background: var(--marker);
+  border: 1.5px solid var(--ink);
+  border-radius: 1rem;
 }
 
 .bell {
@@ -100,7 +108,7 @@
 
 .bell span {
   position: absolute;
-  inset-block-start: 0.625rem;
+  inset-block-start: 0.875rem;
   inset-inline-start: 0.875rem;
   min-inline-size: 1.25rem;
   padding-inline: 0.25rem;
@@ -108,8 +116,8 @@
   font-weight: 700;
   line-height: 1.25rem;
   text-align: center;
-  color: var(--ink);
-  background: var(--marker);
+  color: #fff;
+  background: var(--ink);
   border-radius: 1rem;
 }
 
@@ -130,7 +138,7 @@
 
 .who-am-i span {
   display: block;
-  color: var(--on-ink-soft);
+  color: var(--ink-soft);
 }
 
 .account :is(a, button) {
@@ -138,21 +146,25 @@
 }
 
 .account .quiet {
-  color: #fff;
-  border-color: #64788e;
+  border-color: var(--ink);
 }
 
 .account .quiet:hover {
-  background: var(--ink-raised);
+  background: rgb(255 255 255 / 0.4);
 }
 
 main {
+  overflow-x: clip;
   padding-block-end: clamp(3.5rem, 2rem + 5vw, 6rem);
 }
 
 .site-footer {
-  color: var(--ink-soft);
-  background: #e2e7ec;
+  color: var(--on-ink-soft);
+  background: var(--ink);
+}
+
+.site-footer a {
+  color: #fff;
 }
 
 .site-footer > div {
@@ -169,7 +181,7 @@ main {
 }
 
 .disclaimer strong {
-  color: var(--ink);
+  color: #fff;
 }
 
 /* --- Page columns ---
@@ -208,7 +220,19 @@ main {
   align-items: end;
   justify-content: space-between;
   gap: 1rem 2rem;
-  padding-block-start: clamp(1.75rem, 1rem + 3vw, 3.5rem);
+  padding-block: clamp(1.25rem, 0.75rem + 2.5vw, 2.75rem) clamp(1.75rem, 1.25rem + 2vw, 3rem);
+}
+
+/* The head of a page lies on the pink of the header, which ends in a torn edge. */
+.page > .page-head {
+  position: relative;
+  background: var(--wall);
+  box-shadow: 0 0 0 100vmax var(--wall);
+  clip-path: inset(0 -100vmax);
+}
+
+.page-head .lead {
+  color: var(--ink);
 }
 
 .page-head .lead {
@@ -257,11 +281,11 @@ section > :is(button, .button) {
   }
 
   .bar {
-    min-height: 3.5rem;
+    min-height: 3.75rem;
   }
 
   .account > a:not(.button) {
-    min-height: 3.5rem;
+    min-height: 3.75rem;
   }
 
   .tabs {
@@ -326,7 +350,7 @@ section > :is(button, .button) {
   }
 
   .sheet::backdrop {
-    background: rgb(15 27 41 / 0.6);
+    background: rgb(43 22 80 / 0.6);
   }
 
   .sheet ul {

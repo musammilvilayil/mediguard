@@ -29,7 +29,8 @@ SAMPLES = REPO / "samples"
 CODES = REPO / "datasets" / "qr_samples"
 PAGE = REPO / "docs" / "ACCEPTANCE.md"
 PROJECT = "mediguard-acceptance"
-WEB, API = "http://localhost:5273", "http://localhost:8110"
+# Windows tries another address first for "localhost", which costs two seconds per request.
+WEB, API = "http://localhost:5273", "http://127.0.0.1:8110"
 PORTS = {
     "FRONTEND_PORT": "5273",
     "BACKEND_PORT": "8110",
@@ -436,6 +437,7 @@ def main() -> None:
         printed = next(f["read"] for f in one["fields"] if f["field"] == "batch_number")
         assert one["qr"]["batch"], one["qr"]
         assert one["qr"]["batch"] != printed
+        assert one["verification_status"] == "SUSPICIOUS", one["verification_status"]
         issue = next(i for i in one["issues"] if "QR" in i)
         assert (
             any("QR" in item for item in saved["good"]["evidence"]) == saved["good"]["qr"]["found"]
@@ -683,7 +685,7 @@ def main() -> None:
         check(15, "Reading a photo for the form saves nothing", nothing_saved)
         check(16, "Corrected details are marked and cannot make a box genuine", corrections)
         check(17, "Every sample photo gets the promised answer", all_samples)
-        check(18, "A QR code that names another batch is an issue, not a verdict", qr_codes)
+        check(18, "A QR code that names another batch makes a package suspicious", qr_codes)
         check(19, "Without a Gemini key everything works and says so", no_gemini)
         check(20, "An admin adds staff and switches accounts off", staff)
         check(21, "Internal notes are for admins only", notes)

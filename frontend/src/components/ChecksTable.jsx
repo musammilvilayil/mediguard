@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { checkName, describeConflicts, formatDay, formatMoment, ROLES } from "../text.js";
+import { checkName, formatDay, formatMoment, ROLES } from "../text.js";
 import PhotoThumb from "./PhotoThumb.jsx";
 import ResultMark from "./ResultMark.jsx";
 
@@ -35,7 +35,7 @@ export default function ChecksTable({ items, label, everyone = false }) {
             </th>
             <td>
               <ResultMark status={item.verification_status} />
-              <span className="aside">{describeConflicts(item.conflicts)}</span>
+              <span className="aside">{item.finding}</span>
             </td>
             <td data-label="Batch" className={item.ocr_batch_number ? "print" : undefined}>
               {item.ocr_batch_number ?? (item.cleared ? "Deleted" : "Not read")}

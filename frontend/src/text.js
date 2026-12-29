@@ -36,23 +36,6 @@ export const MATCHES = {
 };
 export const TONES = Object.fromEntries(Object.entries(MATCHES).map(([status, { tone }]) => [status, tone]));
 
-const DETAILS = {
-  medicine_name: "name",
-  batch_number: "batch number",
-  manufacturing_date: "manufacturing date",
-  expiry_date: "expiry date",
-  composition: "strength",
-  manufacturer: "manufacturer",
-};
-const list = new Intl.ListFormat("en-GB");
-
-/** ["batch_number", "expiry_date"] becomes "Batch number and expiry date differ". */
-export function describeConflicts(fields) {
-  if (fields.length === 0) return "";
-  const names = list.format(fields.map((field) => DETAILS[field]));
-  return `${names[0].toUpperCase()}${names.slice(1)} ${fields.length === 1 ? "differs" : "differ"}`;
-}
-
 /** The number to quote for a check, on the page and to a professional. */
 export const verificationCode = (id) => `MGV-${String(id).padStart(6, "0")}`;
 

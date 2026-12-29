@@ -29,7 +29,7 @@ export default function AboutPage() {
           </Part>
           <Part name="QR code" with="OpenCV and ZXing">
             A code is only one more piece of evidence, because anyone can print one. If it names another batch than
-            the print, you are told. The QR scanner reads a code by itself and compares it with the same records.
+            the print, the package is suspicious. The QR scanner reads a code by itself and compares it with the same records.
           </Part>
           <Part name="The look of the package" with="EfficientNet or ResNet">
             A visual model can give a score once somebody has trained it. This version comes without trained

@@ -190,25 +190,23 @@ tbody th {
   font-size: 1rem;
 }
 
-.band.quick-check {
-  background: var(--ink);
+.page > .band.quick-check {
+  background: var(--wall);
 }
 
 .band.quick-check .viewfinder {
-  min-block-size: clamp(19rem, 50vh, 27rem);
+  min-block-size: clamp(20rem, 52vh, 28rem);
   gap: 1.25rem;
-  border-radius: 0;
+  margin-block: 1rem 3rem;
 }
 
 .band.quick-check h1 {
-  font-size: clamp(2.75rem, 1.5rem + 5vw, 5.5rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-size: clamp(3rem, 1.5rem + 5vw, 5.75rem);
+  font-weight: 840;
 }
 
 .band.quick-check p {
   font-size: 1.1875rem;
-  color: var(--on-ink-soft);
 }
 
 .band.quick-check .viewfinder .big {
@@ -335,7 +333,7 @@ tbody th {
 
 .differs {
   font-weight: 640;
-  color: #ab3406;
+  color: var(--suspicious);
 }
 
 .waiting {
@@ -375,10 +373,11 @@ tbody th {
 }
 
 .facts-row strong {
-  font-size: clamp(2.5rem, 2rem + 1.6vw, 3.5rem);
-  font-weight: 780;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-family: var(--display);
+  font-size: clamp(3rem, 2.25rem + 2vw, 4.25rem);
+  font-weight: 820;
+  font-stretch: 75%;
+  line-height: 0.95;
 }
 
 .activity {
@@ -519,7 +518,7 @@ tbody th {
   padding: 0.75rem 1rem;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: 0 6px 22px rgb(15 27 41 / 0.22);
+  box-shadow: 0 6px 22px rgb(43 22 80 / 0.22);
 }
 
 .chart-tooltip ul {
@@ -673,7 +672,10 @@ tbody th {
 }
 
 .records h2 {
+  font-family: inherit;
   font-size: 1.0625rem;
+  font-stretch: normal;
+  word-spacing: normal;
   letter-spacing: 0;
 }
 

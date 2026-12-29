@@ -42,6 +42,8 @@ from app.services.classifier import SCORE_MEANING
 from app.services.decision import recommendation
 from app.services.export import to_csv, to_pdf
 from app.services.findings import CONFIDENCE_MEANING
+from app.services.headline import headline
+from app.services.ingredients import about_ingredients
 from app.services.limits import Limits, get_limits
 from app.services.parsing import FIELDS, DateField
 from app.services.record import Evidence, corners, steps
@@ -322,6 +324,7 @@ def _brief(verification: Verification) -> dict:
         "ocr_manufacturing_date": details.ocr_manufacturing_date,
         "ocr_expiry_date": details.ocr_expiry_date,
         "cleared": is_cleared(verification),
+        "finding": headline(json.loads(details.ai_analysis))["title"],
         "actor_role": verification.actor_role,
         "confidence": details.confidence,
     }
@@ -376,6 +379,8 @@ def full_verification(db: Session, verification: Verification, viewer: Visitor) 
         "clear_date": clear_date(db, verification, get_settings()),
         "is_owner": viewer.owns(verification),
         "explanation": analysis["explanation"],
+        "next_step": headline(analysis)["next_step"],
+        "ingredients": about_ingredients(db, analysis.get("ingredients", [])),
         "recommendation": recommendation(verification.verification_status, expired=expired),
         "confidence_meaning": CONFIDENCE_MEANING,
         "expired": expired,
