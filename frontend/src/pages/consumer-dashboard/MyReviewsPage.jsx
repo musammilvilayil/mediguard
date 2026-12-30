@@ -16,7 +16,7 @@ export default function MyReviewsPage() {
   const request = useRequest((signal) => getMyReviews({ group, limit: PAGE, offset }, signal), [group, offset]);
   const show = (next) => setParams(Object.entries({ group, ...next }).filter(([, value]) => value));
   return (
-    <Page title="My Expert Reviews" intro="Packages that you sent to a healthcare professional, and the answers.">
+    <Page title="My Expert Reviews" intro="Packages that you sent to a clinician, and the answers.">
       <fieldset className="choice">
         <legend className="visually-hidden">Which requests to show</legend>
         {Object.entries({ "": "All", ...REVIEW_GROUPS }).map(([value, label]) => (

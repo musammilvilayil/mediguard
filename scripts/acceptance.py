@@ -524,7 +524,7 @@ def main() -> None:
 
     def activity() -> str:
         people["admin"].ask("GET", "/verifications/export?scope=all")
-        for name in ("consumer", "reviewer", "clinician"):
+        for name in ("consumer", "clinician"):
             people[name].ask("GET", "/activity", 403)
         kinds = (
             *("signed_in", "user_created", "user_disabled", "manufacturer_added", "batch_added"),
@@ -575,13 +575,11 @@ def main() -> None:
         asks.headers["X-Check-Pass"] = one["access_pass"]
         review = asks.ask("POST", "/expert-reviews", 201, json=body).json()
         path = f"/expert-reviews/{review['review_number']}"
-        for name in ("clinician", "reviewer", "new"):
-            people[name].ask("GET", path, 404)
+        assert review["status"] == "ASSIGNED", review["status"]  # straight to the clinician
+        people["new"].ask("GET", path, 404)
         doctor = people["clinician"]
         chosen = {"professional_id": doctor.number}
         doctor.ask("POST", f"/admin{path}/assign", 403, json=chosen)
-        people["admin"].ask("POST", f"/admin{path}/assign", json=chosen)
-        people["reviewer"].ask("GET", path, 404)
         case = doctor.ask("GET", path).json()
         doctor.ask("POST", f"{path}/start")
         answer = {
@@ -598,7 +596,7 @@ def main() -> None:
         told = asks.ask("GET", "/notifications").json()["total"]
         asks.ask("POST", f"{path}/close", json={})
         return (
-            f"{review['review_number']}: guest, new account, assigned, draft, answer, closed. "
+            f"{review['review_number']}: guest, new account, clinician, draft, answer, closed. "
             f"{told} notifications. Others got 404, and the AI report stayed the same"
         )
 

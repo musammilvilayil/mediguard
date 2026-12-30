@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import zxingcpp
 from app.database.connection import get_engine
-from app.models import AuditEvent, Medicine, PriceRecord, QrScan
+from app.models import AuditEvent, Medicine, PriceRecord, QrScan, Role
 from helpers import PASSWORD, headers_for, sign_in
 from openpyxl import Workbook
 from PIL import Image
@@ -274,6 +274,48 @@ def test_an_unknown_package_gets_no_invented_prices(client, monkeypatch):
     assert (prices["status"], prices["products"]) == ("not_identified", [])
 
 
+def test_a_medicine_from_the_search_has_prices_and_two_suggestions(client):
+    with Session(get_engine()) as db:
+        prices = db.scalars(
+            select(PriceRecord)
+            .join(PriceRecord.medicine)
+            .where(
+                Medicine.generic_name == "Cetirizine hydrochloride",
+                PriceRecord.is_current,
+            )
+        ).all()
+        # Invented ones are never put beside real ones.
+        real = [p for p in prices if p.unit_price and not p.medicine.is_demo]
+        ranked = sorted(real, key=lambda p: p.unit_price)
+        numbers = [p.medicine_id for p in ranked]
+    assert len(numbers) > 3
+    dearest = get(client, f"/medicines/{numbers[-1]}/prices")
+    assert (dearest["status"], dearest["verification_id"]) == ("compared", None)
+    assert dearest["products"][0]["medicine_id"] == numbers[-1]
+    two = dearest["suggestions"]
+    assert [s["medicine_id"] for s in two] == numbers[:2]
+    assert all(float(s["saving_per_unit"]) > 0 for s in two)
+    assert all(s["composition"] == dearest["products"][0]["composition"] for s in two)
+    # The cheapest one gets the next two, and it is said that they cost more.
+    cheapest = get(client, f"/medicines/{numbers[0]}/prices")
+    assert [s["medicine_id"] for s in cheapest["suggestions"]] == numbers[1:3]
+    assert all(float(s["saving_per_unit"]) <= 0 for s in cheapest["suggestions"])
+
+
+def test_no_suggestion_is_made_up(client):
+    with Session(get_engine()) as db:
+        name = "Amoxycillin Capsules IP 500 mg"
+        real = db.scalar(select(Medicine).where(Medicine.medicine_name == name)).medicine_id
+        alone = db.scalar(select(Medicine).where(Medicine.formulation_key.is_(None))).medicine_id
+    # The only other product is invented. It is in the comparison, but nobody may be sent to it.
+    prices = get(client, f"/medicines/{real}/prices")
+    assert [p["is_demo"] for p in prices["products"]] == [False, True]
+    assert prices["suggestions"] == []
+    prices = get(client, f"/medicines/{alone}/prices")
+    assert (prices["status"], prices["suggestions"]) == ("formulation_unknown", [])
+    assert client.get("/api/medicines/999999/prices").status_code == 404
+
+
 # --- 6. Expert review ----------------------------------------------------------------------------
 
 ANSWER = {
@@ -305,16 +347,20 @@ def test_expert_review_from_a_guest_check_to_the_answer(client, monkeypatch):
     asha = {"Authorization": f"Bearer {token}"}
     send(client, "POST", "/expert-reviews", asha, 404, verification_id=number)  # without the pass
     asked = send(client, "POST", "/expert-reviews", asha | own, 201, verification_id=number)
-    assert (asked["review_number"], asked["status"]) == ("MR-1001", "PENDING")
+    # It went straight to the clinician.
+    assert (asked["review_number"], asked["status"]) == ("MR-1001", "ASSIGNED")
     again = send(client, "POST", "/expert-reviews", asha, 201, verification_id=number)
     assert again["review_number"] == "MR-1001"
     assert client.get(f"/api/verifications/{number}/image", headers=asha).status_code == 200
 
-    # Nobody but the assigned professional sees it.
-    clinician, reviewer = staff(client, "clinician"), staff(client, "reviewer")
+    # Nobody but this clinician sees it.
+    clinician, second = (
+        staff(client, "clinician"),
+        headers_for(client, Role.HEALTHCARE_PROFESSIONAL),
+    )
     admin, other = staff(client, "admin"), headers_for(client)
     one = "/expert-reviews/MR-1001"
-    for headers in (clinician, reviewer, other):
+    for headers in (second, other):
         assert client.get(f"/api{one}", headers=headers).status_code == 404
         assert client.get(f"/api/verifications/{number}/image", headers=headers).status_code == 404
     people = {
@@ -322,43 +368,71 @@ def test_expert_review_from_a_guest_check_to_the_answer(client, monkeypatch):
         for p in get(client, "/admin/expert-reviews/professionals", admin)
     }
     assign = f"/admin{one}/assign"
-    send(client, "POST", assign, admin, professional_id=people["Demo Clinician"])
     assert client.get(f"/api/verifications/{number}/image", headers=clinician).status_code == 200
     assert get(client, "/expert-reviews/counts", clinician)["pending"] == 1
 
     # Reassigning takes it away from the first one, together with the draft.
     send(client, "PUT", f"{one}/draft", clinician, package_observations="First look")
     assert get(client, one, asha)["response"] is None
-    send(client, "POST", assign, admin, professional_id=people["Demo Reviewer"])
+    send(client, "POST", assign, admin, professional_id=people["Test User"])
     assert client.get(f"/api{one}", headers=clinician).status_code == 404
-    seen = get(client, one, reviewer)
+    seen = get(client, one, second)
     assert seen["response"] is None
     assert seen["consumer"]["email"] == "asha@test.example"
     assert seen["ai_report"]["analysis"]["ocr"]["lines"]
 
-    started = send(client, "POST", f"{one}/start", reviewer)
+    started = send(client, "POST", f"{one}/start", second)
     assert (started["status"], started["can_answer"]) == ("IN_REVIEW", True)
-    send(client, "POST", f"{one}/send", reviewer, 422, package_observations="Only this")
-    send(client, "POST", f"{one}/send", reviewer, 422, verification_status="APPEARS_GENUINE")
-    send(client, "POST", f"{one}/send", reviewer, **ANSWER)
-    send(client, "PUT", f"{one}/draft", reviewer, 409, **ANSWER)
+    send(client, "POST", f"{one}/send", second, 422, package_observations="Only this")
+    send(client, "POST", f"{one}/send", second, 422, verification_status="APPEARS_GENUINE")
+    send(client, "POST", f"{one}/send", second, **ANSWER)
+    send(client, "PUT", f"{one}/draft", second, 409, **ANSWER)
 
     answered = get(client, one, asha)
     assert answered["status"] == "RESPONSE_SENT"
-    assert answered["professional_name"] == "Demo Reviewer"
+    assert answered["professional_name"] == "Test User"
     assert {k: answered["response"][k] for k in ANSWER} == ANSWER
     assert answered["ai_report"]["verification_status"] == "SUSPICIOUS"
     assert get(client, f"/verifications/{number}", asha)["verification_status"] == "SUSPICIOUS"
     assert send(client, "POST", f"{one}/close", asha)["status"] == "CLOSED"
     assert notes(client, asha) == [
-        "review_received", "review_assigned", "review_started", "review_started",
-        "review_answered", "review_closed",
+        "review_assigned", "review_started", "review_started", "review_answered", "review_closed",
     ]  # fmt: skip
     actions = [a["action"] for a in get(client, one, admin)["activity"]]
     assert actions == [
         "submitted", "assigned", "started", "reassigned", "started", "answered", "closed",
     ]  # fmt: skip
     assert get(client, "/expert-reviews/mine", other)["total"] == 0
+
+
+def test_a_request_waits_until_there_is_a_clinician(client, monkeypatch):
+    admin, consumer = staff(client, "admin"), headers_for(client)
+    person = get(client, "/auth/me", staff(client, "clinician"))["user_id"]
+    ways = f"/admin/users/{person}"
+    send(client, "PATCH", ways, admin, is_active=False)
+    number = check(client, monkeypatch, fakes.WRONG_DATE, consumer)["verification_id"]
+    asked = send(client, "POST", "/expert-reviews", consumer, 201, verification_id=number)
+    assert asked["status"] == "PENDING"
+    send(client, "PATCH", ways, admin, is_active=True)
+    one = f"/expert-reviews/{asked['review_number']}"
+    assert get(client, one, consumer)["status"] == "ASSIGNED"
+
+    # Someone who leaves does not keep it.
+    second = headers_for(client, Role.HEALTHCARE_PROFESSIONAL)
+    send(client, "PATCH", ways, admin, is_active=False)
+    assert get(client, one, second)["can_answer"]
+
+
+def test_two_clinicians_share_the_requests(client, monkeypatch):
+    first, second = staff(client, "clinician"), headers_for(client, Role.HEALTHCARE_PROFESSIONAL)
+    consumer = headers_for(client)
+    for _ in range(4):
+        number = check(client, monkeypatch, fakes.WRONG_DATE, consumer)["verification_id"]
+        send(client, "POST", "/expert-reviews", consumer, 201, verification_id=number)
+    assert [get(client, "/expert-reviews/counts", who)["total"] for who in (first, second)] == [
+        2,
+        2,
+    ]
 
 
 def test_only_suspicious_results_can_be_reviewed(client, monkeypatch):

@@ -18,7 +18,7 @@ def notify_about_approval(db: Session, user: User, approved: bool) -> None:
             user.user_id,
             "account_approved",
             "Your account is approved",
-            "An admin can now assign packages to you for review.",
+            "Suspicious packages that people send in now come to you for review.",
             "/reviews",
         )
     else:

@@ -19,7 +19,7 @@ export default function ProfessionalHome() {
       title="Dashboard"
       heading={
         waiting === undefined
-          ? "Expert reviews"
+          ? "Review requests"
           : waiting === 0
             ? "No package is waiting for you"
             : `${count(waiting, "package is", "packages are")} waiting for you`
@@ -28,7 +28,7 @@ export default function ProfessionalHome() {
       <Loaded request={open}>
         {({ total, items }) =>
           total === 0 ? (
-            <p className="empty">You get a message here when an admin gives you a request.</p>
+            <p className="empty">You get a message here when somebody sends you a package.</p>
           ) : (
             <section className="queue">
               <ul>
@@ -62,7 +62,7 @@ export default function ProfessionalHome() {
         {(data) => (
           <ReviewNumbers
             rows={[
-              [data.total, "assigned in total", "/reviews"],
+              [data.total, "requests in total", "/reviews"],
               [data.pending, "pending", "/reviews?status=ASSIGNED"],
               [data.in_progress, "in progress", "/reviews?status=IN_REVIEW"],
               [data.completed, "completed", "/reviews?group=completed"],

@@ -3,7 +3,8 @@
 const BOTH = ["/", "/login", "/register"];
 
 /** What a page is about: the package in your hand, the records, or the two together. */
-export function sideOf(pathname) {
+export function sideOf(pathname, signedIn) {
+  if (pathname === "/" && !signedIn) return "package"; // the first page opens with packages
   if (BOTH.includes(pathname)) return "both";
   return /^\/(medicines|about|admin)|\/prices$/.test(pathname) ? "record" : "package";
 }
@@ -18,7 +19,7 @@ export const TOOLS = [
 /** What each role has on top of the tools and its dashboard. */
 export const OWN = {
   CONSUMER: [["/my-reviews", "My Expert Reviews"]],
-  HEALTHCARE_PROFESSIONAL: [["/reviews", "Expert Review Requests"]],
+  HEALTHCARE_PROFESSIONAL: [["/reviews", "Review Requests"]],
   ADMIN: [["/admin", "Administration"]],
 };
 
@@ -27,7 +28,7 @@ export const ADMIN_SECTIONS = [
     "People and cases",
     [
       ["/admin/reviews", "Expert reviews"],
-      ["/admin/professionals", "Professional activity"],
+      ["/admin/professionals", "Clinician activity"],
       ["/admin/reports", "Flagged reports"],
       ["/admin/checks", "Verifications"],
       ["/admin/users", "Users"],

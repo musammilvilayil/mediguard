@@ -72,14 +72,17 @@ flowchart LR
     records --> prices
     records --> scan["Medicine QR Scanner"]
     records --> search["Medicine Information Search<br/>and rare disease medicines"]
+    search --> prices
     verify -- "SUSPICIOUS" --> review["Expert review"]
-    review --> answer["Answer of the professional,<br/>next to the unchanged AI report"]
+    review --> answer["Answer of the clinician,<br/>next to the unchanged AI report"]
 ```
 
 - **The result of a verification does not depend on the catalogue.** It is decided by the batch records alone, as above. Which
   medicine it is, for the prices, is found separately and only by an exact match.
 - **Two products are compared only when their `formulation_key` is the same**: active ingredients, strengths, form, route and
   release type. If one of these is unknown, nothing is compared.
+- **Two medicines are suggested**: the two others with the lowest price for one unit. The price is the only reason, and the page says so. An
+  invented product is never suggested for a real one.
 - **A code read by the camera is decoded in the browser** (zxing-wasm). A photo of a code is decoded by the API with the same library,
   and is not kept.
 - **Every record names its source**, with the date of the source and the day it was last compared with it.
@@ -89,10 +92,10 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING: a consumer asks, the AI report is copied
-    PENDING --> ASSIGNED: an admin chooses a professional
-    ASSIGNED --> ASSIGNED: reassigned
+    PENDING --> ASSIGNED: at once, to the clinician with the fewest open requests
+    ASSIGNED --> ASSIGNED: an admin gives it to another one
     ASSIGNED --> IN_REVIEW: started, or a draft saved
-    IN_REVIEW --> ASSIGNED: reassigned, the draft is deleted
+    IN_REVIEW --> ASSIGNED: given to another one, the draft is deleted
     IN_REVIEW --> RESPONSE_SENT: the answer is sent
     RESPONSE_SENT --> CLOSED: read by the consumer, or closed by an admin
     PENDING --> CLOSED: closed by an admin
@@ -100,6 +103,9 @@ stateDiagram-v2
 
 A guest who asks is led to the registration first. The website remembers the check and its pass in the browser tab, sends the
 request after signing in, and the check then belongs to the new account. Every step sends a notification.
+
+No admin stands in between. A request is `PENDING` only while no clinician is available. It is handed out when one is approved or switched
+on, and at every start of the API. The open requests of a clinician who is switched off go to somebody else.
 
 ## Tables
 

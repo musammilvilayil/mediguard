@@ -65,7 +65,7 @@ export default function RegisterPage() {
             <legend className="visually-hidden">Who the account is for</legend>
             {[
               [false, "Consumer"],
-              [true, "Healthcare professional"],
+              [true, "Clinician"],
             ].map(([value, label]) => (
               <label key={label}>
                 <input
@@ -80,7 +80,7 @@ export default function RegisterPage() {
           </fieldset>
         )}
         {professional && (
-          <p className="note">An admin checks these details first. After that you can review packages.</p>
+          <p className="note">An admin checks these details first. After that, review requests come to you.</p>
         )}
         <FormField label="Full name" autoComplete="name" required maxLength={100} {...field("full_name")} />
         <FormField

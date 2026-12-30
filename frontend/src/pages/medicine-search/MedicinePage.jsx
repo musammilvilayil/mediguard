@@ -3,11 +3,13 @@ import { Link, useParams } from "react-router";
 import Facts from "../../components/Facts.jsx";
 import { Loaded } from "../../components/Feedback.jsx";
 import Information from "../../components/Information.jsx";
+import { Ingredients } from "../../components/Ingredients.jsx";
 import NotAdvice from "../../components/NotAdvice.jsx";
 import Page from "../../components/Page.jsx";
+import PriceComparison from "../../components/PriceComparison.jsx";
 import SourceNote from "../../components/SourceNote.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
-import { getMedicinePage } from "../../services/api.js";
+import { getMedicinePage, getMedicinePrices } from "../../services/api.js";
 import { count, formatDay } from "../../utils/text.js";
 
 export const basicFacts = (medicine) => [
@@ -27,11 +29,6 @@ export const basicFacts = (medicine) => [
   ],
 ];
 
-export function Ingredients({ items }) {
-  if (items.length === 0) return <span className="aside">Not recorded</span>;
-  return items.map(({ name, strength }) => [name, strength].filter(Boolean).join(" ")).join(" + ");
-}
-
 export default function MedicinePage() {
   const { id } = useParams();
   const request = useRequest((signal) => getMedicinePage(id, signal), [id]);
@@ -49,6 +46,19 @@ export default function MedicinePage() {
   );
 }
 
+/** The same formulation from other companies, with the two lowest prices first. */
+function Prices({ id }) {
+  const request = useRequest((signal) => getMedicinePrices(id, signal), [id]);
+  return (
+    <section className="medicine-prices">
+      <h2>Price comparison</h2>
+      <Loaded request={request}>
+        {(prices) => <PriceComparison prices={prices} mark="Your choice" as="h3" />}
+      </Loaded>
+    </section>
+  );
+}
+
 function Details({ medicine }) {
   return (
     <>
@@ -61,6 +71,7 @@ function Details({ medicine }) {
         <h2>Basic information</h2>
         <Facts rows={basicFacts(medicine)} />
       </section>
+      <Prices id={medicine.medicine_id} />
       <section>
         <h2>Medical information</h2>
         <Information items={medicine.information} />

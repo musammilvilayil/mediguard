@@ -117,7 +117,7 @@ function Fact({ name, children }) {
   );
 }
 
-/** For healthcare professionals and admins only: the server does not send it to others. */
+/** For clinicians and admins only: the server does not send it to others. */
 function Technical({ analysis: { detection, ocr, timings_ms: timings } }) {
   const steps = Object.entries(timings).filter(([step]) => STEPS[step]);
   const longest = Math.max(1, ...steps.map(([, ms]) => ms));

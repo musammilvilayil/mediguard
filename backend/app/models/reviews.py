@@ -1,4 +1,4 @@
-"""Expert reviews: a suspicious package that a healthcare professional looks at."""
+"""Expert reviews: a suspicious package that a clinician looks at."""
 
 import enum
 from datetime import datetime
@@ -62,7 +62,7 @@ class ExpertReviewRequest(Base):
 
 
 class ExpertReviewResponse(Base):
-    """What the professional observed. Kept apart from the AI report. A draft until sent_at."""
+    """What the clinician observed. Kept apart from the AI report. A draft until sent_at."""
 
     __tablename__ = "expert_review_responses"
 

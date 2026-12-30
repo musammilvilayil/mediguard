@@ -56,7 +56,7 @@ def professionals(db: Db) -> list[dict]:
 
 @router.post("/expert-reviews/{number}/assign", response_model=ReviewOut)
 def assign(number: str, body: AssignRequest, user: CurrentUser, db: Db) -> dict:
-    """Gives the request to a professional, or takes it from one and gives it to another."""
+    """Every request already goes to a clinician. This takes it from one and gives it to another."""
     request = reviews.find(db, user, number)
     reviews.assign(db, user, request, body.professional_id, body.note)
     db.commit()

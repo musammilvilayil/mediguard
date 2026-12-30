@@ -185,7 +185,7 @@ function Result({ check, user, role, onChanged }) {
             {check.clear_date && (
               <p>
                 The photo and the text read from it are deleted on {formatDay(check.clear_date.slice(0, 10))}, unless
-                a report about it is still open or a professional reviews it. The result stays.
+                a report about it is still open or a clinician reviews it. The result stays.
               </p>
             )}
             {!user && (

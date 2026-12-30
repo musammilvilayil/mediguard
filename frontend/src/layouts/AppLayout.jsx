@@ -18,6 +18,7 @@ export default function AppLayout() {
   const previous = useRef(pathname);
   const unread = useUnread(user, pathname);
   const own = user ? OWN[role] : [];
+  const side = sideOf(pathname, Boolean(user));
 
   // Before the new page is shown, so the move between pages starts from its top.
   useLayoutEffect(() => {
@@ -42,7 +43,7 @@ export default function AppLayout() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="site-header" data-side={sideOf(pathname)}>
+      <header className="site-header" data-side={side}>
         <div className="bar">
           <Link to="/" className="brand">
             MediGuard
@@ -73,7 +74,7 @@ export default function AppLayout() {
           </div>
         </div>
       </header>
-      <main id="main" ref={main} tabIndex={-1} data-side={sideOf(pathname)}>
+      <main id="main" ref={main} tabIndex={-1} data-side={side}>
         {/* The administration keeps its list of sections, so only its page changes. */}
         <ViewTransition
           key={pathname.startsWith("/admin") ? "/admin" : pathname}

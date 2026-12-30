@@ -13,7 +13,7 @@ import { useSearch } from "../../hooks/useSearch.js";
 import { useSubmit } from "../../hooks/useSubmit.js";
 import * as api from "../../services/api.js";
 import { count, formatDay } from "../../utils/text.js";
-import { Ingredients } from "../medicine-search/MedicinePage.jsx";
+import { Ingredients } from "../../components/Ingredients.jsx";
 
 const PAGE = 20;
 const MEDICINE = [

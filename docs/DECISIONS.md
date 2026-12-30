@@ -270,7 +270,11 @@ The full instructions are in [PLATFORM_SPEC.md](PLATFORM_SPEC.md).
 - **There are three roles.** Old pharmacist accounts became approved healthcare professionals with the designation "Pharmacist",
   because an admin had added each of them. They now see assigned cases only.
 - **A professional can register alone, and gets nothing until an admin approves the account.** Until then only the public parts work.
-- **There are two demonstration professionals**, so that reassigning can be tried.
+- **The website calls this role "Clinician"** (2026-12-30). Its name in the database and the API stays `HEALTHCARE_PROFESSIONAL`.
+- **There is one demonstration clinician** (2026-12-30). "Demo Reviewer" was removed. In older databases that account is switched off, and
+  its open requests go to a clinician.
+- **A review request goes straight to a clinician** (2026-12-30), the one with the fewest open requests. The first version wanted an admin
+  to choose. An admin can still give it to another clinician.
 - **Professionals no longer see all suspicious checks, notes and statistics.** The specification gives them assigned cases only. Admins
   keep these parts.
 
@@ -291,7 +295,11 @@ The full instructions are in [PLATFORM_SPEC.md](PLATFORM_SPEC.md).
   and no word on the package points to a special release.
 - **At most ten products are shown**, spread from the cheapest to the dearest, with the scanned one marked.
 - **The savings are for one pack like the scanned one**, at the lowest unit price.
-- **Prices are part of a verification, not of the search**, as the specification says.
+- **Prices are also shown for a medicine from the search** (2026-12-30), and for everybody. The specification had them only after a
+  verification.
+- **"Suggested" means the two lowest listed prices** of exactly the same formulation, never "better". The records say nothing about quality.
+  When the chosen one is already the cheapest, the next two are shown with what they cost more. For a real medicine an invented product is
+  never suggested, so some have one suggestion or none.
 
 ### QR scanner
 

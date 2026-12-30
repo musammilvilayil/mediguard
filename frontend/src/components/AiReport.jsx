@@ -41,7 +41,7 @@ export default function AiReport({ report, photo, complete = false }) {
         </h3>
         <p>{report.explanation}</p>
         <p className="aside">
-          Made by the software on {formatMoment(report.verification_date)}. It is not the opinion of a professional.
+          Made by the software on {formatMoment(report.verification_date)}. It is not the opinion of a clinician.
         </p>
       </div>
       <Findings check={report} />

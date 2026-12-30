@@ -8,7 +8,7 @@ export const RESULTS = {
 
 export const ROLES = {
   CONSUMER: "Consumer",
-  HEALTHCARE_PROFESSIONAL: "Healthcare professional",
+  HEALTHCARE_PROFESSIONAL: "Clinician",
   ADMIN: "Admin",
 };
 

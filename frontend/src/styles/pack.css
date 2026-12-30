@@ -218,7 +218,7 @@ button.spot,
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
-/* --- The opening --- */
+/* --- Spot the difference --- */
 
 .page > .duel {
   grid-column: full;
@@ -248,7 +248,8 @@ button.spot,
   background: linear-gradient(var(--record) 0 64%, #90c1e4 64%, #a0cdec);
 }
 
-.duel h1 {
+/* Two classes, because the headings of the first page have a rule of their own. */
+.landing .duel h2 {
   grid-area: 1 / 1 / 2 / -1;
   font-size: min(10.7vw, 20svh);
   line-height: 0.98;
@@ -400,7 +401,7 @@ div.duel-offer .button {
     background: linear-gradient(var(--record) 0 38%, #90c1e4 38%, #a0cdec);
   }
 
-  .duel h1 {
+  .landing .duel h2 {
     padding-block-start: 0.5rem;
     font-size: min(19vw, 8.5rem, max(22svh, 3.75rem));
     line-height: 0.88;

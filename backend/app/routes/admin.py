@@ -38,6 +38,7 @@ from app.schemas.core import (
     UserList,
     UserOut,
 )
+from app.services import expert_review
 from app.services.analytics import usage
 from app.services.audit import Event, record
 from app.services.statistics import admin_statistics
@@ -93,9 +94,13 @@ def list_users(
 
 @router.post("/users", status_code=201, response_model=UserOut)
 def add_staff(body: StaffRequest, admin: Admin, db: Db) -> User:
-    """Creates an approved healthcare professional or an admin. They can change the password."""
+    """Creates an approved clinician or an admin. They can change the password."""
     user = User(**body.model_dump(exclude={"password"}), password_hash=hash_password(body.password))
-    return save_new_user(db, user, actor=admin, event=Event.USER_CREATED)
+    save_new_user(db, user, actor=admin, event=Event.USER_CREATED)
+    if _can_review(user) and expert_review.hand_out(db):
+        db.commit()
+        db.refresh(user)
+    return user
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)
@@ -108,6 +113,7 @@ def change_user(user_id: int, body: UserChange, admin: Admin, db: Db) -> User:
     user = db.get(User, user_id)
     if user is None:
         raise ApiError(404, "user_not_found", "There is no such user.")
+    could_review = _can_review(user)
     if body.role is not None and body.role is not user.role:
         record(
             db,
@@ -122,7 +128,7 @@ def change_user(user_id: int, body: UserChange, admin: Admin, db: Db) -> User:
             user.approval_status = ApprovalStatus.APPROVED  # only professionals need one
     if body.approval_status and body.approval_status is not user.approval_status:
         if user.role is not Role.HEALTHCARE_PROFESSIONAL:
-            raise ApiError(409, "not_a_professional", "Only professionals need an approval.")
+            raise ApiError(409, "not_a_professional", "Only clinicians need an approval.")
         user.approval_status = body.approval_status
         approved = body.approval_status is ApprovalStatus.APPROVED
         if body.approval_status is not ApprovalStatus.PENDING:
@@ -143,9 +149,18 @@ def change_user(user_id: int, body: UserChange, admin: Admin, db: Db) -> User:
         event = Event.USER_ENABLED if body.is_active else Event.USER_DISABLED
         record(db, admin, event, user_id=user_id)
         user.is_active = body.is_active
+    db.flush()
+    if could_review and not _can_review(user):
+        expert_review.take_back(db, user)
+    elif _can_review(user) and not could_review:
+        expert_review.hand_out(db)
     db.commit()
     db.refresh(user)
     return user
+
+
+def _can_review(user: User) -> bool:
+    return user.role is Role.HEALTHCARE_PROFESSIONAL and user.is_active and user.is_approved
 
 
 # --- Reports ---------------------------------------------------------------------

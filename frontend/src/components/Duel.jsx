@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { DETAILS, ROUNDS } from "../utils/packs.js";
 import PackBox from "./PackBox.jsx";
 
-/** The opening of the first page: a package, its record, and one detail that differs. */
+/** A small game: a package, its record, and one detail that differs. */
 export default function Duel() {
   const [round, setRound] = useState(0);
   const [pointed, setPointed] = useState(null);
@@ -44,7 +44,7 @@ export default function Duel() {
     >
       <span className="ground" data-side="package" />
       <span className="ground" data-side="record" />
-      <h1>Spot the difference</h1>
+      <h2>Spot the difference</h2>
       <p className="duel-task">
         <span role="status">
           {found ? (

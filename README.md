@@ -11,7 +11,7 @@ fills them into a form that you can correct, compares them with reference record
 | **Medicine QR Scanner**, with the camera or a photo | No |
 | **Medicine Information Search**: ingredients, uses, precautions, interactions, each with its source | No |
 | **Rare Disease-Related Medicines**: approval and supply, India and other regions apart | No |
-| **Expert review** of a suspicious package by a healthcare professional | Yes, a free one |
+| **Expert review** of a suspicious package by a clinician | Yes, a free one |
 
 > **Preliminary screening only.** MediGuard cannot confirm that a medicine is genuine or counterfeit.
 > Ask a pharmacist, the manufacturer or your medicines regulator, and do not change your medication
@@ -68,10 +68,11 @@ every uploaded photo.
    [sample photos](datasets/medicine_images/README.md) and [datasets/medicine_images/real](datasets/medicine_images/real/README.md), with the answer that each one should get.
 2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Start Verification**.
 3. **Compare Medicine Prices** lists products with the same ingredients, strength, form, route and release type.
+   **Medicine Search** has the same for every medicine that you open, and suggests the two with the lowest price.
 4. After a suspicious result, such as the sample "Wrong expiry date", choose **Request Expert Review**. The request
-   goes on by itself once you have an account. Sign in as the admin to assign it, as the professional to answer it, and
-   as yourself to read the answer.
-5. **QR Scanner** has five sample codes, and **Medicine Search** suggests names while you type.
+   goes on by itself once you have an account, straight to a clinician. Sign in as the clinician to answer it, and as
+   yourself to read the answer.
+5. **QR Scanner** has five sample codes.
 
 Fifty more real photos, five for every kind of answer, are in [tests/real_photos](tests/real_photos/README.md).
 
@@ -83,12 +84,11 @@ Staff need an account. The sign-in page has a button for each of these:
 | Role | Email | Password | Can also |
 |---|---|---|---|
 | Consumer | `consumer@mediguard.example` | `Consumer-Demo-2026` | |
-| Healthcare professional | `clinician@mediguard.example` | `Clinician-Demo-2026` | Review the packages that an admin assigns, report codes that do not match |
-| Second healthcare professional | `reviewer@mediguard.example` | `Reviewer-Demo-2026` | The same. With two of them an admin can also reassign a request |
-| Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Assign expert reviews, change all records, import files, manage accounts, see analytics and the activity log |
+| Clinician | `clinician@mediguard.example` | `Clinician-Demo-2026` | Answer the review requests that people send in, report codes that do not match |
+| Admin | `admin@mediguard.example` | `Admin-Demo-2026` | Give a review to another clinician, change all records, import files, manage accounts, see analytics and the activity log |
 
 These passwords are public. The demo accounts are created and shown only when `APP_ENV` is not `production` and
-`SEED_DEMO_DATA` is `true`. Healthcare professionals can register too, but get requests only after an admin has approved them.
+`SEED_DEMO_DATA` is `true`. Clinicians can register too, but get requests only after an admin has approved them.
 Admin accounts are added by an admin.
 
 **What is real and what is not.** The batches, the medicines of `SAMPLE …` companies, their prices and the codes for the

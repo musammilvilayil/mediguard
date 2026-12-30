@@ -14,18 +14,18 @@ import { count, EXPERT_REVIEWS, formatMoment, REVIEW_GROUPS, verificationCode } 
 
 const PAGE = 20;
 const ALL = ["", ""];
-// [name, group, status]. For a professional, pending is assigned but not yet begun.
+// [name, group, status]. For a clinician, pending is received but not yet begun.
 const LISTS = {
   ADMIN: [["All", ...ALL], ...Object.entries(REVIEW_GROUPS).map(([group, label]) => [label, group, ""])],
   HEALTHCARE_PROFESSIONAL: [
-    ["All assigned", ...ALL],
+    ["All", ...ALL],
     ["Pending", "", "ASSIGNED"],
     ["In progress", "", "IN_REVIEW"],
     ["Review History", "completed", ""],
   ],
 };
 
-/** For a professional the assigned requests, for an admin all of them. */
+/** For a clinician their own requests, for an admin all of them. */
 export default function CasesPage() {
   const { role } = useAuth();
   const admin = role === "ADMIN";
@@ -55,10 +55,10 @@ export default function CasesPage() {
       title={history ? "Review History" : "Expert Review Requests"}
       intro={
         admin
-          ? "Suspicious packages that people sent in. Give each one to a healthcare professional."
+          ? "Suspicious packages that people sent in. Each request goes straight to the clinician with the fewest open ones."
           : history
             ? "Packages that you have answered."
-            : "Packages that an admin gave to you."
+            : "Suspicious packages that people sent to you."
       }
     >
       <fieldset className="choice">
@@ -130,7 +130,7 @@ export function CasesTable({ items, admin = false }) {
           <th scope="col">AI result</th>
           <th scope="col">Sent</th>
           <th scope="col">Status</th>
-          {admin && <th scope="col">Professional</th>}
+          {admin && <th scope="col">Clinician</th>}
         </tr>
       </thead>
       <tbody>
@@ -146,7 +146,7 @@ export function CasesTable({ items, admin = false }) {
             </td>
             <td data-label="Sent">{formatMoment(item.submitted_at)}</td>
             <td data-label="Status">{EXPERT_REVIEWS[item.status]}</td>
-            {admin && <td data-label="Professional">{item.professional_name ?? "Not assigned"}</td>}
+            {admin && <td data-label="Clinician">{item.professional_name ?? "None yet"}</td>}
           </tr>
         ))}
       </tbody>

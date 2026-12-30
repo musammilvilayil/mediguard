@@ -68,8 +68,7 @@ function Reviews() {
         {(data) =>
           data.total === 0 ? (
             <p>
-              Nothing yet. When a verification says “Suspicious”, you can send the package to a healthcare
-              professional.
+              Nothing yet. When a verification says “Suspicious”, you can send the package to a clinician.
             </p>
           ) : (
             <ReviewNumbers

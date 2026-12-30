@@ -13,9 +13,9 @@ import { useSubmit } from "../../hooks/useSubmit.js";
 import { closeReview, getReview } from "../../services/api.js";
 
 const NEXT = {
-  PENDING: "An admin will choose a healthcare professional for it. You get a notification at every step.",
-  ASSIGNED: "A healthcare professional has it and will look at it.",
-  IN_REVIEW: "A healthcare professional is looking at it now.",
+  PENDING: "No clinician is available at the moment. It goes to the next one who is, and you get a notification.",
+  ASSIGNED: "It is with a clinician, who will look at it. You get a notification at every step.",
+  IN_REVIEW: "A clinician is looking at it now.",
   RESPONSE_SENT: "The answer is below. Close the request when you have read it.",
   CLOSED: "This request is closed.",
 };
@@ -62,7 +62,7 @@ function Review({ review, onChanged }) {
       </section>
       {review.response && (
         <section>
-          <h2>Answer of the professional</h2>
+          <h2>Answer of the clinician</h2>
           <ReviewAnswer response={review.response} />
         </section>
       )}

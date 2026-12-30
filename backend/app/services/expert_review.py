@@ -1,5 +1,6 @@
-"""Expert reviews from request to answer. Every change of status goes through `_move`, which also
-writes the activity log and tells the person who asked. The caller commits.
+"""Expert reviews from request to answer. A request goes straight to a clinician, without an admin
+in between. Every change of status goes through `_move`, which also writes the activity log. The
+caller commits.
 """
 
 import statistics
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.errors import ApiError
 from app.models import (
+    ApprovalStatus,
     ExpertReviewActivity,
     ExpertReviewRequest,
     ExpertReviewResponse,
@@ -71,15 +73,71 @@ def submit(
     request.review_number = f"MR-{FIRST_NUMBER + request.request_id}"
     _log(db, request, user, "submitted", None, Status.PENDING)
     record(db, user, Event.REVIEW_REQUESTED, request_id=request.request_id)
-    _tell(db, request, "review_received", "Your request was received", "An admin will choose a "
-          "healthcare professional for it.")  # fmt: skip
+    hand_out(db)
+    if request.status is Status.PENDING:
+        _tell(db, request, "review_received", "Your request was received",
+              "No clinician is available now. It goes to the next one who is.")  # fmt: skip
     return request
+
+
+def hand_out(db: Session) -> int:
+    """Gives every waiting request to the clinician who has the fewest open ones. Without a
+    clinician it waits, so this also runs when one is approved or comes back, and at each start."""
+    waiting = db.scalars(
+        select(ExpertReviewRequest)
+        .where(ExpertReviewRequest.status == Status.PENDING)
+        .order_by(ExpertReviewRequest.request_id)
+    ).all()
+    if not waiting:
+        return 0
+    clinicians = db.scalars(
+        select(User)
+        .where(
+            User.role == Role.HEALTHCARE_PROFESSIONAL,
+            User.is_active.is_(True),
+            User.approval_status == ApprovalStatus.APPROVED,
+        )
+        .order_by(User.user_id)
+    ).all()
+    has_open = dict(
+        db.execute(
+            select(ExpertReviewRequest.professional_id, func.count())
+            .where(ExpertReviewRequest.status.in_(IN_PROGRESS))
+            .group_by(ExpertReviewRequest.professional_id)
+        ).all()
+    )
+    given = 0
+    for request in waiting:
+        # Nobody answers a request of their own.
+        others = [person for person in clinicians if person.user_id != request.consumer_id]
+        if others:
+            person = min(others, key=lambda person: has_open.get(person.user_id, 0))
+            has_open[person.user_id] = has_open.get(person.user_id, 0) + 1
+            _give(db, None, request, person)
+            given += 1
+    return given
+
+
+def take_back(db: Session, person: User) -> None:
+    """The open requests of a clinician who cannot answer any more go to somebody else."""
+    own = db.scalars(
+        select(ExpertReviewRequest).where(
+            ExpertReviewRequest.professional_id == person.user_id,
+            ExpertReviewRequest.status.in_(IN_PROGRESS),
+        )
+    ).all()
+    for request in own:
+        _drop_draft(db, request)
+        request.professional = request.assigned_at = request.started_at = None
+        _move(db, request, None, "taken_back", Status.PENDING, person.full_name)
+    db.flush()
+    hand_out(db)
 
 
 def assign(
     db: Session, admin: User, request: ExpertReviewRequest, professional_id: int, note: str | None
 ) -> None:
-    """Also gives it to somebody else, as long as no answer was sent."""
+    """An admin gives it to another clinician, as long as no answer was sent."""
     if request.status in COMPLETED:
         raise ApiError(409, "already_answered", "This request already has an answer.")
     person = db.get(User, professional_id)
@@ -89,13 +147,38 @@ def assign(
         or not person.is_active
         or not person.is_approved
     ):
-        raise ApiError(409, "not_available", "Choose an approved and active professional.")
+        raise ApiError(409, "not_available", "Choose an approved and active clinician.")
     before = request.professional
     if before is person:
         raise ApiError(409, "same_person", f"{person.full_name} already has this request.")
-    if request.response:  # a draft holds the words of the person before
+    _drop_draft(db, request)
+    _give(db, admin, request, person, note)
+    if before:
+        notify(
+            db,
+            before.user_id,
+            "review_taken",
+            f"{request.review_number} was given to somebody else",
+            "You do not have to do anything.",
+        )
+
+
+def _drop_draft(db: Session, request: ExpertReviewRequest) -> None:
+    """A draft holds the words of the person before."""
+    if request.response:
         db.delete(request.response)
         request.response = None
+
+
+def _give(
+    db: Session,
+    admin: User | None,
+    request: ExpertReviewRequest,
+    person: User,
+    note: str | None = None,
+) -> None:
+    """`admin` is empty when the application chose the clinician."""
+    before = request.professional
     request.professional = person
     request.assigned_at, request.started_at = now(), None
     said = f"{before.full_name} → {person.full_name}" if before else person.full_name
@@ -107,21 +190,13 @@ def assign(
         db,
         person.user_id,
         "review_for_you",
-        f"{request.review_number} was assigned to you",
+        f"{request.review_number} is for you",
         "A package is waiting for your review.",
         f"/reviews/{request.review_number}",
     )
-    if before:
-        notify(
-            db,
-            before.user_id,
-            "review_taken",
-            f"{request.review_number} was given to somebody else",
-            "You do not have to do anything.",
-        )
-    else:
-        _tell(db, request, "review_assigned", "A professional was chosen",
-              "Your package was given to a healthcare professional.")  # fmt: skip
+    if not before:
+        _tell(db, request, "review_assigned", "Your request is with a clinician",
+              "You get a message when the review begins and when there is an answer.")  # fmt: skip
 
 
 def start(db: Session, user: User, request: ExpertReviewRequest) -> None:
@@ -131,7 +206,7 @@ def start(db: Session, user: User, request: ExpertReviewRequest) -> None:
     _move(db, request, user, "started", Status.IN_REVIEW)
     record(db, user, Event.REVIEW_STARTED, request_id=request.request_id)
     _tell(db, request, "review_started", "The review has begun",
-          "A healthcare professional is looking at your package.")  # fmt: skip
+          "A clinician is looking at your package.")  # fmt: skip
 
 
 def save_draft(
@@ -166,7 +241,7 @@ def send(
     _move(db, request, user, "answered", Status.RESPONSE_SENT)
     record(db, user, Event.REVIEW_ANSWERED, request_id=request.request_id)
     _tell(db, request, "review_answered", "Your expert review is ready",
-          "Read what the healthcare professional wrote about your package.")  # fmt: skip
+          "Read what the clinician wrote about your package.")  # fmt: skip
 
 
 def close(db: Session, user: User, request: ExpertReviewRequest, note: str | None) -> None:
@@ -190,7 +265,7 @@ def close(db: Session, user: User, request: ExpertReviewRequest, note: str | Non
 def _move(
     db: Session,
     request: ExpertReviewRequest,
-    user: User,
+    user: User | None,
     action: str,
     to: Status,
     note: str | None = None,
@@ -199,11 +274,11 @@ def _move(
     _log(db, request, user, action, before, to, note)
 
 
-def _log(db: Session, request, user: User, action: str, before, to, note: str | None = None):
+def _log(db: Session, request, user: User | None, action: str, before, to, note: str | None = None):
     db.add(
         ExpertReviewActivity(
             request_id=request.request_id,
-            actor_id=user.user_id,
+            actor_id=user.user_id if user else None,
             action=action,
             from_status=before.value if before else None,
             to_status=to.value,
@@ -222,7 +297,7 @@ def _tell(db: Session, request: ExpertReviewRequest, kind: str, title: str, mess
 
 
 def find(db: Session, user: User, number: str) -> ExpertReviewRequest:
-    """Only for the person who asked, the professional it is assigned to, and admins. Everybody
+    """Only for the person who asked, the clinician who has it, and admins. Everybody
     else gets the same answer as for a number that does not exist."""
     request = db.scalar(
         select(ExpertReviewRequest).where(ExpertReviewRequest.review_number == number.upper())
@@ -366,7 +441,7 @@ def counts(db: Session, *conditions) -> dict[str, int]:
 
 
 def workloads(db: Session) -> list[dict]:
-    """Every professional with their open and finished requests, for choosing one."""
+    """Every clinician with their open and finished requests."""
     people = db.scalars(
         select(User).where(User.role == Role.HEALTHCARE_PROFESSIONAL).order_by(User.full_name)
     ).all()

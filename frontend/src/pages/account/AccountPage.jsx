@@ -41,7 +41,7 @@ function NameForm({ user }) {
       >
         <FormField
           label="Full name"
-          hint="Admins see it, and the professional who gets one of your requests."
+          hint="Admins see it, and the clinician who gets one of your requests."
           autoComplete="name"
           required
           maxLength={100}

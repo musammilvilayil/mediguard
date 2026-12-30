@@ -10,10 +10,14 @@ detector are left out, because their results were not good enough. The [model ca
 | Three roles, checks that move to a new account, 26 tables | Done. Existing databases are updated without losing anything |
 | Medicine records with sources, CSV and Excel import | Done. The official data are a selection |
 | Medicine Information Search, rare disease medicines | Done |
-| Compare Medicine Prices | Done |
+| Compare Medicine Prices, after a check and in the search, with two suggestions | Done |
 | Medicine QR Scanner, camera and photo | Done |
-| Expert review with messages | Done |
-| Pages for consumers, professionals and admins | Done |
+| Expert review with messages, straight to a clinician | Done |
+| Pages for consumers, clinicians and admins | Done |
+
+**Changed on 2026-12-30:** the first page opens with a shelf of packages, and "Spot the difference" comes further down. The demo reviewer is
+gone, and requests reach a clinician without an admin. Medicines from the search have a price comparison and two suggestions. The runs
+below are from before these changes.
 
 The two tables below are from the time before that.
 

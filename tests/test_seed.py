@@ -118,18 +118,20 @@ def test_demo_data_can_be_kept_out(monkeypatch, name, value):
         assert not session.scalars(select(MedicineQrCode)).all()
 
 
-def test_the_old_pharmacist_account_becomes_a_reviewer():
+@pytest.mark.parametrize("name", ["pharmacist", "reviewer"])
+def test_demo_accounts_of_removed_roles_are_switched_off(client, name):
     with Session(get_engine()) as session, session.begin():
         session.add(
             User(
-                full_name="Demo Pharmacist",
-                email="pharmacist@mediguard.example",
+                full_name="Demo Old",
+                email=f"{name}@mediguard.example",
                 role=Role.HEALTHCARE_PROFESSIONAL,
                 password_hash="x",
             )
         )
     seed(get_engine())
     with Session(get_engine()) as session:
-        emails = session.scalars(select(User.email).order_by(User.user_id)).all()
-    assert emails[0] == "reviewer@mediguard.example"
-    assert len(emails) == len(DEMO_USERS)
+        old = session.scalar(select(User).where(User.email == f"{name}@mediguard.example"))
+        assert not old.is_active
+    offered = client.get("/api/features").json()["demo_accounts"]
+    assert [a["name"] for a in offered] == ["Demo Consumer", "Demo Clinician", "Demo Admin"]

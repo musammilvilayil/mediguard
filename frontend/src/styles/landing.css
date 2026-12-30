@@ -4,6 +4,154 @@
   row-gap: clamp(4rem, 2.5rem + 6vw, 8rem);
 }
 
+/* --- The opening: the offer, and packages on a shelf --- */
+
+.page > .opening {
+  grid-column: full;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: clamp(1rem, 2.4svh, 1.75rem) 0;
+  min-block-size: clamp(34rem, 100svh - 4.5rem, 62rem);
+  padding-block-start: clamp(0.5rem, 2svh, 1.5rem);
+  background: var(--package);
+}
+
+.opening > :is(h1, .opening-offer) {
+  padding-inline: var(--gutter);
+}
+
+.opening h1 {
+  font-size: min(9vw, 15svh, 9rem);
+  line-height: 0.92;
+}
+
+.opening h1 span {
+  display: block;
+}
+
+.opening-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2.5rem;
+}
+
+.opening-offer .lead {
+  flex: 1 1 24rem;
+  max-inline-size: 44ch;
+  color: var(--ink);
+}
+
+.opening-offer .actions {
+  max-inline-size: none;
+}
+
+.opening-offer .quiet {
+  border-color: var(--ink);
+}
+
+.shelf {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  align-self: end;
+  gap: 1em;
+  padding-inline: var(--gutter);
+  padding-block-start: 3.5rem;
+  /* All seven packages with their gaps are 91em wide. */
+  font-size: min((100vw - 2 * var(--gutter)) / 93, 1.5svh, 1.1rem);
+  list-style: none;
+}
+
+.shelf button {
+  position: relative;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0.5em;
+  transition: translate 0.5s var(--ease);
+}
+
+.shelf button:active {
+  scale: none;
+}
+
+.shelf svg:not(.tone-icon) {
+  display: block;
+  block-size: auto;
+}
+
+/* The corners of a camera around the package that is being checked. */
+.shelf button::before {
+  --corner: linear-gradient(var(--ink) 0 0);
+  content: "";
+  position: absolute;
+  inset: -1.1em -1.3em -0.9em;
+  background:
+    var(--corner) 0 0 / 2.2em 4px, var(--corner) 0 0 / 4px 2.2em, var(--corner) 100% 0 / 2.2em 4px,
+    var(--corner) 100% 0 / 4px 2.2em, var(--corner) 0 100% / 2.2em 4px, var(--corner) 0 100% / 4px 2.2em,
+    var(--corner) 100% 100% / 2.2em 4px, var(--corner) 100% 100% / 4px 2.2em;
+  background-repeat: no-repeat;
+  opacity: 0;
+  scale: 1.16;
+  transition:
+    opacity 0.2s,
+    scale 0.45s var(--ease);
+}
+
+.shelf [aria-pressed="true"] {
+  translate: 0 -1.4em;
+}
+
+.shelf [aria-pressed="true"]::before {
+  opacity: 1;
+  scale: 1;
+}
+
+.shelf button:hover:not([aria-pressed="true"]) {
+  translate: 0 -0.5em;
+}
+
+.shelf-says {
+  position: absolute;
+  inset-block-end: calc(100% + 1.9em);
+  inset-inline-start: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.75rem 0.4375rem 0.5625rem;
+  font-size: 1rem;
+  font-weight: 640;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: #fff;
+  border-radius: 0.375rem;
+  opacity: 0;
+  translate: -50% 0.5rem;
+  transition:
+    opacity 0.2s,
+    translate 0.4s var(--ease);
+}
+
+.shelf [aria-pressed="true"] .shelf-says {
+  opacity: 1;
+  translate: -50%;
+}
+
+.shelf-edge {
+  max-inline-size: none !important;
+  padding: 0.75rem var(--gutter);
+  margin-block-start: calc(-1 * clamp(1rem, 2.4svh, 1.75rem));
+  color: #fff;
+  background: var(--ink);
+}
+
 /* --- The photo and what the app does with it --- */
 
 .page > .scan-demo {
@@ -607,6 +755,38 @@
 }
 
 /* --- Narrow screens --- */
+
+/* From here on the menu stands at the bottom of the screen. */
+@media (max-width: 75rem) {
+  .page > .opening {
+    min-block-size: clamp(32rem, 100svh - 8.75rem, 62rem);
+  }
+}
+
+@media (max-width: 48rem) {
+  .opening h1 {
+    font-size: min(15.5vw, 7rem);
+  }
+
+  .shelf {
+    justify-content: space-around;
+    font-size: min((100vw - 2 * var(--gutter)) / 50, 1.05rem);
+  }
+
+  .shelf li:not([data-phone]) {
+    display: none;
+  }
+
+  .shelf [data-kind="carton"] .shelf-says {
+    inset-block-end: calc(100% + 2.6em);
+    inset-inline: auto 0;
+    translate: 0;
+  }
+
+  .opening-offer .button {
+    flex: 1 1 auto;
+  }
+}
 
 @media (max-width: 64rem) {
   .page > .scan-demo,

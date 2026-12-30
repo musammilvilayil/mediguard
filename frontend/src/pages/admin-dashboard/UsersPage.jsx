@@ -49,7 +49,7 @@ const NEW_ACCOUNT = [
   ...PROFESSION,
 ];
 
-/** Consumers, healthcare professionals and admins: who they are and what they may do. */
+/** Consumers, clinicians and admins: who they are and what they may do. */
 export default function UsersPage() {
   const [params, setParams] = useSearchParams();
   const role = params.get("role") ?? "";
@@ -80,7 +80,7 @@ export default function UsersPage() {
   return (
     <Page
       title="Users"
-      intro="People register themselves. A healthcare professional gets requests only after you approve the account."
+      intro="People register themselves. A clinician gets requests only after you approve the account."
       actions={
         !adding && (
           <button type="button" onClick={() => setAdding(true)}>

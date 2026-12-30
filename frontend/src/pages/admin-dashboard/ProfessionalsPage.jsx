@@ -10,7 +10,7 @@ export default function ProfessionalsPage() {
   const request = useRequest(getProfessionals, []);
   return (
     <Page
-      title="Professional activity"
+      title="Clinician activity"
       intro="Who has how many requests, and how fast the answers come."
       actions={
         <Link to="/admin/users?role=HEALTHCARE_PROFESSIONAL" className="button quiet">
@@ -21,10 +21,10 @@ export default function ProfessionalsPage() {
       <Loaded request={request}>
         {(people) =>
           people.length === 0 ? (
-            <p className="empty">There are no healthcare professionals yet.</p>
+            <p className="empty">There are no clinicians yet.</p>
           ) : (
             <table className="stacking">
-              <caption className="visually-hidden">Healthcare professionals</caption>
+              <caption className="visually-hidden">Clinicians</caption>
               <thead>
                 <tr>
                   <th scope="col">Name</th>

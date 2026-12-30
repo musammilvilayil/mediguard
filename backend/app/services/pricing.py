@@ -1,4 +1,4 @@
-"""Price comparison for a package that was checked.
+"""Price comparison, for a package that was checked and for a medicine from the search.
 
 Only the exact same formulation is compared: equal ingredients, strengths, dosage form, route and
 release type (services/formulation.py). The maximum retail price of a product and the ceiling
@@ -33,6 +33,7 @@ from app.services.formulation import (
 )
 
 MOST_PRODUCTS = 10
+SUGGESTIONS = 2
 _CENT = Decimal("0.01")
 _DOSE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:mg|mcg|g|iu|%)(?:\s*/\s*\d*\s*(?:ml|g|dose))?", re.I)
 _FORM = re.compile(r"\b(tablets?|capsules?|syrup|cream|ointment|gel|inhaler)\b", re.I)
@@ -138,47 +139,68 @@ def compare(
     db: Session, verification: Verification, user: User | None, today: date | None = None
 ) -> dict:
     """Also notes that this comparison was made. The caller commits."""
-    today = today or datetime.now(UTC).date()
     medicine = verification.medicine
     formulation = _of(medicine) if medicine else _printed(db, verification)
     name = medicine.medicine_name if medicine else verification.details.ocr_medicine_name
+    number = {"verification_id": verification.verification_id}
     if formulation is None:
-        return _without(verification, name, medicine)
+        return number | _without(name, medicine)
+    package = None if medicine else _unlisted(verification, name, formulation)
+    answer = _compared(db, formulation, medicine, package, today)
+    db.add(
+        PriceComparison(
+            verification_id=verification.verification_id,
+            user_id=user.user_id if user else None,
+            medicine_id=medicine.medicine_id if medicine else None,
+            products_shown=len(answer["products"]),
+            lowest_unit_price=answer["lowest_unit_price"],
+            highest_unit_price=answer["highest_unit_price"],
+        )
+    )
+    return number | answer
 
+
+def compare_medicine(db: Session, medicine: Medicine, today: date | None = None) -> dict:
+    """The same for a medicine that somebody chose in the search. There is no package."""
+    formulation = _of(medicine)
+    if formulation is None:
+        answer = _without(medicine.medicine_name, medicine)
+    else:
+        answer = _compared(db, formulation, medicine, None, today)
+    return {"verification_id": None} | answer
+
+
+def _compared(
+    db: Session,
+    formulation: Formulation,
+    medicine: Medicine | None,
+    package: dict | None,
+    today: date | None,
+) -> dict:
+    """`package` stands in for a medicine that is not in the list."""
+    today = today or datetime.now(UTC).date()
     prices = current_prices(db, formulation.key, today)
     own = prices.pop(medicine.medicine_id, None) if medicine else None
     # Invented products are only compared with each other when there is nothing real.
     real = {number: p for number, p in prices.items() if not p.source.is_demo}
     others = _by_unit_price(list((real or prices).values()))
     shown = _spread(others, MOST_PRODUCTS - 1)
-    scanned = _product(medicine, own, scanned=True) if medicine else _unlisted(verification, name)
-    if not medicine:
-        scanned |= {"composition": formulation.ingredients, "dosage_form": formulation.form}
+    chosen = _product(medicine, own, scanned=True) if medicine else package
     units = [p.unit_price for p in (own, *others) if p and p.unit_price]
     lowest, highest = (min(units), max(units)) if units else (None, None)
     savings = None
     if own and own.unit_price and own.units_per_pack:
         savings = ((own.unit_price - lowest) * own.units_per_pack).quantize(_CENT)
     compared = bool(units)
-    db.add(
-        PriceComparison(
-            verification_id=verification.verification_id,
-            user_id=user.user_id if user else None,
-            medicine_id=medicine.medicine_id if medicine else None,
-            products_shown=len(shown) + 1,
-            lowest_unit_price=lowest,
-            highest_unit_price=highest,
-        )
-    )
     return {
-        "verification_id": verification.verification_id,
         "status": "compared" if compared else "no_prices",
         "explanation": None
         if compared
         else "No price is recorded for this formulation. Nothing was estimated.",
-        "medicine_name": name,
+        "medicine_name": chosen["medicine_name"],
         "formulation": formulation.shown(),
-        "products": [scanned, *(_product(p.medicine, p, scanned=False) for p in shown)],
+        "products": [chosen, *(_product(p.medicine, p, scanned=False) for p in shown)],
+        "suggestions": _suggestions(medicine, own, others),
         "more": len(others) - len(shown),
         "lowest_unit_price": _rounded(lowest),
         "highest_unit_price": _rounded(highest),
@@ -188,7 +210,26 @@ def compare(
     }
 
 
-def _without(verification: Verification, name: str | None, medicine: Medicine | None) -> dict:
+def _suggestions(
+    medicine: Medicine | None, own: PriceRecord | None, others: list[PriceRecord]
+) -> list[dict]:
+    """The two others with the lowest price for one unit. `others` has the same formulation and is
+    sorted by price. Nothing is known about quality, so the price is the only reason. An invented
+    product is only suggested for an invented one."""
+    invented = medicine is not None and medicine.is_demo
+    found = [p for p in others if p.unit_price and (invented or not p.medicine.is_demo)]
+    found = found[:SUGGESTIONS]
+    known = own.unit_price if own else None
+    return [
+        {
+            **_product(price.medicine, price, scanned=False),
+            "saving_per_unit": _rounded(known - price.unit_price) if known else None,
+        }
+        for price in found
+    ]
+
+
+def _without(name: str | None, medicine: Medicine | None) -> dict:
     if medicine:
         status = "formulation_unknown"
         why = (
@@ -203,12 +244,12 @@ def _without(verification: Verification, name: str | None, medicine: Medicine | 
             "nothing to compare. A clearer photo of the front of the package can help."
         )
     return {
-        "verification_id": verification.verification_id,
         "status": status,
         "explanation": why,
         "medicine_name": name,
         "formulation": None,
         "products": [],
+        "suggestions": [],
         "more": 0,
         "lowest_unit_price": None,
         "highest_unit_price": None,
@@ -227,11 +268,11 @@ def _notes(medicine, own: PriceRecord | None, others: list[PriceRecord], compare
         )
     if compared and own is None:
         notes.append(
-            "No price is recorded for the scanned product, so no saving can be calculated. "
+            "No price is recorded for this product, so no saving can be calculated. "
             "Compare the prices with the one printed on your package."
         )
     if own and own.source.is_demo:
-        notes.append("The price of the scanned product is invented, for demonstration only.")
+        notes.append("The price of this product is invented, for demonstration only.")
     if any(price.source.is_demo for price in others):
         notes.append("The other products and their prices are invented, for demonstration only.")
     if compared and len(others) + 1 < 5:
@@ -275,8 +316,10 @@ def _product(medicine: Medicine, price: PriceRecord | None, *, scanned: bool) ->
     }
 
 
-def _unlisted(verification: Verification, name: str | None) -> dict:
+def _unlisted(verification: Verification, name: str | None, formulation: Formulation) -> dict:
     return {
+        "composition": formulation.ingredients,
+        "dosage_form": formulation.form,
         "medicine_id": None,
         "medicine_name": name or "Your package",
         "generic_name": None,

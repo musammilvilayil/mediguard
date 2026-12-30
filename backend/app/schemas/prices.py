@@ -29,9 +29,17 @@ class ComparedProduct(BaseModel):
     composition: list[IngredientOut]
     manufacturer: str | None
     dosage_form: str | None
-    is_scanned: bool
+    is_scanned: bool = Field(description="The product that the others are compared with")
     is_demo: bool
     price: PriceOut | None = Field(description="Null when no price is recorded")
+
+
+class SuggestedProduct(ComparedProduct):
+    """One of the two lowest prices among the others. The price is the only reason."""
+
+    saving_per_unit: Decimal | None = Field(
+        description="Below zero when it costs more. Null when the own price is not known"
+    )
 
 
 class CeilingOut(FromRow):
@@ -52,12 +60,13 @@ class FormulationOut(BaseModel):
 
 
 class PriceComparisonOut(BaseModel):
-    verification_id: int
+    verification_id: int | None = Field(description="Null for a medicine from the search")
     status: Literal["compared", "not_identified", "formulation_unknown", "no_prices"]
     explanation: str | None = Field(description="Why there is no comparison, if there is none")
     medicine_name: str | None
     formulation: FormulationOut | None
     products: list[ComparedProduct] = Field(description="The scanned one first, then by unit price")
+    suggestions: list[SuggestedProduct] = Field(description="The two lowest prices of others")
     more: int = Field(description="Matching products that are not shown")
     lowest_unit_price: Decimal | None
     highest_unit_price: Decimal | None

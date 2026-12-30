@@ -21,6 +21,7 @@ from app.database.seed_platform import (
     seed_sources,
 )
 from app.models import Manufacturer, Medicine, MedicineBatch, Role, User
+from app.services.expert_review import hand_out, take_back
 
 logger = logging.getLogger("mediguard.seed")
 REFERENCE_SQL = REPO_DIR / "database" / "demo" / "sample_medicines.sql"
@@ -58,19 +59,8 @@ DEMO_USERS = (
         "Clinician-Demo-2026",
         "$argon2id$v=19$m=65536,t=3,p=4$kFAYfHG9JPAmdVs+KUFPBw"
         "$7MSFWRHXT3pzXKnLKGUw+pak7v+Vg66t1xu1iWh92go",
-        "Clinical reviewer (demonstration)",
+        "Clinician (demonstration)",
         "Demo Hospital",
-    ),
-    # A second one, so that an admin can give a request to somebody else.
-    DemoUser(
-        "Demo Reviewer",
-        "reviewer@mediguard.example",
-        Role.HEALTHCARE_PROFESSIONAL,
-        "Reviewer-Demo-2026",
-        "$argon2id$v=19$m=65536,t=3,p=4$jMADodZDw51XWesk/jSbag"
-        "$CbraMwYmPnLSUoCAgjVTp/bE+m+lS/iaol5wlWpu3e4",
-        "Package reviewer (demonstration)",
-        "Demo Clinic",
     ),
     DemoUser(
         "Demo Admin",
@@ -141,15 +131,21 @@ def seed_photo_tests(session: Session) -> int:
     return added
 
 
-def rename_old_demo_account(session: Session) -> None:
-    """The demo account of the former pharmacist role becomes the second reviewer, with its
-    history. Its old password was public too."""
-    old = session.scalar(select(User).where(User.email == "pharmacist@mediguard.example"))
-    new = next(user for user in DEMO_USERS if user.email == "reviewer@mediguard.example")
-    if old and not session.scalar(select(User.user_id).where(User.email == new.email)):
-        old.full_name, old.email, old.password_hash = new.full_name, new.email, new.password_hash
-        old.designation, old.organisation = new.designation, new.organisation
-        session.flush()
+# Demo accounts of roles that MediGuard no longer has. Their passwords were public.
+RETIRED = ("pharmacist@mediguard.example", "reviewer@mediguard.example")
+
+
+def retire_demo_accounts(session: Session) -> int:
+    """Switches them off in databases from before. What they wrote stays, and requests that they
+    had not answered go to a clinician."""
+    query = select(User).where(User.email.in_(RETIRED), User.is_active.is_(True))
+    old = session.scalars(query).all()
+    for user in old:
+        user.is_active = False
+    session.flush()
+    for user in old:
+        take_back(session, user)
+    return len(old)
 
 
 def seed_demo_users(session: Session) -> int:
@@ -170,7 +166,8 @@ def seed_demo_users(session: Session) -> int:
     for demo in DEMO_USERS:  # accounts from before there was a designation
         if demo.designation and demo.email in existing:
             user = session.scalar(select(User).where(User.email == demo.email))
-            user.designation = user.designation or demo.designation
+            if user.designation in (None, "Clinical reviewer (demonstration)"):
+                user.designation = demo.designation
             user.organisation = user.organisation or demo.organisation
     return len(new)
 
@@ -196,8 +193,10 @@ def seed(engine: Engine) -> None:
             logger.info("Demonstration codes added: %d.", seed_demo_products(session))
         logger.info("Official reference records added: %d.", seed_reference_files(session))
         if demo:
-            rename_old_demo_account(session)
             logger.info("Demo accounts added: %d.", seed_demo_users(session))
+            session.flush()
+            logger.info("Old demo accounts switched off: %d.", retire_demo_accounts(session))
+        logger.info("Waiting reviews given to a clinician: %d.", hand_out(session))
 
 
 if __name__ == "__main__":

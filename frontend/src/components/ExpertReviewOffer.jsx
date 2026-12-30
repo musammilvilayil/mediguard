@@ -8,7 +8,7 @@ import { EXPERT_REVIEWS } from "../utils/text.js";
 import { ErrorNote } from "./Feedback.jsx";
 import FormField from "./FormField.jsx";
 
-/** Asks a healthcare professional to look at a suspicious package. */
+/** Asks a clinician to look at a suspicious package. */
 export default function ExpertReviewOffer({ check, user, role }) {
   const review = check.expert_review;
   if (review) {
@@ -27,9 +27,9 @@ export default function ExpertReviewOffer({ check, user, role }) {
     <section className="expert-offer">
       <h2>Concerned about this medicine?</h2>
       <p>
-        Submit the package for professional review.
+        Send the package to a clinician.
         {user
-          ? " The photo and this result are sent along. You see the answer under “My Expert Reviews”."
+          ? " The photo and this result go along. You see the answer under “My Expert Reviews”."
           : " You need a free account for the answer. The photo and this result are kept, so you do not upload anything again."}
       </p>
       <RequestForm id={check.verification_id} user={user} />

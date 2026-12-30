@@ -10,13 +10,13 @@ import { count } from "../../utils/text.js";
 import { KINDS } from "./kinds.jsx";
 
 const WORK = [
-  ["unassigned_reviews", "expert review to assign", "expert reviews to assign", "/admin/reviews?group=pending"],
+  ["unassigned_reviews", "review without a clinician", "reviews without a clinician", "/admin/reviews?group=pending"],
   ["open_reports", "flagged report to answer", "flagged reports to answer", "/admin/reports"],
   ["code_reviews", "scanned code to look at", "scanned codes to look at", "/admin/qr-scans"],
   [
     "new_professionals",
-    "professional to approve",
-    "professionals to approve",
+    "clinician to approve",
+    "clinicians to approve",
     "/admin/users?role=HEALTHCARE_PROFESSIONAL&approval=PENDING",
   ],
 ];

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import Duel from "../../components/Duel.jsx";
 import FourSteps from "../../components/FourSteps.jsx";
+import Opening from "../../components/Opening.jsx";
 import ResultMark, { ToneIcon } from "../../components/ResultMark.jsx";
 import SampleNotice from "../../components/SampleNotice.jsx";
 import ScanDemo from "../../components/ScanDemo.jsx";
@@ -11,7 +12,7 @@ export default function LandingPage() {
   return (
     <div className="page landing">
       <title>MediGuard: verify a medicine package from a photo</title>
-      <Duel />
+      <Opening />
 
       <ScanDemo>
         <h2>The app does it from a photo</h2>
@@ -25,26 +26,7 @@ export default function LandingPage() {
         <FourSteps />
       </section>
 
-      <nav className="places" aria-label="What you can do here">
-        <div data-side="package">
-          <h2>With a package in your hand</h2>
-          <Place to="/check" name="Verify a package">
-            Take a photo of it and see whether the print fits the record.
-          </Place>
-          <Place to="/scan" name="Scan its code">
-            Read a QR code or barcode, and compare what is in it.
-          </Place>
-        </div>
-        <div data-side="record">
-          <h2>With only a name</h2>
-          <Place to="/medicines" name="Look up a medicine">
-            Its ingredients, what they are for, and other brands with the same ones.
-          </Place>
-          <Place to="/medicines/rare" name="Rare diseases">
-            Medicines for them, and where they are approved.
-          </Place>
-        </div>
-      </nav>
+      <Duel />
 
       <section className="band answers-band">
         <h2>You get one of three answers</h2>
@@ -53,7 +35,7 @@ export default function LandingPage() {
             The name, batch number and expiry date agree with a record. This is not proof.
           </Answer>
           <Answer tone="suspicious" name="Suspicious">
-            Something printed on the package disagrees with its record. You can send it to a healthcare professional.
+            Something printed on the package disagrees with its record. You can send it to a clinician.
           </Answer>
           <Answer tone="unable" name="Unable to verify">
             The photo could not be read, or there is no record. This says nothing bad about the medicine.
@@ -88,6 +70,27 @@ export default function LandingPage() {
           </figcaption>
         </figure>
       </section>
+
+      <nav className="places" aria-label="What you can do here">
+        <div data-side="package">
+          <h2>With a package in your hand</h2>
+          <Place to="/check" name="Verify a package">
+            Take a photo of it and see whether the print fits the record.
+          </Place>
+          <Place to="/scan" name="Scan its code">
+            Read a QR code or barcode, and compare what is in it.
+          </Place>
+        </div>
+        <div data-side="record">
+          <h2>With only a name</h2>
+          <Place to="/medicines" name="Look up a medicine">
+            What it is for, its price beside the same medicine from other companies, and the two lowest prices.
+          </Place>
+          <Place to="/medicines/rare" name="Rare diseases">
+            Medicines for them, and where they are approved.
+          </Place>
+        </div>
+      </nav>
 
       <section className="band limits">
         <h2>It cannot see what is inside the package</h2>

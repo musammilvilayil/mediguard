@@ -166,8 +166,8 @@ function Choose({ onChoose, drop, problem }) {
         <section>
           <h2>Who sees your photo</h2>
           <p>
-            You and the admins. If you ask for an expert review of a suspicious package, the healthcare professional
-            who gets it sees the photo, the result, your name and how to reach you.
+            You and the admins. If you ask for an expert review of a suspicious package, the clinician who gets it
+            sees the photo, the result, your name and how to reach you.
           </p>
           {!user && (
             <p>

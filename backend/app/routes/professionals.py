@@ -1,4 +1,4 @@
-"""The dashboard of a healthcare professional: the assigned requests, and answering them."""
+"""The dashboard of a clinician: the requests that came to them, and answering them."""
 
 from typing import Annotated
 
@@ -24,7 +24,7 @@ def assigned(
     limit: Limit = 20,
     offset: Offset = 0,
 ) -> dict:
-    """The requests that an admin gave to this professional."""
+    """The requests that came to this clinician."""
     query = reviews.requests(status, group, q).where(
         ExpertReviewRequest.professional_id == user.user_id
     )
@@ -41,7 +41,7 @@ def start(number: str, user: Professional, db: Db) -> dict:
 
 @router.put("/{number}/draft", response_model=ReviewOut)
 def save_draft(number: str, body: ObservationsRequest, user: Professional, db: Db) -> dict:
-    """Only this professional can read it until it is sent."""
+    """Only this clinician can read it until it is sent."""
     request = reviews.find(db, user, number)
     reviews.save_draft(db, user, request, body.model_dump())
     db.commit()

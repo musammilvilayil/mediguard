@@ -37,7 +37,7 @@ export default function ScansPage() {
   return (
     <Page
       title="Scans and discrepancies"
-      intro="Codes that are not registered, that differ from their record, or that a professional reported."
+      intro="Codes that are not registered, that differ from their record, or that a clinician reported."
     >
       <div className="filters row" role="search">
         <FormField label="Medicine, batch or product number" type="search" maxLength={100} {...field} />
@@ -56,7 +56,7 @@ export default function ScansPage() {
           onChange={(event) => change("reported", event.target.value)}
         >
           <option value="">With or without</option>
-          <option value="true">Reported by a professional</option>
+          <option value="true">Reported by a clinician</option>
         </FormField>
       </div>
       <p role="status" className={saved ? "note" : "visually-hidden"}>

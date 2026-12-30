@@ -10,7 +10,7 @@ export default function AboutPage() {
   return (
     <Page
       title="About MediGuard"
-      intro="MediGuard compares a medicine package with reference records, shows where the two differ, and lets a healthcare professional look at the doubtful ones."
+      intro="MediGuard compares a medicine package with reference records, shows where the two differ, and lets a clinician look at the doubtful ones."
     >
       <section className="parts">
         <h2>What happens to a photo</h2>
@@ -88,8 +88,8 @@ export default function AboutPage() {
         <section>
           <h2>Who can see a photo</h2>
           <p>
-            You and the admins. Nobody else, unless you ask for an expert review. Then the healthcare professional who
-            gets your request sees the photo, the result, your name and how to reach you.
+            You and the admins. Nobody else, unless you ask for an expert review. Then the clinician who gets your
+            request sees the photo, the result, your name and how to reach you.
           </p>
           <p>
             Photos and the text read from them are deleted after a while. Each result says when. A package that was
@@ -100,8 +100,8 @@ export default function AboutPage() {
           <h2>Who uses it</h2>
           <p>
             Anyone can verify a package, scan a code, search for medicines and compare prices without an account. An
-            account is only needed to ask for an expert review. Healthcare professionals answer the requests that an
-            admin gives them. Admins also keep the records right.
+            account is only needed to ask for an expert review. The request goes straight to a clinician, who
+            answers it. Admins keep the records right.
           </p>
         </section>
       </div>

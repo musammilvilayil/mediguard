@@ -21,7 +21,7 @@ a changed role takes effect at once.
 | Route | Who may use it | What it does |
 |---|---|---|
 | `POST /api/auth/register` | Anyone | Creates a consumer account. A `role` is refused |
-| `POST /api/auth/register/professional` | Anyone | Creates the account of a healthcare professional, which an admin has to approve |
+| `POST /api/auth/register/professional` | Anyone | Creates the account of a clinician, which an admin has to approve |
 | `POST /api/auth/login` | Anyone | Signs in |
 | `GET /api/auth/me`, `PATCH /api/auth/me` | Signed in | Your own account, and changing your name or contact number |
 | `POST /api/auth/password` | Signed in | Changes your password. Needs the current one |
@@ -37,17 +37,18 @@ a changed role takes effect at once.
 | `GET /api/verifications/{id}/prices` | The same | Products of exactly the same formulation, with their prices |
 | `PATCH /api/verifications/{id}/notes` | Admin | Internal notes. Nobody else gets them |
 | `GET /api/medicines`, `/suggestions`, `/{id}` | Anyone | Medicine information search. `q` finds part of a name or ingredient |
+| `GET /api/medicines/{id}/prices` | Anyone | Products of exactly the same formulation, with their prices, and the two suggested ones |
 | `GET /api/rare-medicines`, `/filters`, `/{id}` | Anyone | Medicines for rare diseases. Names of diseases are not searched |
 | `POST /api/qr/scans`, `/api/qr/scans/image` | Anyone | Compares the text of a code, or a photo of one, with the records |
-| `GET /api/qr/scans/mine`, `POST /api/qr/scans/{id}/report` | Signed in, approved professional | Your scans, and reporting a difference |
+| `GET /api/qr/scans/mine`, `POST /api/qr/scans/{id}/report` | Signed in, approved clinician | Your scans, and reporting a difference |
 | `POST /api/expert-reviews`, `GET /api/expert-reviews/mine` | Signed in | Asks for an expert review of a suspicious result, and your requests |
-| `GET /api/expert-reviews/assigned`, `POST …/{number}/start`, `PUT …/draft`, `POST …/send` | The professional it is assigned to | The work on a request |
-| `GET /api/expert-reviews/{number}`, `POST …/close` | Its sender, its professional, admin | One request, such as `MR-1001` |
+| `GET /api/expert-reviews/assigned`, `POST …/{number}/start`, `PUT …/draft`, `POST …/send` | The clinician who has it | The work on a request |
+| `GET /api/expert-reviews/{number}`, `POST …/close` | Its sender, its clinician, admin | One request, such as `MR-1001` |
 | `GET /api/notifications`, `POST /api/notifications/read` | Signed in | Your messages |
 | `POST /api/reports` | Whoever may see the check | Reports a problem with a result. The result itself is not changed |
 | `GET /api/reports` | Signed in | Your reports and the answers to them |
 | `/api/admin/users`, `/api/admin/reports`, `/api/admin/stats`, `/api/admin/analytics` | Admin | Accounts, flagged reports, numbers |
-| `/api/admin/expert-reviews`, `/professionals`, `/{number}/assign` | Admin | All requests, the work of each professional, assigning and reassigning |
+| `/api/admin/expert-reviews`, `/professionals`, `/{number}/assign` | Admin | All requests, the work of each clinician, giving a request to another one |
 | `/api/admin/qr-scans` | Admin | Scans that need a look, and the decision on them |
 | `/api/admin/imports` | Admin | CSV and Excel files, empty templates, and earlier imports |
 | `/api/admin/manufacturers`, `/api/admin/medicines`, `/api/admin/batches` | Admin | Reference records |
@@ -56,7 +57,8 @@ a changed role takes effect at once.
 | `GET /api/health` | Anyone | Whether the API reaches its database |
 
 A check or request that you may not see is answered with 404, exactly like one that does not exist, so nobody can find out which
-numbers are in use. A healthcare professional sees a package only as part of a request that is assigned to them.
+numbers are in use. A clinician (role `HEALTHCARE_PROFESSIONAL`) sees a package only as
+part of a request that came to them.
 
 ### Sending the form with the photo
 
@@ -78,8 +80,9 @@ then belongs to the new account.
 
 ### An expert review
 
-`PENDING` → `ASSIGNED` → `IN_REVIEW` → `RESPONSE_SENT` → `CLOSED`. The request keeps a copy of the AI report from the day it was
-sent. No route changes that copy. A draft is seen by its professional only, and the answer needs `package_observations` and
+`PENDING` → `ASSIGNED` → `IN_REVIEW` → `RESPONSE_SENT` → `CLOSED`. A new request goes straight to the clinician with the fewest open
+ones, so it is `ASSIGNED` at once. It is `PENDING` only while there is no clinician. The request keeps a copy of the AI report from the day it was
+sent. No route changes that copy. A draft is seen by its clinician only, and the answer needs `package_observations` and
 `professional_assessment`.
 
 ### A scanned code

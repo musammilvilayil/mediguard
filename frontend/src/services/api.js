@@ -187,6 +187,7 @@ async function download(url, name, params) {
 export const suggestMedicines = (q, rare, signal) => get("/medicines/suggestions", { q, rare }, signal);
 export const findMedicines = (params, signal) => get("/medicines", params, signal);
 export const getMedicinePage = (id, signal) => get(`/medicines/${id}`, {}, signal);
+export const getMedicinePrices = (id, signal) => get(`/medicines/${id}/prices`, {}, signal);
 export const findRareMedicines = (params, signal) => get("/rare-medicines", params, signal);
 export const getRareFilters = (signal) => get("/rare-medicines/filters", {}, signal);
 export const getRareMedicine = (id, signal) => get(`/rare-medicines/${id}`, {}, signal);

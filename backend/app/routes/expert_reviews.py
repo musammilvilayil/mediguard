@@ -32,8 +32,8 @@ Group = Literal["pending", "in_progress", "completed"]
 
 @router.post("", status_code=201, response_model=ReviewOut)
 def submit(body: ReviewSubmission, user: CurrentUser, visitor: AnyVisitor, db: Db) -> dict:
-    """Sends a suspicious check to the experts. For a check made without an account, send its
-    X-Check-Pass too: it then belongs to this account, and the photo is not uploaded again."""
+    """Sends a suspicious check straight to a clinician. For a check made without an account,
+    send its X-Check-Pass too: it then belongs to this account, with its photo."""
     verification = find_permitted(db, visitor, body.verification_id)
     if not visitor.owns(verification):
         raise ApiError(404, "verification_not_found", "There is no such check in your account.")
@@ -61,7 +61,7 @@ def _report(db: Session, verification, visitor: Visitor) -> dict:
 
 @router.get("/counts", response_model=ReviewCounts)
 def counts(user: CurrentUser, db: Db) -> dict:
-    """For the dashboard. Pending is, for a professional, assigned but not yet begun."""
+    """For the dashboard. Pending is, for a clinician, received but not yet begun."""
     if user.role is Role.CONSUMER:
         return reviews.counts(db, ExpertReviewRequest.consumer_id == user.user_id)
     own = select(ExpertReviewRequest.status).where(

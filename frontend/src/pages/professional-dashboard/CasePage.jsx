@@ -34,14 +34,15 @@ const HINTS = {
 };
 const DONE = {
   submitted: "sent the request",
-  assigned: "assigned it",
-  reassigned: "assigned it to somebody else",
+  assigned: "gave it to",
+  reassigned: "gave it to somebody else:",
+  taken_back: "took it back from",
   started: "began the review",
   answered: "sent the answer",
   closed: "closed it",
 };
 
-/** One request: the package, the report of the software, and the professional's own words. */
+/** One request: the package, the report of the software, and the clinician's own words. */
 export default function CasePage() {
   const { number } = useParams();
   const { role } = useAuth();
@@ -93,7 +94,7 @@ function Case({ review, admin, onChanged }) {
             <AiReport report={report} photo={photo} complete />
           </section>
           <section>
-            <h2>Professional observations</h2>
+            <h2>Observations of the clinician</h2>
             {review.can_answer ? (
               <Observations review={review} onChanged={onChanged} />
             ) : review.response ? (
@@ -111,7 +112,7 @@ function Case({ review, admin, onChanged }) {
             {review.activity.map((entry, index) => (
               <li key={index}>
                 <span>
-                  <strong>{entry.by ?? "Somebody"}</strong> {DONE[entry.action] ?? entry.action}
+                  <strong>{entry.by ?? "MediGuard"}</strong> {DONE[entry.action] ?? entry.action}
                   {entry.note && <span className="aside"> {entry.note}</span>}
                 </span>
                 <time dateTime={entry.at}>{formatMoment(entry.at)}</time>
@@ -207,21 +208,27 @@ function Observations({ review, onChanged }) {
   );
 }
 
-/** Assigning, reassigning and closing, for admins. */
+/** Giving it to another clinician and closing it, for admins. */
 function Management({ review, onChanged }) {
   const people = useRequest(getProfessionals, []);
   const [chosen, setChosen] = useState("");
   const [note, setNote] = useState("");
   const { submit, busy, error } = useSubmit((action, ...values) => action(review.review_number, ...values));
-  const open = ["PENDING", "ASSIGNED", "IN_REVIEW"].includes(review.status);
-  const reassigning = review.status !== "PENDING";
+  const open = ["ASSIGNED", "IN_REVIEW"].includes(review.status);
+  const others = people.data?.filter(
+    (person) =>
+      person.is_active && person.approval_status === "APPROVED" && person.full_name !== review.professional_name,
+  );
   return (
     <section className="panel">
       <h2>
         {EXPERT_REVIEWS[review.status]}
         {review.professional_name && `, ${review.professional_name}`}
       </h2>
-      {open && (
+      {review.status === "PENDING" && (
+        <p>No clinician is available. It goes to the next account that you approve or switch on.</p>
+      )}
+      {open && others?.length > 0 && (
         <form
           className="record-form"
           onSubmit={async (event) => {
@@ -230,21 +237,18 @@ function Management({ review, onChanged }) {
           }}
         >
           <FormField
-            label={reassigning ? "Give it to somebody else" : "Healthcare professional"}
+            label="Give it to another clinician"
             as="select"
             required
             value={chosen}
             onChange={(event) => setChosen(event.target.value)}
           >
             <option value="">Choose…</option>
-            {people.data
-              ?.filter((person) => person.is_active && person.approval_status === "APPROVED")
-              .filter((person) => person.full_name !== review.professional_name)
-              .map((person) => (
-                <option key={person.user_id} value={person.user_id}>
-                  {person.full_name}, {count(person.open, "open request")}
-                </option>
-              ))}
+            {others.map((person) => (
+              <option key={person.user_id} value={person.user_id}>
+                {person.full_name}, {count(person.open, "open request")}
+              </option>
+            ))}
           </FormField>
           <FormField
             label="Note (optional)"
@@ -254,12 +258,10 @@ function Management({ review, onChanged }) {
           />
           <div className="actions">
             <button type="submit" disabled={busy}>
-              {busy ? "Saving…" : reassigning ? "Reassign" : "Assign"}
+              {busy ? "Saving…" : "Give it to them"}
             </button>
           </div>
-          {reassigning && (
-            <p className="aside">A draft of the present professional is deleted when you reassign the request.</p>
-          )}
+          <p className="aside">A draft of the clinician who has it now is deleted.</p>
         </form>
       )}
       <ErrorNote error={error} />
