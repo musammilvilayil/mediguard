@@ -1,0 +1,72 @@
+{
+  "model": "package_yolov8n",
+  "task": "package",
+  "photos": {
+    "train": 3813,
+    "val": 817,
+    "test": 817
+  },
+  "settings": {
+    "task": "package",
+    "data": null,
+    "out": "runs/yolo",
+    "base": "/content/mediguard/model_weights/yolov8n.pt",
+    "epochs": 100,
+    "patience": 20,
+    "batch": 32,
+    "size": 640,
+    "seed": 0,
+    "workers": 4,
+    "device": "cuda",
+    "leave_out": null,
+    "install": true
+  },
+  "test": {
+    "precision": 0.9502,
+    "recall": 0.9261,
+    "map50": 0.9669,
+    "map50_95": 0.8346,
+    "by_class": {
+      "package": 0.9669
+    }
+  },
+  "test_by_source": {
+    "boxes-medicine": {
+      "photos": 576,
+      "precision": 0.9653,
+      "recall": 0.9405,
+      "map50": 0.98,
+      "map50_95": 0.8727,
+      "by_class": {
+        "package": 0.98
+      }
+    },
+    "ocean-medicine-package": {
+      "photos": 77,
+      "precision": 0.8165,
+      "recall": 0.9539,
+      "map50": 0.9314,
+      "map50_95": 0.825,
+      "by_class": {
+        "package": 0.9314
+      }
+    },
+    "vela-medicineboxes": {
+      "photos": 164,
+      "precision": 0.9259,
+      "recall": 0.9363,
+      "map50": 0.9481,
+      "map50_95": 0.7241,
+      "by_class": {
+        "package": 0.9481
+      }
+    }
+  },
+  "run": {
+    "command": "npm run train -- yolo --task package --batch 32 --install",
+    "date": "2026-12-30 10:34 UTC",
+    "commit": null,
+    "python": "3.13.18",
+    "computer": "Linux x86_64"
+  }
+}

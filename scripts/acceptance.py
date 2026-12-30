@@ -224,7 +224,8 @@ def write_page(started: datetime, seconds: float) -> None:
                 "## Not covered here",
                 "",
                 "- **Real medicine packages.** All photos here are drawings of made-up products.",
-                "- **Trained models.** None exists yet, so only the path without them is checked.",
+                "- **The visual model.** It is left out of the app, so only the path without it is "
+                "checked.",
                 "- **Live answers from Gemini.** There is no key. The code was tested with "
                 "recorded answers.",
                 "- **A person who has never seen the project.** Point 12 checks that the commands, "
@@ -665,10 +666,12 @@ def main() -> None:
         assert before == after, "docs/EVALUATION.md differs from the saved results"
         files = sorted(path.stem for path in (REPO / "docs" / "results").glob("*.json"))
         missing = len(re.findall(r"\*\*Not trained", after))
-        assert missing, "nothing says Not trained"
+        trained = (
+            f"“Not trained” stands in {missing} places" if missing else "All models are measured"
+        )
         return (
             f"The page is exactly what the script makes from the saved results: {', '.join(files)}."
-            f" “Not trained” stands in {missing} places"
+            f" {trained}"
         )
 
     def readme() -> str:

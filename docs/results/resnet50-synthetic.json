@@ -1,0 +1,240 @@
+{
+  "model": "resnet50-synthetic",
+  "synthetic_photos_used": true,
+  "photos": {
+    "train": 3455,
+    "val": 467,
+    "test": 465
+  },
+  "settings": {
+    "arch": "resnet50",
+    "data": null,
+    "out": "runs/cnn",
+    "epochs": 30,
+    "head_epochs": 3,
+    "patience": 6,
+    "batch": 32,
+    "size": 224,
+    "rate": 0.0001,
+    "threshold": 0.5,
+    "seed": 0,
+    "workers": 2,
+    "device": "cuda",
+    "synthetic": true,
+    "leave_one_source_out": false,
+    "from_scratch": false,
+    "install": false
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train": 0.6446,
+      "val": 0.5724
+    },
+    {
+      "epoch": 2,
+      "train": 0.5984,
+      "val": 0.5438
+    },
+    {
+      "epoch": 3,
+      "train": 0.5798,
+      "val": 0.5227
+    },
+    {
+      "epoch": 4,
+      "train": 0.5614,
+      "val": 0.4275
+    },
+    {
+      "epoch": 5,
+      "train": 0.4566,
+      "val": 0.3952
+    },
+    {
+      "epoch": 6,
+      "train": 0.3916,
+      "val": 0.4099
+    },
+    {
+      "epoch": 7,
+      "train": 0.3373,
+      "val": 0.3986
+    },
+    {
+      "epoch": 8,
+      "train": 0.3079,
+      "val": 0.3635
+    },
+    {
+      "epoch": 9,
+      "train": 0.2871,
+      "val": 0.3799
+    },
+    {
+      "epoch": 10,
+      "train": 0.2589,
+      "val": 0.368
+    },
+    {
+      "epoch": 11,
+      "train": 0.2655,
+      "val": 0.3867
+    },
+    {
+      "epoch": 12,
+      "train": 0.2445,
+      "val": 0.388
+    },
+    {
+      "epoch": 13,
+      "train": 0.2226,
+      "val": 0.3973
+    },
+    {
+      "epoch": 14,
+      "train": 0.2186,
+      "val": 0.439
+    }
+  ],
+  "validation": {
+    "photos": 467,
+    "threshold": 0.5,
+    "precision": 0.8562,
+    "recall": 0.736,
+    "f1": 0.7915,
+    "false_alarm_rate": 0.0761,
+    "accuracy": 0.8522,
+    "roc_auc": 0.926,
+    "confusion": {
+      "tp": 131,
+      "fp": 22,
+      "fn": 47,
+      "tn": 267
+    },
+    "by_source": {
+      "drkehowler-prototype": {
+        "photos": 124,
+        "threshold": 0.5,
+        "precision": 0.9375,
+        "recall": 0.8427,
+        "f1": 0.8876,
+        "false_alarm_rate": 0.1429,
+        "accuracy": 0.8468,
+        "roc_auc": 0.9236,
+        "confusion": {
+          "tp": 75,
+          "fp": 5,
+          "fn": 14,
+          "tn": 30
+        }
+      },
+      "harshini-counterfeit": {
+        "photos": 304,
+        "threshold": 0.5,
+        "precision": 0.7288,
+        "recall": 0.6056,
+        "f1": 0.6615,
+        "false_alarm_rate": 0.0687,
+        "accuracy": 0.8553,
+        "roc_auc": 0.89,
+        "confusion": {
+          "tp": 43,
+          "fp": 16,
+          "fn": 28,
+          "tn": 217
+        }
+      },
+      "kpf72-authenticity": {
+        "photos": 39,
+        "threshold": 0.5,
+        "precision": 0.9286,
+        "recall": 0.7222,
+        "f1": 0.8125,
+        "false_alarm_rate": 0.0476,
+        "accuracy": 0.8462,
+        "roc_auc": 0.9444,
+        "confusion": {
+          "tp": 13,
+          "fp": 1,
+          "fn": 5,
+          "tn": 20
+        }
+      }
+    }
+  },
+  "test": {
+    "photos": 465,
+    "threshold": 0.5,
+    "precision": 0.8291,
+    "recall": 0.7238,
+    "f1": 0.7729,
+    "false_alarm_rate": 0.0951,
+    "accuracy": 0.8344,
+    "roc_auc": 0.894,
+    "confusion": {
+      "tp": 131,
+      "fp": 27,
+      "fn": 50,
+      "tn": 257
+    },
+    "by_source": {
+      "drkehowler-prototype": {
+        "photos": 125,
+        "threshold": 0.5,
+        "precision": 0.8901,
+        "recall": 0.9,
+        "f1": 0.895,
+        "false_alarm_rate": 0.2857,
+        "accuracy": 0.848,
+        "roc_auc": 0.8549,
+        "confusion": {
+          "tp": 81,
+          "fp": 10,
+          "fn": 9,
+          "tn": 25
+        }
+      },
+      "harshini-counterfeit": {
+        "photos": 302,
+        "threshold": 0.5,
+        "precision": 0.6852,
+        "recall": 0.5,
+        "f1": 0.5781,
+        "false_alarm_rate": 0.0746,
+        "accuracy": 0.8212,
+        "roc_auc": 0.8417,
+        "confusion": {
+          "tp": 37,
+          "fp": 17,
+          "fn": 37,
+          "tn": 211
+        }
+      },
+      "kpf72-authenticity": {
+        "photos": 38,
+        "threshold": 0.5,
+        "precision": 1.0,
+        "recall": 0.7647,
+        "f1": 0.8667,
+        "false_alarm_rate": 0.0,
+        "accuracy": 0.8947,
+        "roc_auc": 0.9244,
+        "confusion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 4,
+          "tn": 21
+        }
+      }
+    }
+  },
+  "minutes": 10.1781,
+  "run": {
+    "command": "npm run train -- cnn --arch resnet50 --workers 2 --synthetic",
+    "date": "2026-12-30 11:46 UTC",
+    "commit": null,
+    "python": "3.13.18",
+    "computer": "Linux x86_64"
+  }
+}

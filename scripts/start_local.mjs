@@ -10,6 +10,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const LISTS = ["requirements.txt", "requirements-ai.txt"];
+// YOLOv8 finds the package in a photo. PyTorch comes in the build for processors, which is much smaller. ultralytics
+// asks for opencv-python, which clashes with the headless OpenCV used here. The versions are those of the Dockerfile.
+export const PYTORCH = ["torch==2.16.0", "torchvision==0.29.2", "--index-url", "https://download.pytorch.org/whl/cpu"];
+export const YOLO = ["--no-deps", "ultralytics==8.4.249"];
 
 export async function startLocal({ root, venv, python, run, createEnvFile, isWindows }) {
   const data = process.env.MEDIGUARD_LOCAL ?? join(homedir(), ".mediguard", "local");
@@ -128,15 +132,16 @@ export async function startLocal({ root, venv, python, run, createEnvFile, isWin
   function installPython() {
     const wanted = createHash("sha256");
     for (const list of LISTS) wanted.update(readFileSync(join(root, list)));
+    wanted.update([...PYTORCH, ...YOLO].join(" "));
     const mark = join(venv, ".mediguard-installed");
     const version = wanted.digest("hex");
     if (existsSync(python) && existsSync(mark) && readFileSync(mark, "utf8") === version) return;
     step("Installing the Python packages. The first time this takes a few minutes");
     if (!existsSync(python)) run(isWindows ? "python" : "python3", ["-m", "venv", venv]);
-    run(python, [
-      ...["-m", "pip", "install", "--disable-pip-version-check", "--quiet"],
-      ...LISTS.flatMap((list) => ["-r", list]),
-    ]);
+    const pip = ["-m", "pip", "install", "--disable-pip-version-check", "--quiet"];
+    run(python, [...pip, ...PYTORCH]);
+    run(python, [...pip, ...LISTS.flatMap((list) => ["-r", list])]);
+    run(python, [...pip, ...YOLO]);
     writeFileSync(mark, version);
   }
 

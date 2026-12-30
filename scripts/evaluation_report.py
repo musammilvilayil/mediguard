@@ -249,8 +249,10 @@ def models_section(folder: Path) -> str:
         )
         parts.append(table(["Model", "Source never seen", "Photos", "Precision", "Recall"], unseen))
     parts.append(
-        "Until a model is trained, the app finds the package with a general model or by its print, leaves the "
-        "visual score empty, and says so in every result. No accuracy is claimed for real counterfeits."
+        "A trained model is used by the app only if its file is in `model_weights`. The "
+        "[model card](../model_weights/MODEL_CARD.md) says which ones are, and why the others are left out. "
+        "Without a model the app does that step in a simpler way or skips it, and says so in every result. "
+        "No accuracy is claimed for real counterfeits."
     )
     return "\n\n".join(parts)
 

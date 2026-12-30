@@ -19,9 +19,9 @@ export default function AboutPage() {
             Sharpness, light, contrast, reflections and size give a score from 0 to 100. A photo that is too small
             or has no contrast is not read at all.
           </Part>
-          <Part name="Finding the package" with="YOLOv8n or OpenCV">
-            The app marks where the package seems to be. This version has no detector that was trained on medicine
-            boxes, so it always reads the whole photo as well.
+          <Part name="Finding the package" with="YOLOv8n">
+            A model that was trained with 3,813 photos of medicine packages marks where the package is. If it finds
+            none, the app asks for another photo. Without the model, OpenCV looks for the area with the most print.
           </Part>
           <Part name="Reading the print" with="RapidOCR">
             The text is read line by line. Fixed rules pick out the name, strength, manufacturer, batch number and
@@ -32,8 +32,8 @@ export default function AboutPage() {
             the print, the package is suspicious. The QR scanner reads a code by itself and compares it with the same records.
           </Part>
           <Part name="The look of the package" with="EfficientNet or ResNet">
-            A visual model can give a score once somebody has trained it. This version comes without trained
-            weights, so the look is not checked.
+            Both were trained to compare a package with counterfeit examples. The one tested on photos from new
+            sources was not reliable. The app therefore uses neither, and the look is not checked.
           </Part>
           <Part name="Second opinion" with={gemini ? "Gemini, switched on" : "Gemini, not configured"}>
             With a key from Google, Gemini can look at the photo too and search the web for the medicine’s name.

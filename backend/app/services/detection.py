@@ -1,7 +1,7 @@
 """Finds the medicine package in a photo.
 
 Three levels, best first:
-1. custom      YOLOv8 weights trained on medicine packages (YOLO_WEIGHTS). None exist yet.
+1. custom      YOLOv8 weights trained on medicine packages (YOLO_WEIGHTS).
 2. generic     the public YOLOv8n weights. They know 80 everyday objects, none of them a
                medicine box, so they can point at a box-like object but prove nothing.
 3. opencv      the largest area with print-like detail. No learning involved.

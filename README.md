@@ -23,12 +23,21 @@ There are two ways. Both store their data on your computer only.
 
 ### On Windows, with one file
 
-You need [Node](https://nodejs.org) 22.12 or newer and [Python](https://www.python.org/downloads/) 3.11 or 3.12. Tick
-"Add python.exe to PATH" when you install Python. Then double-click **`START-MEDIGUARD.bat`**.
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) for MySQL. `setup.bat` does not install it.
 
-It installs what is missing, creates the database with the sample data, starts the API and the website, and opens
-http://localhost:5173, or the next free port. Closing its window stops MediGuard. It uses one SQLite file in
-`%USERPROFILE%\.mediguard\local`, so it does not share its data with the Docker version.
+On a new laptop, extract the ZIP and double-click **`setup.bat`**. If a blue "Windows protected your PC" box opens, choose
+**More info**, then **Run anyway**. It installs Node.js, Python and the Microsoft Visual C++ runtime if they are missing, and
+then starts MediGuard. After that, double-click **`START-MEDIGUARD.bat`**.
+
+Start Docker Desktop first. The file installs what is missing, starts MySQL, creates the tables with the sample data,
+starts the API and the website, and opens http://localhost:5173, or the next free port. Closing its window stops the
+API and the website. MySQL stays on until `docker compose stop mysql`. The records are the ones that `npm run dev`
+shows too. Photos go to `%USERPROFILE%\.mediguard\local\photos`.
+
+**MySQL without Docker.** Install MySQL 8.4 yourself, create the two databases and two accounts of
+[01-databases-and-users.sh](database/docker-init/01-databases-and-users.sh) with the passwords from `.env`, and write
+its port to `MYSQL_PORT` in `.env`. What answers on that port is used. To look at the app without any MySQL, set
+`MEDIGUARD_SQLITE=1`: it then keeps everything in one SQLite file.
 
 ### With Docker
 
@@ -56,7 +65,7 @@ every uploaded photo.
 ## Try it
 
 1. Open **AI Verification** and pick a sample: eight made-up packages or eight photos of real ones. They are also in
-   [samples](samples/README.md) and [samples/real](samples/real/README.md), with the answer that each one should get.
+   [sample photos](datasets/medicine_images/README.md) and [datasets/medicine_images/real](datasets/medicine_images/real/README.md), with the answer that each one should get.
 2. The app reads the photo and fills in the form. Correct anything that is wrong, then choose **Start Verification**.
 3. **Compare Medicine Prices** lists products with the same ingredients, strength, form, route and release type.
 4. After a suspicious result, such as the sample "Wrong expiry date", choose **Request Expert Review**. The request
@@ -127,10 +136,11 @@ recorded answers only, because there was no key to try it with.
 
 - **It cannot see what is inside a package.** A copy with the right name, batch number and dates passes.
 - **It has never been tested on counterfeit medicines**, and no accuracy is claimed for them.
-- **None of its own models has been trained yet.** It works without them, and every result says so. The package is
-  found by a general model or by its print, and the look of the package is not judged.
-- **Even when trained, the visual model will probably not work on brands it has not seen.** The public photo sets are
-  small, cover few brands, and nobody confirmed their labels in a laboratory.
+- **It does not judge the look of a package.** A visual model was trained for that, but it was not reliable on photos from
+  sources it had never seen, so it is left out. The public photo sets are small, cover few brands, and nobody confirmed
+  their labels in a laboratory.
+- **Its package detector can miss a package**, above all the front of a large box that fills the photo. The app then asks
+  for another photo. The detector was tested only on photos from the same three sources as its training.
 - **Its batch records and QR codes are samples.** No Indian authority publishes a list of genuine batches or codes that an
   application may use, so a real package mostly gets "Unable to verify" and a real code "Unregistered code".
 - **It has no live data.** It does not know today's price or whether a pharmacy has a medicine in stock, and says so.
@@ -173,9 +183,12 @@ is that it has no HTTPS of its own.
    npm run datasets -- prepare
    npm run datasets -- synthesize
    npm run train -- yolo --install
-   npm run train -- cnn --leave-one-source-out --install
+   npm run train -- cnn --leave-one-source-out
    docker compose restart backend
    ```
+
+   `--install` puts a model into the app. Add it for the visual model only if it also works on the sources that were
+   left out (`unseen_source` in its results file).
 
    `npm run setup` installs PyTorch for the processor only. Install
    [the build for your card](https://pytorch.org/get-started/locally/) in `~/.mediguard/venv` first.
@@ -186,7 +199,7 @@ is that it has no HTTPS of its own.
    evaluation page. The notebook does the copying for you.
 
 [DATASETS.md](datasets/DATASETS.md) lists every source and its license. The
-[model card](backend/model_weights/MODEL_CARD.md) says what each model is for.
+[model card](model_weights/MODEL_CARD.md) says what each model is for.
 
 ## Test and measure
 
@@ -214,7 +227,7 @@ npm run accept
 removes it again. It writes the outcome to `docs/ACCEPTANCE.md`.
 
 `npm run check:samples` runs the sample photos through the app and compares the answers with
-[samples/README.md](samples/README.md). `npm run evaluate -- --help` lists the measurements.
+[datasets/medicine_images/README.md](datasets/medicine_images/README.md). `npm run evaluate -- --help` lists the measurements.
 
 ```powershell
 npm run test:photos
@@ -241,19 +254,23 @@ folder outside it, so that private photos are not copied to the cloud.
 |---|---|
 | `backend/app` | The API: accounts, routes, the steps of a check, the database |
 | `backend/training` | Training scripts and the Colab notebook |
-| `database` | Table definitions, the official data in `reference`, the invented data in `demo` |
-| `datasets` | Downloading and preparing the training photos, building the official data, sample QR codes |
+| `database` | `schema.sql`, the same records as SQL in `seed_*.sql`, the invented data in `demo` |
+| `datasets` | Downloading and preparing the training photos, sample QR codes, and the official data in `medicine_reference`, `medicine_prices` and `rare_medicines` |
 | `docs` | [Architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md), [evaluation](docs/EVALUATION.md), [security](docs/SECURITY.md) |
 | `frontend` | The website |
-| `samples` | Photos to try the app with: made-up packages, and real ones in `samples/real` with their authors and licenses |
+| `datasets/medicine_images` | Photos to try the app with: made-up packages, and real ones in `datasets/medicine_images/real` with their authors and licenses |
+| `model_weights` | The trained package detector, and the [model card](model_weights/MODEL_CARD.md) |
 | `scripts` | Setup, the one-click start, sample photos, measurements and the acceptance run |
 | `tests` | Automated tests, and fifty real photos in `tests/real_photos` with their authors and licenses |
 
-[DECISIONS.md](DECISIONS.md) explains why things are the way they are, and [PROGRESS.md](PROGRESS.md) shows where the
+[docs/SPEC_MATCH.md](docs/SPEC_MATCH.md) compares the project with its specification.
+[DECISIONS.md](docs/DECISIONS.md) explains why things are the way they are, and [PROGRESS.md](docs/PROGRESS.md) shows where the
 project stands.
 
 ## Credits and licenses
 
+- **Clinical trials** are a selection from [ClinicalTrials.gov](https://clinicaltrials.gov/), US National Library of Medicine,
+  copied on 30 December 2026. Statuses change after that day.
 - **Medicine information** is shortened from US drug labels in [openFDA](https://open.fda.gov/license/) (CC0 1.0). **Rare disease
   medicines** come from the medicine data tables of the [European Medicines Agency](https://www.ema.europa.eu/en/about-us/about-website/legal-notice),
   which is the source of these data, and from the US FDA. The disease names and ORPHA codes are from
@@ -261,13 +278,13 @@ project stands.
 - **Single prices and approvals in India** are quoted with source and date from the NPPA, the Jan Aushadhi list and the CDSCO. These
   lists have no open license. Ask the publisher before you import a whole one. Details are in
   [DATASETS.md](datasets/DATASETS.md#medicine-data).
-- **Training photos** would come from public Roboflow Universe projects. Three are listed as
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which asks you to name their authors when you publish a
-  model or a result: [medicine-package](https://universe.roboflow.com/ocean-phktt/medicine-package) by ocean-phktt,
+- **The package detector** in `model_weights` was trained with photos of three public Roboflow Universe projects under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+  [medicine-package](https://universe.roboflow.com/ocean-phktt/medicine-package) by ocean-phktt,
   [boxes-medicine](https://universe.roboflow.com/marianaramirezsanchez/boxes-medicine-0vnny) by marianaramirezsanchez,
-  and [counterfeit_cnn](https://universe.roboflow.com/counterfeit-paracetamol/counterfeit_cnn) by
-  counterfeit-paracetamol. The others state no license that could be confirmed, so check each one before publishing
-  anything trained on it. No photo is part of this repository.
+  and [medicineboxes](https://universe.roboflow.com/fernando-vela-rdnuo/medicineboxes) by fernando-vela-rdnuo.
+  All classes were merged into one, and copies were removed. [DATASETS.md](datasets/DATASETS.md) lists the sources of the
+  models that are left out. No training photo is part of this repository.
 - **Product photos for measuring name reading** come from
   [Italian-OTC-medicines](https://huggingface.co/datasets/mennox/Italian-OTC-medicines) on Hugging Face, Apache 2.0.
 - **YOLOv8** by Ultralytics is under **AGPL-3.0**. Offering this app to others over a network means publishing its

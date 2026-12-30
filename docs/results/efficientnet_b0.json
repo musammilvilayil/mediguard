@@ -1,0 +1,424 @@
+{
+  "model": "efficientnet_b0",
+  "synthetic_photos_used": false,
+  "photos": {
+    "train": 2171,
+    "val": 467,
+    "test": 465
+  },
+  "settings": {
+    "arch": "efficientnet_b0",
+    "data": null,
+    "out": "runs/cnn",
+    "epochs": 30,
+    "head_epochs": 3,
+    "patience": 6,
+    "batch": 32,
+    "size": 224,
+    "rate": 0.0001,
+    "threshold": 0.5,
+    "seed": 0,
+    "workers": 2,
+    "device": "cuda",
+    "synthetic": false,
+    "leave_one_source_out": true,
+    "from_scratch": false,
+    "install": true
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train": 0.6186,
+      "val": 0.5625
+    },
+    {
+      "epoch": 2,
+      "train": 0.5256,
+      "val": 0.5448
+    },
+    {
+      "epoch": 3,
+      "train": 0.4976,
+      "val": 0.531
+    },
+    {
+      "epoch": 4,
+      "train": 0.4359,
+      "val": 0.4343
+    },
+    {
+      "epoch": 5,
+      "train": 0.3164,
+      "val": 0.3827
+    },
+    {
+      "epoch": 6,
+      "train": 0.2484,
+      "val": 0.381
+    },
+    {
+      "epoch": 7,
+      "train": 0.2179,
+      "val": 0.3771
+    },
+    {
+      "epoch": 8,
+      "train": 0.1995,
+      "val": 0.354
+    },
+    {
+      "epoch": 9,
+      "train": 0.1899,
+      "val": 0.3486
+    },
+    {
+      "epoch": 10,
+      "train": 0.173,
+      "val": 0.3618
+    },
+    {
+      "epoch": 11,
+      "train": 0.1685,
+      "val": 0.3553
+    },
+    {
+      "epoch": 12,
+      "train": 0.1655,
+      "val": 0.3648
+    },
+    {
+      "epoch": 13,
+      "train": 0.1636,
+      "val": 0.3642
+    },
+    {
+      "epoch": 14,
+      "train": 0.1571,
+      "val": 0.3462
+    },
+    {
+      "epoch": 15,
+      "train": 0.1543,
+      "val": 0.3633
+    },
+    {
+      "epoch": 16,
+      "train": 0.1533,
+      "val": 0.3627
+    },
+    {
+      "epoch": 17,
+      "train": 0.147,
+      "val": 0.3567
+    },
+    {
+      "epoch": 18,
+      "train": 0.1463,
+      "val": 0.3535
+    },
+    {
+      "epoch": 19,
+      "train": 0.145,
+      "val": 0.3532
+    },
+    {
+      "epoch": 20,
+      "train": 0.1457,
+      "val": 0.3449
+    },
+    {
+      "epoch": 21,
+      "train": 0.1419,
+      "val": 0.3367
+    },
+    {
+      "epoch": 22,
+      "train": 0.1405,
+      "val": 0.3421
+    },
+    {
+      "epoch": 23,
+      "train": 0.1405,
+      "val": 0.3339
+    },
+    {
+      "epoch": 24,
+      "train": 0.1387,
+      "val": 0.3243
+    },
+    {
+      "epoch": 25,
+      "train": 0.1394,
+      "val": 0.3267
+    },
+    {
+      "epoch": 26,
+      "train": 0.1385,
+      "val": 0.326
+    },
+    {
+      "epoch": 27,
+      "train": 0.136,
+      "val": 0.3283
+    },
+    {
+      "epoch": 28,
+      "train": 0.1353,
+      "val": 0.3191
+    },
+    {
+      "epoch": 29,
+      "train": 0.1337,
+      "val": 0.3201
+    },
+    {
+      "epoch": 30,
+      "train": 0.135,
+      "val": 0.323
+    }
+  ],
+  "validation": {
+    "photos": 467,
+    "threshold": 0.5,
+    "precision": 0.875,
+    "recall": 0.9045,
+    "f1": 0.8895,
+    "false_alarm_rate": 0.0796,
+    "accuracy": 0.9143,
+    "roc_auc": 0.9594,
+    "confusion": {
+      "tp": 161,
+      "fp": 23,
+      "fn": 17,
+      "tn": 266
+    },
+    "by_source": {
+      "drkehowler-prototype": {
+        "photos": 124,
+        "threshold": 0.5,
+        "precision": 0.9368,
+        "recall": 1.0,
+        "f1": 0.9674,
+        "false_alarm_rate": 0.1714,
+        "accuracy": 0.9516,
+        "roc_auc": 0.9785,
+        "confusion": {
+          "tp": 89,
+          "fp": 6,
+          "fn": 0,
+          "tn": 29
+        }
+      },
+      "harshini-counterfeit": {
+        "photos": 304,
+        "threshold": 0.5,
+        "precision": 0.8,
+        "recall": 0.7887,
+        "f1": 0.7943,
+        "false_alarm_rate": 0.0601,
+        "accuracy": 0.9046,
+        "roc_auc": 0.9363,
+        "confusion": {
+          "tp": 56,
+          "fp": 14,
+          "fn": 15,
+          "tn": 219
+        }
+      },
+      "kpf72-authenticity": {
+        "photos": 39,
+        "threshold": 0.5,
+        "precision": 0.8421,
+        "recall": 0.8889,
+        "f1": 0.8649,
+        "false_alarm_rate": 0.1429,
+        "accuracy": 0.8718,
+        "roc_auc": 0.9683,
+        "confusion": {
+          "tp": 16,
+          "fp": 3,
+          "fn": 2,
+          "tn": 18
+        }
+      }
+    }
+  },
+  "test": {
+    "photos": 465,
+    "threshold": 0.5,
+    "precision": 0.8442,
+    "recall": 0.9282,
+    "f1": 0.8842,
+    "false_alarm_rate": 0.1092,
+    "accuracy": 0.9054,
+    "roc_auc": 0.97,
+    "confusion": {
+      "tp": 168,
+      "fp": 31,
+      "fn": 13,
+      "tn": 253
+    },
+    "by_source": {
+      "drkehowler-prototype": {
+        "photos": 125,
+        "threshold": 0.5,
+        "precision": 0.8654,
+        "recall": 1.0,
+        "f1": 0.9278,
+        "false_alarm_rate": 0.4,
+        "accuracy": 0.888,
+        "roc_auc": 0.9898,
+        "confusion": {
+          "tp": 90,
+          "fp": 14,
+          "fn": 0,
+          "tn": 21
+        }
+      },
+      "harshini-counterfeit": {
+        "photos": 302,
+        "threshold": 0.5,
+        "precision": 0.7949,
+        "recall": 0.8378,
+        "f1": 0.8158,
+        "false_alarm_rate": 0.0702,
+        "accuracy": 0.9073,
+        "roc_auc": 0.9536,
+        "confusion": {
+          "tp": 62,
+          "fp": 16,
+          "fn": 12,
+          "tn": 212
+        }
+      },
+      "kpf72-authenticity": {
+        "photos": 38,
+        "threshold": 0.5,
+        "precision": 0.9412,
+        "recall": 0.9412,
+        "f1": 0.9412,
+        "false_alarm_rate": 0.0476,
+        "accuracy": 0.9474,
+        "roc_auc": 0.9888,
+        "confusion": {
+          "tp": 16,
+          "fp": 1,
+          "fn": 1,
+          "tn": 20
+        }
+      }
+    }
+  },
+  "minutes": 11.9166,
+  "run": {
+    "command": "npm run train -- cnn --arch efficientnet_b0 --workers 2 --leave-one-source-out --install",
+    "date": "2026-12-30 10:49 UTC",
+    "commit": null,
+    "python": "3.13.18",
+    "computer": "Linux x86_64"
+  },
+  "unseen_source": {
+    "drkehowler-prototype": {
+      "photos": 863,
+      "threshold": 0.5,
+      "precision": 0.6806,
+      "recall": 0.6952,
+      "f1": 0.6879,
+      "false_alarm_rate": 0.7734,
+      "accuracy": 0.5562,
+      "roc_auc": 0.4899,
+      "confusion": {
+        "tp": 422,
+        "fp": 198,
+        "fn": 185,
+        "tn": 58
+      },
+      "by_source": {
+        "drkehowler-prototype": {
+          "photos": 863,
+          "threshold": 0.5,
+          "precision": 0.6806,
+          "recall": 0.6952,
+          "f1": 0.6879,
+          "false_alarm_rate": 0.7734,
+          "accuracy": 0.5562,
+          "roc_auc": 0.4899,
+          "confusion": {
+            "tp": 422,
+            "fp": 198,
+            "fn": 185,
+            "tn": 58
+          }
+        }
+      }
+    },
+    "harshini-counterfeit": {
+      "photos": 1984,
+      "threshold": 0.5,
+      "precision": 0.2927,
+      "recall": 0.6897,
+      "f1": 0.411,
+      "false_alarm_rate": 0.5951,
+      "accuracy": 0.4798,
+      "roc_auc": 0.5565,
+      "confusion": {
+        "tp": 360,
+        "fp": 870,
+        "fn": 162,
+        "tn": 592
+      },
+      "by_source": {
+        "harshini-counterfeit": {
+          "photos": 1984,
+          "threshold": 0.5,
+          "precision": 0.2927,
+          "recall": 0.6897,
+          "f1": 0.411,
+          "false_alarm_rate": 0.5951,
+          "accuracy": 0.4798,
+          "roc_auc": 0.5565,
+          "confusion": {
+            "tp": 360,
+            "fp": 870,
+            "fn": 162,
+            "tn": 592
+          }
+        }
+      }
+    },
+    "kpf72-authenticity": {
+      "photos": 256,
+      "threshold": 0.5,
+      "precision": 0.8333,
+      "recall": 0.5128,
+      "f1": 0.6349,
+      "false_alarm_rate": 0.0863,
+      "accuracy": 0.7305,
+      "roc_auc": 0.808,
+      "confusion": {
+        "tp": 60,
+        "fp": 12,
+        "fn": 57,
+        "tn": 127
+      },
+      "by_source": {
+        "kpf72-authenticity": {
+          "photos": 256,
+          "threshold": 0.5,
+          "precision": 0.8333,
+          "recall": 0.5128,
+          "f1": 0.6349,
+          "false_alarm_rate": 0.0863,
+          "accuracy": 0.7305,
+          "roc_auc": 0.808,
+          "confusion": {
+            "tp": 60,
+            "fp": 12,
+            "fn": 57,
+            "tn": 127
+          }
+        }
+      }
+    }
+  }
+}

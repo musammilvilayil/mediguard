@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { startLocal } from "./start_local.mjs";
+import { PYTORCH, YOLO, startLocal } from "./start_local.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const isWindows = process.platform === "win32";
@@ -60,11 +60,10 @@ const tasks = {
     createEnvFile();
     if (!existsSync(python)) run(isWindows ? "python" : "python3", ["-m", "venv", venv]);
     const pip = ["-m", "pip", "install", "--disable-pip-version-check"];
-    runPython([...pip, "torch==2.16.0", "torchvision==0.29.2", "--index-url", "https://download.pytorch.org/whl/cpu"]);
+    runPython([...pip, ...PYTORCH]);
     const lists = ["dev", "ai", "train"].flatMap((name) => ["-r", `requirements-${name}.txt`]);
     runPython([...pip, ...lists]);
-    // It asks for opencv-python, which clashes with the headless OpenCV used here.
-    runPython([...pip, "--no-deps", "ultralytics==8.4.249"]);
+    runPython([...pip, ...YOLO]);
     runPython(["scripts/fetch_weights.py"], { mayFail: true });
     // npm is a .cmd file on Windows and cannot be started directly, so run its script with Node.
     run(process.execPath, [process.env.npm_execpath, "--prefix", "frontend", "ci"]);

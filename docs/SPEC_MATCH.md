@@ -20,6 +20,12 @@ What [PLATFORM_SPEC.md](PLATFORM_SPEC.md) asks for and what is there, on 30 Dece
   India.
 - **MySQL everywhere.** `START-MEDIGUARD.bat` uses MySQL too.
 
+## Rare disease medicines: completed
+
+Decided on 30 December 2026: this module is finished with its 56 medicines and 153 trials. Supply in India stays
+"Supply not confirmed", a status of the specification, because no official source confirms one. An admin can change a
+record when such a source is found.
+
 ## Sources that were not copied
 
 | Source | Why |
@@ -34,7 +40,6 @@ the publisher.
 
 | Part | What is missing |
 |---|---|
-| Trained YOLO and CNN models | Labelled photos from Roboflow (a key in `.env`) and a computer with a graphics card, such as Colab |
-| Accuracy | Nothing is stated until a model has been trained and measured |
-| Supply in India | Every record says "Supply not confirmed", because no official source confirms one |
+| Trained CNN in the app | It is trained, but it failed on photos from sources it had never seen. It needs confirmed photos of genuine and counterfeit packages of the same products from many sources. The YOLOv8 package detector is trained and in use |
+| Accuracy on real counterfeits | Not measured. The results of the trained models are in [EVALUATION.md](EVALUATION.md) |
 | Whole price lists | NPPA and Jan Aushadhi give no open license. 14 ceiling prices are quoted one by one |

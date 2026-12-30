@@ -38,6 +38,7 @@
 ## Not covered here
 
 - **Real medicine packages.** All photos here are drawings of made-up products.
-- **Trained models.** None exists yet, so only the path without them is checked.
+- **Trained models.** None existed on the day of this run, so only the path without them was checked. The package
+  detector has been in use since 2026-12-30.
 - **Live answers from Gemini.** There is no key. The code was tested with recorded answers.
 - **A person who has never seen the project.** Point 12 checks that the commands, files and links in the README exist, not that the text is easy to follow.

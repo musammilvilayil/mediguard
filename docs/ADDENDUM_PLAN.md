@@ -1,7 +1,7 @@
 # Plan for the addendum (X0 to X10)
 
 Written on 2026-12-20, before the code was changed. Where the addendum and the first instructions differ, the
-addendum wins. Choices it leaves open are explained in [DECISIONS.md](../DECISIONS.md).
+addendum wins. Choices it leaves open are explained in [DECISIONS.md](DECISIONS.md).
 
 ## X0 Overrides
 
@@ -79,7 +79,7 @@ addendum wins. Choices it leaves open are explained in [DECISIONS.md](../DECISIO
 |---|---|
 | **Exists** | Landing page, About page, 16 sample medicines, 42 batches, four sample photos |
 | **Change** | Landing page with the four steps and a check without an account. About page with scope and technology |
-| **Add** | Demo buttons on the sign-in page, a `samples/` folder with pictures for every outcome |
+| **Add** | Demo buttons on the sign-in page, a `datasets/medicine_images/` folder with pictures for every outcome |
 
 ## X10 Tests
 

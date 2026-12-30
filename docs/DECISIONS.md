@@ -52,13 +52,14 @@ marked.
 - **Oversized requests are refused before their body is read**, and requests that do not state a size are
   refused too.
 - **Sharpness is a contrast-corrected Laplacian variance.** The plain version refused sharp photos taken in
-  dim light. See [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+  dim light. See [docs/QUALITY_THRESHOLDS.md](QUALITY_THRESHOLDS.md).
   *Changed by the addendum: it asks for the plain variance and a score.*
 - **Glare is a warning, not a refusal.** The batch number may still be readable, and Phase 3 will show
   whether it is.
 - **Who can open a check and its photo:** the owner, any admin, and pharmacists and healthcare professionals
-  when the result is `SUSPICIOUS`. Everyone else gets the same "not found" as for an id that does not exist.
-- **All four roles can upload**, so an admin can demonstrate the system too.
+  when the result is `SUSPICIOUS`. Everyone else gets the same "not found" as for an id that does not exist. *Changed on
+  2026-12-29: professionals see assigned expert reviews only, and there are no pharmacist accounts any more.*
+- **All roles can upload**, so an admin can demonstrate the system too.
 - **`ai_analysis` holds JSON** with a version number: the explanation, the outcome of each step and the
   quality figures. *Since the addendum, issues and evidence have their own table.*
 
@@ -103,12 +104,20 @@ marked.
 
 ## Phase 6: the website
 
-- **One idea carries the design: a highlighter marks what the app has read.** Yellow means "read from the photo"
-  and the main action. The three result colours are used for results only, always with an icon and words.
-- **Atkinson Hyperlegible**, made for people with low vision, keeps 0 and O or 1 and l apart. That matters when
+- **The design is a game: spot the difference** (since 2026-12-29, before that a strip of tablets). It is what the app does:
+  it puts a package next to its record and shows what differs. **Apricot is the package in your hand, always on the left. Sky
+  blue is its record, always on the right.** Pages about a package have an apricot head, pages about records a blue one, and
+  pages where the two meet are split. What differs is set white on ink.
+- **The home page opens with two boxes and one changed detail.** The visitor finds it by pressing it, or presses "Show me".
+  The boxes are drawn in CSS (`PackBox.jsx`), so no picture and no 3D code is loaded. The medicines are made up. The app was
+  given each of the three changed boxes and called it suspicious. It misread the name on the first, which was corrected by
+  hand on the form before the comparison. The changed detail is never the batch number: the app finds
+  the record by it, so with a wrong one there is nothing to compare and the answer is "Unable to verify".
+- **The three result colours are used for results only**, always with an icon and words.
+- **Gabarito**, round and heavy like the names on medicine boxes, is for headings. **Atkinson Hyperlegible**, made for people with low vision, keeps 0 and O or 1 and l apart. That matters when
   comparing batch numbers. The fixed-width cut is used for print next to its record.
-- **Each role has its own start page**: a camera for consumers, a list of work for pharmacists, patterns for
-  healthcare professionals, waiting reports for admins.
+- **Each role has its own start page**: its reviews for consumers, the assigned requests for healthcare professionals, and what
+  is waiting for admins.
 - **The steps shown during a check are real.** The API reports the step it is on, and the page asks for it. The
   list is kept in memory, which is enough for one API process.
 - **Page changes use the browser's own view transitions** through React. No animation library was added.
@@ -138,7 +147,7 @@ marked.
   page says so at the top.
 - **Every share has a 95% confidence interval**, so that 20 of 20 is not read as perfect.
 - **The photo limits were loosened after measuring.** The first ones, set before text reading existed, refused photos
-  that could be read without mistakes. See [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+  that could be read without mistakes. See [docs/QUALITY_THRESHOLDS.md](QUALITY_THRESHOLDS.md).
 - **Sharpness is measured in four directions and the worst one counts.** A shaken photo keeps some edges sharp and got
   nearly the same score as a good one before.
 - **Reading old app results as the truth was not done.** The text reader cannot be judged by its own earlier answers.
@@ -184,7 +193,8 @@ Where it differs from the first instructions, the addendum wins.
 - **An expired package that matches its record keeps its answer.** Whether it is expired and whether it is genuine are two
   questions. The result says first that it is expired.
 - **An expiry date before the manufacturing date is suspicious without any record**, if both are printed with labels.
-- **A QR code can hold back "Appears genuine", nothing more.** Codes are read at double size: of 24 drawn photos, the reader
+- **A QR code can speak against a package, never for it.** Since 2026-12-29 a code that names another batch than the print
+  makes the package `SUSPICIOUS`, if the record confirms the print, the photo is sharp and nothing was corrected against it. Codes are read at double size: of 24 drawn photos, the reader
   found the code in 6 at normal size and in 18 at double size.
 - **The company-name note is only information.** Words like "Pharma" or "Labs" never count for or against a package.
 - **The evidence number adds up what was read and compared**: name 25, batch 25, expiry 20, made 10, manufacturer 10, photo
@@ -203,7 +213,7 @@ Where it differs from the first instructions, the addendum wins.
 
 - **The score follows the addendum exactly.** Only photos under 120 pixels or without contrast are refused. The plain
   Laplacian variance also falls in dim light. That costs points, but the print is still read. See
-  [docs/QUALITY_THRESHOLDS.md](docs/QUALITY_THRESHOLDS.md).
+  [docs/QUALITY_THRESHOLDS.md](QUALITY_THRESHOLDS.md).
 
 ### Gemini and the web
 
@@ -224,7 +234,7 @@ Where it differs from the first instructions, the addendum wins.
 ### Photos of real packages
 
 - **The photos come from Wikimedia Commons**, because every file there names its license. Authors, licenses and changes are
-  listed in [samples/real](samples/real/README.md) and below the photos on the check page.
+  listed in [datasets/medicine_images/real](../datasets/medicine_images/real/README.md) and below the photos on the check page.
 - **Three photos have a record that was copied from the photo by eye**, with the reference code `SAMPLE-PHOTO-…`. Without a
   record every real package gets "Unable to verify", and the rest of the check could not be shown. One record has a wrong date
   on purpose. The records say nothing about the real products.
@@ -237,5 +247,90 @@ Where it differs from the first instructions, the addendum wins.
   again with more.
 - **The name is chosen by the height of the letters**, not of the box around the line, which is tall for any slanted line.
 - **A label may be followed by a batch number in two parts**, such as `B.No. DF 8262`. Without a label that stays unread.
+- **The fifty photos in [tests/real_photos](../tests/real_photos/README.md) are tests, not a measurement.** The rules were improved with
+  the same photos, so the result says nothing about how often other photos are read correctly.
+- **To show "Suspicious" with a real package, the record is changed and never the print.** The ending of the reference code says
+  what is different. The QR codes that name another batch were added beside the boxes and say so in the photo.
+- **All records for photos are in `database/seed_photo_tests.csv`**, and each one names its photo.
+- **A batch number with three digits needs a label and a colon.** "LOT:053" is one, "LOT 100 TABLETS" is not. "LOT1053" can be
+  "LOT:053" with a misread colon, so it is only a guess when something clearer is on the package.
+- **A number without a label counts only next to the dates**, in print of the same size, and stays a guess. A guess can confirm a
+  record but never contradict it.
+- **"1/26" against "11/26" in the record is not a conflict.** On a real box one digit was not read, and the app called a correct package
+  suspicious.
 - **A misread stamp stays "Unable to verify".** The batch number of the purple stamp on the Neorelax strip is not read at any
   size that was tried. It is in the samples so that this limit can be seen.
+
+## Medicine information platform (2026-12-29)
+
+The full instructions are in [PLATFORM_SPEC.md](PLATFORM_SPEC.md).
+
+### Roles and accounts
+
+- **There are three roles.** Old pharmacist accounts became approved healthcare professionals with the designation "Pharmacist",
+  because an admin had added each of them. They now see assigned cases only.
+- **A professional can register alone, and gets nothing until an admin approves the account.** Until then only the public parts work.
+- **There are two demonstration professionals**, so that reassigning can be tried.
+- **Professionals no longer see all suspicious checks, notes and statistics.** The specification gives them assigned cases only. Admins
+  keep these parts.
+
+### Records and sources
+
+- **The official data are loaded in every installation, the invented ones only with `SEED_DEMO_DATA`.** Each file is loaded once. What an
+  admin changes afterwards stays.
+- **The catalogue does not change the result of a verification.** A product in the list proves nothing about a package. It is only
+  used to know which prices to compare.
+- **Whole lists without an open license are not included**, see [DATASETS.md](../datasets/DATASETS.md#medicine-data).
+- **A record from an invented source stays invented.** Such a source cannot be turned into a real one, and its records are never listed as
+  "not checked for a long time".
+
+### Prices
+
+- **MRP and government ceiling price are never in one comparison.** The ceiling price stands in its own box and says what it is.
+- **Without a full formulation nothing is compared.** Only one exception exists: one known ingredient, strength and form are printed,
+  and no word on the package points to a special release.
+- **At most ten products are shown**, spread from the cheapest to the dearest, with the scanned one marked.
+- **The savings are for one pack like the scanned one**, at the lowest unit price.
+- **Prices are part of a verification, not of the search**, as the specification says.
+
+### QR scanner
+
+- **An unknown batch or serial number gives "Unregistered code", a different value "Information mismatch".** Neither calls a medicine
+  counterfeit.
+- **The browser reads the camera with zxing-wasm**, the same library as the API. The usual jsQR cannot read Data Matrix, the kind that medicine
+  packages carry.
+- **Doubtful scans wait for an admin.** Text that is not about a medicine is shown but not stored.
+
+### Expert reviews
+
+- **One request for each verification**, and only for a suspicious one.
+- **The AI report is copied into the request.** So the professional and the consumer see what the software said that day, also when photos
+  and records change later.
+- **Opening a request does not start it.** The professional starts it, or saves a draft.
+- **Reassigning deletes the draft**, because it was one person's unfinished opinion.
+- **The name of the professional is shown with the answer only.**
+- **Photos of reviewed packages are not deleted after 90 days.** The answer could not be understood without them.
+
+### Website
+
+- **The folders of the project were kept**, instead of the names in section 16 of the instructions. The parts are the same, and
+  renaming everything would only have hidden the real changes.
+- **The verification ID `MGV-000012` is the number of the check**, written longer. It needs no column of its own.
+- **The admin pages are a separate file that only admins load.**
+- **Wide tables turn into cards on a phone.**
+
+### An answer for every photo (2026-12-29)
+
+- **The three answers stay, and each now says what was found.** Of 58 real photos, 30 said "Unable to verify" for very
+  different reasons: a blurry photo, a side without a batch number, a batch that nobody recorded, a paper cup. The first line
+  of a result tells these apart and names the next step. It is made from the stored analysis, so older results have it too.
+- **No answer was made friendlier.** A package without a readable batch number or without a record still cannot be verified.
+- **Active ingredients are looked for in the print**, with accents and French endings removed. From nine letters on, one
+  misread letter is allowed. They only explain what the medicine is for, with the source.
+- **Two sample strips got the record of their batch, and seven packages a record of the medicine without a batch.** They are
+  test data, marked `SAMPLE`.
+- **An emptied field counts.** Somebody who deletes a misread batch number in the form gets an answer without it. Until 2026-12-29
+  the misread number was used again, because FastAPI reports an empty form field as missing.
+- **The batch number may come from a second photo.** It is read, fills only empty fields and is not stored. What it filled in
+  counts as typed by hand.
+- **`npm run accept` builds from a copy in `~/.mediguard`.** Docker refuses files that OneDrive has synced.

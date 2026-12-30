@@ -1,0 +1,290 @@
+{
+  "model": "efficientnet_b0-synthetic",
+  "synthetic_photos_used": true,
+  "photos": {
+    "train": 3455,
+    "val": 467,
+    "test": 465
+  },
+  "settings": {
+    "arch": "efficientnet_b0",
+    "data": null,
+    "out": "runs/cnn",
+    "epochs": 30,
+    "head_epochs": 3,
+    "patience": 6,
+    "batch": 32,
+    "size": 224,
+    "rate": 0.0001,
+    "threshold": 0.5,
+    "seed": 0,
+    "workers": 2,
+    "device": "cuda",
+    "synthetic": true,
+    "leave_one_source_out": false,
+    "from_scratch": false,
+    "install": false
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train": 0.6691,
+      "val": 0.6153
+    },
+    {
+      "epoch": 2,
+      "train": 0.6382,
+      "val": 0.5936
+    },
+    {
+      "epoch": 3,
+      "train": 0.6143,
+      "val": 0.5939
+    },
+    {
+      "epoch": 4,
+      "train": 0.5986,
+      "val": 0.4854
+    },
+    {
+      "epoch": 5,
+      "train": 0.5123,
+      "val": 0.4593
+    },
+    {
+      "epoch": 6,
+      "train": 0.4629,
+      "val": 0.4271
+    },
+    {
+      "epoch": 7,
+      "train": 0.3998,
+      "val": 0.3912
+    },
+    {
+      "epoch": 8,
+      "train": 0.3767,
+      "val": 0.3653
+    },
+    {
+      "epoch": 9,
+      "train": 0.3478,
+      "val": 0.3552
+    },
+    {
+      "epoch": 10,
+      "train": 0.3179,
+      "val": 0.3639
+    },
+    {
+      "epoch": 11,
+      "train": 0.3074,
+      "val": 0.3634
+    },
+    {
+      "epoch": 12,
+      "train": 0.2869,
+      "val": 0.3574
+    },
+    {
+      "epoch": 13,
+      "train": 0.2637,
+      "val": 0.339
+    },
+    {
+      "epoch": 14,
+      "train": 0.2603,
+      "val": 0.3738
+    },
+    {
+      "epoch": 15,
+      "train": 0.2518,
+      "val": 0.3539
+    },
+    {
+      "epoch": 16,
+      "train": 0.2402,
+      "val": 0.3821
+    },
+    {
+      "epoch": 17,
+      "train": 0.2319,
+      "val": 0.3711
+    },
+    {
+      "epoch": 18,
+      "train": 0.2256,
+      "val": 0.3378
+    },
+    {
+      "epoch": 19,
+      "train": 0.2107,
+      "val": 0.3709
+    },
+    {
+      "epoch": 20,
+      "train": 0.2113,
+      "val": 0.3699
+    },
+    {
+      "epoch": 21,
+      "train": 0.2057,
+      "val": 0.391
+    },
+    {
+      "epoch": 22,
+      "train": 0.2037,
+      "val": 0.368
+    },
+    {
+      "epoch": 23,
+      "train": 0.1983,
+      "val": 0.3642
+    },
+    {
+      "epoch": 24,
+      "train": 0.1984,
+      "val": 0.3673
+    }
+  ],
+  "validation": {
+    "photos": 467,
+    "threshold": 0.5,
+    "precision": 0.8122,
+    "recall": 0.8989,
+    "f1": 0.8533,
+    "false_alarm_rate": 0.128,
+    "accuracy": 0.8822,
+    "roc_auc": 0.9573,
+    "confusion": {
+      "tp": 160,
+      "fp": 37,
+      "fn": 18,
+      "tn": 252
+    },
+    "by_source": {
+      "drkehowler-prototype": {
+        "photos": 124,
+        "threshold": 0.5,
+        "precision": 0.9271,
+        "recall": 1.0,
+        "f1": 0.9622,
+        "false_alarm_rate": 0.2,
+        "accuracy": 0.9435,
+        "roc_auc": 0.9856,
+        "confusion": {
+          "tp": 89,
+          "fp": 7,
+          "fn": 0,
+          "tn": 28
+        }
+      },
+      "harshini-counterfeit": {
+        "photos": 304,
+        "threshold": 0.5,
+        "precision": 0.6585,
+        "recall": 0.7606,
+        "f1": 0.7059,
+        "false_alarm_rate": 0.1202,
+        "accuracy": 0.852,
+        "roc_auc": 0.9168,
+        "confusion": {
+          "tp": 54,
+          "fp": 28,
+          "fn": 17,
+          "tn": 205
+        }
+      },
+      "kpf72-authenticity": {
+        "photos": 39,
+        "threshold": 0.5,
+        "precision": 0.8947,
+        "recall": 0.9444,
+        "f1": 0.9189,
+        "false_alarm_rate": 0.0952,
+        "accuracy": 0.9231,
+        "roc_auc": 0.9868,
+        "confusion": {
+          "tp": 17,
+          "fp": 2,
+          "fn": 1,
+          "tn": 19
+        }
+      }
+    }
+  },
+  "test": {
+    "photos": 465,
+    "threshold": 0.5,
+    "precision": 0.7889,
+    "recall": 0.8674,
+    "f1": 0.8263,
+    "false_alarm_rate": 0.1479,
+    "accuracy": 0.8581,
+    "roc_auc": 0.9332,
+    "confusion": {
+      "tp": 157,
+      "fp": 42,
+      "fn": 24,
+      "tn": 242
+    },
+    "by_source": {
+      "drkehowler-prototype": {
+        "photos": 125,
+        "threshold": 0.5,
+        "precision": 0.898,
+        "recall": 0.9778,
+        "f1": 0.9362,
+        "false_alarm_rate": 0.2857,
+        "accuracy": 0.904,
+        "roc_auc": 0.9581,
+        "confusion": {
+          "tp": 88,
+          "fp": 10,
+          "fn": 2,
+          "tn": 25
+        }
+      },
+      "harshini-counterfeit": {
+        "photos": 302,
+        "threshold": 0.5,
+        "precision": 0.6265,
+        "recall": 0.7027,
+        "f1": 0.6624,
+        "false_alarm_rate": 0.136,
+        "accuracy": 0.8245,
+        "roc_auc": 0.8767,
+        "confusion": {
+          "tp": 52,
+          "fp": 31,
+          "fn": 22,
+          "tn": 197
+        }
+      },
+      "kpf72-authenticity": {
+        "photos": 38,
+        "threshold": 0.5,
+        "precision": 0.9444,
+        "recall": 1.0,
+        "f1": 0.9714,
+        "false_alarm_rate": 0.0476,
+        "accuracy": 0.9737,
+        "roc_auc": 1.0,
+        "confusion": {
+          "tp": 17,
+          "fp": 1,
+          "fn": 0,
+          "tn": 20
+        }
+      }
+    }
+  },
+  "minutes": 14.0851,
+  "run": {
+    "command": "npm run train -- cnn --arch efficientnet_b0 --workers 2 --synthetic",
+    "date": "2026-12-30 11:25 UTC",
+    "commit": null,
+    "python": "3.13.18",
+    "computer": "Linux x86_64"
+  }
+}

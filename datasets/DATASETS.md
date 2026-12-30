@@ -31,27 +31,51 @@ and not yet checked against the files.
 
 | Source | Used for | License | Images | Classes | Downloaded |
 | --- | --- | --- | --- | --- | --- |
-| [ocean-medicine-package](https://universe.roboflow.com/ocean-phktt/medicine-package) | Finding the package | CC BY 4.0 (plan) | 3,446 (plan) |  | not downloaded |
-| [boxes-medicine](https://universe.roboflow.com/marianaramirezsanchez/boxes-medicine-0vnny) | Finding the package | CC BY 4.0 (plan) | 12,598 (plan) |  | not downloaded |
+| [ocean-medicine-package](https://universe.roboflow.com/ocean-phktt/medicine-package) | Finding the package | CC BY 4.0 | 3,666 | Antangin, Bodrex, Decolgen, Diatabs, Enervon-C, Mixagrip, Oskadon, Paramex, Pilkita, Tolak Angin | 2026-12-30 |
+| [boxes-medicine](https://universe.roboflow.com/marianaramirezsanchez/boxes-medicine-0vnny) | Finding the package | CC BY 4.0 | 4,814 | medicine_box | 2026-12-30 |
 | [yaohe-medicine-box](https://universe.roboflow.com/yaohe/medicine-box-jdjcw) | Finding the package | not stated | 648 (plan) |  | not downloaded |
-| [vela-medicineboxes](https://universe.roboflow.com/fernando-vela-rdnuo/medicineboxes) | Finding the package | not stated | unknown |  | not downloaded |
+| [vela-medicineboxes](https://universe.roboflow.com/fernando-vela-rdnuo/medicineboxes) | Finding the package | CC BY 4.0 | 2,859 | aferin, aljil, apodonorm5mg, apodorm5mg, apranax, arveles, aspirin, betasalic, box, buprefarm5ug_hour, dikloron, dolcontin10mg, dolcontin5mg, dolorex, fentanyl50ug_ml, hametanKrem, hametanMerhem, ibucoldC, imovane7-5mg, levopidon25mg, majezik, majezikmajezik, metadon_hydrochlorid40mg, metpamid, midazolam5mg_ml, morfin10mg, nexium, nobligan_retard200mg, oxycontin10mg, oxycontin15mg, oxycontin5mg, oxynorm10mg, parol, silverdin, sobril25mg, terbisil, travazol, ultiva5mg, unisom, valium5mg, xanor2mg | 2026-12-30 |
 | [one4all-medicinebox](https://universe.roboflow.com/one4all/medicineboxdetection-4yibx) | Finding the package | not stated | unknown |  | not downloaded |
-| [amrita-name-expiry](https://universe.roboflow.com/amrita-vishwa-vidyapeetham-wtgwo/name-expiry-detection) | Finding the name, batch number and dates | not stated | unknown |  | not downloaded |
+| [amrita-name-expiry](https://universe.roboflow.com/amrita-vishwa-vidyapeetham-wtgwo/name-expiry-detection) | Finding the name, batch number and dates | CC BY 4.0 | 397 | Medicine-name, expiry-date | 2026-12-30 |
 | [tablets-name-date](https://blog.roboflow.com/ocr-lot-code-and-expiry-date-verification/) | Finding the name, batch number and dates | not stated | 1,716 (plan) |  | not downloaded |
 | [counterfeit-cnn](https://universe.roboflow.com/counterfeit-paracetamol/counterfeit_cnn) | Comparing the look | CC BY 4.0 (plan) | unknown |  | not downloaded |
-| [kpf72-authenticity](https://universe.roboflow.com/deep-learning-kpf72/medicine-authenticity-classification-foqrv) | Comparing the look | not stated | unknown |  | not downloaded |
-| [harshini-counterfeit](https://universe.roboflow.com/harshini-t-g-r/counterfeit_med_detection) | Comparing the look | not stated | unknown |  | not downloaded |
-| [fakemeddetection](https://universe.roboflow.com/fakemeddetection/fakemeddetection) | Comparing the look | not stated | unknown |  | not downloaded |
-| [drkehowler-prototype](https://universe.roboflow.com/drkehowler-yahoo-com/prototype-development-c88lum) | Comparing the look | not stated | unknown |  | not downloaded |
-| [italian-otc](https://huggingface.co/datasets/mennox/Italian-OTC-medicines) | Measuring text reading | apache-2.0 | 718 |  | 2026-12-20 |
+| [kpf72-authenticity](https://universe.roboflow.com/deep-learning-kpf72/medicine-authenticity-classification-foqrv) | Comparing the look | CC BY 4.0 | 613 | bioflu_authentic, bioflu_counterfeit, biogesic_authentic, biogesic_counterfeit, neozep_authentic, neozep_counterfeit | 2026-12-30 |
+| [harshini-counterfeit](https://universe.roboflow.com/harshini-t-g-r/counterfeit_med_detection) | Comparing the look | CC BY 4.0 | 4,259 | authentic, counterfeit | 2026-12-30 |
+| [fakemeddetection](https://universe.roboflow.com/fakemeddetection/fakemeddetection) | Comparing the look | CC BY 4.0 | 45 | chemName, company, name | 2026-12-30 |
+| [drkehowler-prototype](https://universe.roboflow.com/drkehowler-yahoo-com/prototype-development-c88lum) | Comparing the look | CC BY 4.0 | 886 | Authentic, Counterfeit | 2026-12-30 |
+| [italian-otc](https://huggingface.co/datasets/mennox/Italian-OTC-medicines) | Measuring text reading | apache-2.0 | 718 |  | 2026-12-30 |
 
 ### Prepared sets
 
-**Finding the package:** not prepared.
+**Finding the package:** 5,447 photos
 
-**Finding the name, batch number and dates:** not prepared.
+| Source | Class | Train | Validation | Test |
+| --- | --- | --- | --- | --- |
+| boxes-medicine |  | 1693 | 579 | 576 |
+| ocean-medicine-package |  | 1364 | 77 | 77 |
+| vela-medicineboxes |  | 756 | 161 | 164 |
+| **Total** |  | 3813 | 817 | 817 |
 
-**Comparing the look:** not prepared.
+**Finding the name, batch number and dates:** 115 photos
+
+| Source | Class | Train | Validation | Test |
+| --- | --- | --- | --- | --- |
+| amrita-name-expiry |  | 81 | 17 | 17 |
+| **Total** |  | 81 | 17 | 17 |
+
+**Comparing the look:** 3,103 photos
+
+| Source | Class | Train | Validation | Test |
+| --- | --- | --- | --- | --- |
+| drkehowler-prototype | authentic | 186 | 35 | 35 |
+| drkehowler-prototype | counterfeit | 428 | 89 | 90 |
+| harshini-counterfeit | authentic | 1001 | 233 | 228 |
+| harshini-counterfeit | counterfeit | 377 | 71 | 74 |
+| kpf72-authenticity | authentic | 97 | 21 | 21 |
+| kpf72-authenticity | counterfeit | 82 | 18 | 17 |
+| **Total** |  | 2171 | 467 | 465 |
+
+Synthetic photos, training only: 1,284
 <!-- stats:end -->
 
 ## Medicine data

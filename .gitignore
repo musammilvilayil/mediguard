@@ -9,6 +9,8 @@ backend/storage/uploads/*
 model_weights/*
 !model_weights/.gitkeep
 !model_weights/*.md
+# The package detector is small and needed on every computer.
+!model_weights/package_yolov8n.*
 datasets/raw/
 datasets/processed/
 datasets/annotated_ocr/*

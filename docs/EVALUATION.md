@@ -15,14 +15,22 @@ other projects.
 
 | Model | Test result | Command |
 | --- | --- | --- |
-| Package detector, YOLOv8n | **Not trained** | `npm run train -- yolo --install` |
-| Print detector, YOLOv8n | **Not trained** | `npm run train -- yolo --task label --install` |
-| Visual model, EfficientNetB0 | **Not trained** | `npm run train -- cnn --install` |
-| The same, with synthetic photos | **Not trained** | `npm run train -- cnn --synthetic` |
-| Visual model, ResNet50 | **Not trained** | `npm run train -- cnn --arch resnet50 --install` |
-| The same, with synthetic photos | **Not trained** | `npm run train -- cnn --arch resnet50 --synthetic` |
+| Package detector, YOLOv8n | precision 0.9502, recall 0.9261, map50 0.9669, map50 95 0.8346 on 817 test photos | `npm run train -- yolo --task package --batch 32 --install` |
+| Print detector, YOLOv8n | precision 0.5114, recall 0.3438, map50 0.2629, map50 95 0.1002 on 17 test photos | `npm run train -- yolo --task label --batch 32 --install` |
+| Visual model, EfficientNetB0 | precision 0.8442, recall 0.9282, f1 0.8842, false alarm rate 0.1092, roc auc 0.97, confusion tp 168, fp 31, fn 13, tn 253 on 465 test photos | `npm run train -- cnn --arch efficientnet_b0 --workers 2 --leave-one-source-out --install` |
+| The same, with synthetic photos | precision 0.7889, recall 0.8674, f1 0.8263, false alarm rate 0.1479, roc auc 0.9332, confusion tp 157, fp 42, fn 24, tn 242 on 465 test photos | `npm run train -- cnn --arch efficientnet_b0 --workers 2 --synthetic` |
+| Visual model, ResNet50 | precision 0.8615, recall 0.9282, f1 0.8936, false alarm rate 0.0951, roc auc 0.9611, confusion tp 168, fp 27, fn 13, tn 257 on 465 test photos | `npm run train -- cnn --arch resnet50 --workers 2 --install` |
+| The same, with synthetic photos | precision 0.8291, recall 0.7238, f1 0.7729, false alarm rate 0.0951, roc auc 0.894, confusion tp 131, fp 27, fn 50, tn 257 on 465 test photos | `npm run train -- cnn --arch resnet50 --workers 2 --synthetic` |
 
-Until a model is trained, the app finds the package with a general model or by its print, leaves the visual score empty, and says so in every result. No accuracy is claimed for real counterfeits.
+Trained without one source and then tested on it, which is closer to real use:
+
+| Model | Source never seen | Photos | Precision | Recall |
+| --- | --- | --- | --- | --- |
+| Visual model, EfficientNetB0 | drkehowler-prototype | 863 | 0.6806 | 0.6952 |
+| Visual model, EfficientNetB0 | harshini-counterfeit | 1984 | 0.2927 | 0.6897 |
+| Visual model, EfficientNetB0 | kpf72-authenticity | 256 | 0.8333 | 0.5128 |
+
+A trained model is used by the app only if its file is in `model_weights`. The [model card](../model_weights/MODEL_CARD.md) says which ones are, and why the others are left out. Without a model the app does that step in a simpler way or skips it, and says so in every result. No accuracy is claimed for real counterfeits.
 
 ## Reading the name on real product photos
 

@@ -1,4 +1,4 @@
-"""Downloads the public YOLOv8n weights (6 MB), the fallback until a package model is trained.
+"""Downloads the public YOLOv8n weights (6 MB), the fallback without the own package model.
 
 Safe to skip: without the file, checks use simple region detection.
 """
