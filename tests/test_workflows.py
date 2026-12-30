@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import zxingcpp
 from app.database.connection import get_engine
-from app.database.models import AuditEvent, Medicine, PriceRecord, QrScan
+from app.models import AuditEvent, Medicine, PriceRecord, QrScan
 from helpers import PASSWORD, headers_for, sign_in
 from openpyxl import Workbook
 from PIL import Image
@@ -196,6 +196,12 @@ def test_filters_by_country_and_status(client):
     assert 0 < approved["total"] < 56
     assert all(m["approvals"]["IN"] == "APPROVED_IN_COUNTRY" for m in approved["items"])
     assert get(client, "/rare-medicines", status="SUPPLY_CONFIRMED")["total"] == 0
+    # In a trial in India, which is not an approval.
+    studied = get(client, "/rare-medicines", country="IN", status="INVESTIGATIONAL")["items"]
+    fabry = next(m for m in studied if m["generic_name"] == "Agalsidase alfa")
+    trials = get(client, f"/rare-medicines/{fabry['medicine_id']}")["trials"]
+    assert "India" in trials[0]["countries"] and trials[0]["source"]["code"] == "CTGOV"
+    assert trials[0]["source_url"].endswith(trials[0]["trial_number"])
     filters = get(client, "/rare-medicines/filters")
     assert {c["code"] for c in filters["countries"]} == {"IN", "US", "EU"}
     maker = filters["manufacturers"][0]
@@ -362,7 +368,7 @@ def test_only_suspicious_results_can_be_reviewed(client, monkeypatch):
 
 
 def test_the_ai_report_of_a_request_cannot_be_changed(client, monkeypatch):
-    from app.database.models import ExpertReviewRequest
+    from app.models import ExpertReviewRequest
 
     consumer = headers_for(client)
     number = check(client, monkeypatch, fakes.WRONG_DATE, consumer)["verification_id"]

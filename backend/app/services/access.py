@@ -4,8 +4,8 @@ from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth.dependencies import Visitor
-from app.database.models import ExpertReviewRequest, Role, User, Verification, VerificationStatus
 from app.errors import ApiError
+from app.models import ExpertReviewRequest, Role, User, Verification, VerificationStatus
 
 # Roles that see the detailed analysis: the lines read, the detection and the timings.
 DETAIL_ROLES = (Role.HEALTHCARE_PROFESSIONAL, Role.ADMIN)

@@ -1,4 +1,4 @@
-"""Writes database/reference/medicine_information.csv from the label texts of the US regulator.
+"""Writes datasets/medicine_reference/medicine_information.csv from the label texts of the US regulator.
 
     python datasets/build_medicine_information.py
 
@@ -170,7 +170,9 @@ def main() -> None:
             rows.append(row("MEDICINE", generic, labels[0]))
         else:
             print("no US label:", generic)
-    with (OUT / "medicine_information.csv").open("w", encoding="utf-8", newline="") as file:
+    with (OUT.parent / "medicine_reference" / "medicine_information.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as file:
         writer = csv.DictWriter(file, rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)

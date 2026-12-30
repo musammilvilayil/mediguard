@@ -6,7 +6,7 @@ Run from the repo root:
     npm run train -- cnn --synthetic                      also learn from the edited photos
     npm run train -- cnn --leave-one-source-out           how well it does on an unseen source
 
-Weights go to backend/model_weights/<arch>.pt only with --install, so an experiment never
+Weights go to model_weights/<arch>.pt only with --install, so an experiment never
 replaces the model in use by accident.
 """
 

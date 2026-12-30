@@ -173,6 +173,27 @@ CREATE TABLE medicine_batches (
 
 CREATE INDEX ix_medicine_batches_batch_number ON medicine_batches (batch_number);
 
+CREATE TABLE medicine_clinical_trials (
+  trial_id INTEGER NOT NULL AUTO_INCREMENT,
+  medicine_id INTEGER NOT NULL,
+  trial_number VARCHAR(50) NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  trial_status ENUM('RECRUITING','NOT_YET_RECRUITING','ACTIVE_NOT_RECRUITING','ENROLLING_BY_INVITATION','ENDED') NOT NULL,
+  phase VARCHAR(50),
+  conditions VARCHAR(500),
+  sponsor VARCHAR(255),
+  countries VARCHAR(1000),
+  registry_updated DATE,
+  source_id INTEGER NOT NULL,
+  source_url VARCHAR(500),
+  last_verified DATE,
+  updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (trial_id),
+  UNIQUE (medicine_id, trial_number),
+  FOREIGN KEY(medicine_id) REFERENCES medicines (medicine_id) ON DELETE CASCADE,
+  FOREIGN KEY(source_id) REFERENCES data_sources (source_id)
+) ENGINE=InnoDB;
+
 CREATE TABLE medicine_country_status (
   status_id INTEGER NOT NULL AUTO_INCREMENT,
   medicine_id INTEGER NOT NULL,
@@ -283,6 +304,7 @@ CREATE TABLE rare_disease_medicines (
   associated_diseases TEXT NOT NULL,
   other_brands VARCHAR(255),
   atc_code VARCHAR(20),
+  official_site VARCHAR(500),
   is_listed BOOL NOT NULL DEFAULT 1,
   source_id INTEGER NOT NULL,
   source_url VARCHAR(500),

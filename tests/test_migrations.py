@@ -5,7 +5,7 @@ from alembic import command
 from alembic.config import Config
 from app.config import BACKEND_DIR, get_settings
 from app.database.connection import build_engine
-from app.database.models import Base
+from app.models import Base
 from sqlalchemy import inspect, make_url, text
 from sqlalchemy.exc import IntegrityError
 

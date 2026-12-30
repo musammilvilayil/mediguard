@@ -14,7 +14,7 @@ from app.services.detection import Box, DetectionResult
 from app.services.findings import collect, confidence
 from app.services.matching import Match, match_package
 from app.services.parsing import TextLine, parse_fields
-from app.services.qr import QrResult, parse_payload
+from app.services.qr_decoder import QrResult, parse_payload
 from app.services.quality import QualityReport
 from sqlalchemy.orm import Session
 

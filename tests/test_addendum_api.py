@@ -11,7 +11,8 @@ import sample_images as s
 from app.auth.tokens import create_check_pass
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import (
+from app.main import create_app
+from app.models import (
     AuditEvent,
     FlaggedReport,
     Role,
@@ -19,7 +20,6 @@ from app.database.models import (
     Verification,
     VerificationFinding,
 )
-from app.main import create_app
 from app.services import ocr, verification
 from fastapi.testclient import TestClient
 from helpers import PASSWORD, add_user, headers_for, sign_in

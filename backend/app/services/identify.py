@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.database.models import Medicine
+from app.models import Medicine
 from app.services.matching import Match, MatchResult, name_lines, normalize_name
 from app.services.parsing import OcrResult
 

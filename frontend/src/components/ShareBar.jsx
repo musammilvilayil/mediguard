@@ -1,4 +1,4 @@
-import { RESULTS } from "../text.js";
+import { RESULTS } from "../utils/text.js";
 import { ToneIcon } from "./ResultMark.jsx";
 
 /** How the checks split into the three results: one bar, with every number written out. */

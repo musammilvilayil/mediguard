@@ -9,8 +9,11 @@ config.txt
 **/node_modules
 **/dist
 backend/storage
-backend/model_weights
+model_weights
 backend/training
-datasets
+datasets/*
+!datasets/medicine_reference
+!datasets/medicine_prices
+!datasets/rare_medicines
 docs
 tests

@@ -14,19 +14,19 @@ from sqlalchemy.orm import Session
 
 from app.config import REPO_DIR, Settings, get_settings
 from app.database.connection import build_engine
-from app.database.models import Manufacturer, Medicine, MedicineBatch, Role, User
 from app.database.seed_platform import (
     complete_older_records,
     seed_demo_products,
     seed_reference_files,
     seed_sources,
 )
+from app.models import Manufacturer, Medicine, MedicineBatch, Role, User
 
 logger = logging.getLogger("mediguard.seed")
-REFERENCE_SQL = REPO_DIR / "database" / "seed_reference_data.sql"
-# Records for the real photos in samples/real and tests/real_photos, copied from them by eye. They
-# only show how a check works, and do not say that a real product is genuine. The endings
-# -WRONG-DATE, -WRONG-MEDICINE and -OTHER-SPELLING mark what is different on purpose.
+REFERENCE_SQL = REPO_DIR / "database" / "demo" / "sample_medicines.sql"
+# Records for the real photos in datasets/medicine_images/real and tests/real_photos, copied from
+# them by eye. They only show how a check works, and do not say that a real product is genuine. The
+# endings -WRONG-DATE, -WRONG-MEDICINE and -OTHER-SPELLING mark what is different on purpose.
 PHOTO_TESTS_CSV = REPO_DIR / "database" / "seed_photo_tests.csv"
 
 

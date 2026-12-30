@@ -4,8 +4,8 @@ import fakes
 import pytest
 import sample_images as s
 from app.database.connection import get_engine
-from app.database.models import FlaggedReport, Role, Verification
 from app.database.seed import seed_reference_data
+from app.models import FlaggedReport, Role, Verification
 from helpers import add_user, headers_for, sign_in
 from sqlalchemy import select
 from sqlalchemy.orm import Session

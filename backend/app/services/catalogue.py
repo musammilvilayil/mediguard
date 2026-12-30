@@ -6,7 +6,7 @@ The admin pages, the file import and the seed all go through here.
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.database.models import (
+from app.models import (
     ActiveIngredient,
     DataSource,
     Manufacturer,

@@ -6,7 +6,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.database.models import (
+from app.models import (
     ApprovalInCountry,
     InformationBasis,
     MarketingStatus,
@@ -14,6 +14,7 @@ from app.database.models import (
     PriceType,
     SupplyStatus,
     SyncStatus,
+    TrialStatus,
 )
 from app.schemas.common import FromRow, Link, Strict, short
 from app.schemas.core import UtcDatetime
@@ -167,6 +168,7 @@ class RareRequest(Sourced):
     strength: short(50) | None = None
     therapeutic_category: short(150) | None = None
     atc_code: short(20) | None = None
+    official_site: Link | None = None
     is_listed: bool = True
 
 
@@ -183,6 +185,7 @@ class RareRecord(BaseModel):
     strength: str | None
     therapeutic_category: str | None
     atc_code: str | None
+    official_site: str | None
     is_listed: bool
     source_id: int
     source_name: str
@@ -236,6 +239,36 @@ class CountryRecord(FromRow):
     remarks: str | None
     source_id: int
     source_name: str
+    last_verified: date | None
+
+
+class TrialRequest(Sourced):
+    medicine_id: int
+    trial_number: short(50)
+    title: short(500)
+    trial_status: TrialStatus
+    phase: short(50) | None = None
+    conditions: short(500) | None = None
+    sponsor: short(255) | None = None
+    countries: short(1000) | None = None
+    registry_updated: date | None = None
+
+
+class TrialRecord(BaseModel):
+    trial_id: int
+    medicine_id: int
+    medicine_name: str
+    trial_number: str
+    title: str
+    trial_status: TrialStatus
+    phase: str | None
+    conditions: str | None
+    sponsor: str | None
+    countries: str | None
+    registry_updated: date | None
+    source_id: int
+    source_name: str
+    source_url: str | None
     last_verified: date | None
 
 

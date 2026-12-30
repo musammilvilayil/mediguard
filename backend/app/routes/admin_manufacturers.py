@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
-from app.database.models import Manufacturer, Medicine
 from app.errors import ApiError
+from app.models import Manufacturer, Medicine
 from app.schemas.core import ManufacturerList, ManufacturerOut, ManufacturerRequest
 from app.services.audit import Event, record
 

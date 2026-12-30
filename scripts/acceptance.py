@@ -25,7 +25,7 @@ from drawn_boxes import empty_table
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-SAMPLES = REPO / "samples"
+SAMPLES = REPO / "datasets" / "medicine_images"
 CODES = REPO / "datasets" / "qr_samples"
 PAGE = REPO / "docs" / "ACCEPTANCE.md"
 # Docker refuses files that OneDrive has synced ("invalid file request"), so it builds from here.
@@ -47,6 +47,7 @@ PORTS = {
     "MAX_ANONYMOUS_CHECKS_PER_10_MINUTES": "",
 }
 TABLES = {
+    "medicine_clinical_trials",
     "users",
     "manufacturers",
     "medicines",
@@ -96,7 +97,7 @@ def copy_project() -> None:
     """Every file that belongs to the project, and the downloaded model weights."""
     shutil.rmtree(COPY, ignore_errors=True)
     names = run("git", "ls-files", "--cached", "--others", "--exclude-standard").split("\n")
-    weights = (REPO / "backend" / "model_weights").glob("*")
+    weights = (REPO / "model_weights").glob("*")
     files = {REPO / name for name in names if name} | set(weights)
     for file in files:
         if file.is_file():
@@ -157,7 +158,7 @@ def demo_accounts() -> dict[str, tuple[str, str]]:
 
 
 def expected_answers() -> dict[str, str]:
-    """From the table in samples/README.md, so that this table is tested too."""
+    """From the table in datasets/medicine_images/README.md, so that this table is tested too."""
     text = (SAMPLES / "README.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| `([\w-]+)\.jpg` \|.*\| ([A-Za-z ]+) \|$", text, re.M)
     return {name: answer.upper().replace(" ", "_") for name, answer in rows}
@@ -443,7 +444,7 @@ def main() -> None:
         assert saved["expired"]["expired"] is True
         assert any("misspelling" in issue for issue in saved["misspelled-brand"]["issues"])
         return (
-            f"All {len(wanted)} answers as in samples/README.md. Photo score: blurry "
+            f"All {len(wanted)} answers as in the README of the photos. Photo score: blurry "
             f"{scores['blurry']}, clear {scores['matches-records']}"
         )
 

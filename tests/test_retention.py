@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import (
+from app.models import (
     FlaggedReport,
     Manufacturer,
     Medicine,

@@ -1,4 +1,4 @@
-import { EXPERT_REVIEWS, formatMoment } from "../text.js";
+import { EXPERT_REVIEWS, formatMoment } from "../utils/text.js";
 
 const TIMES = {
   PENDING: "submitted_at",

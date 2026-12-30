@@ -13,8 +13,8 @@ from collections.abc import Callable, Hashable
 from fastapi import Request
 
 from app.config import Settings
-from app.database.models import User
 from app.errors import ApiError
+from app.models import User
 
 # More keys than this means an attack from many addresses, so old ones are cleared out.
 _MANY_KEYS = 10_000

@@ -4,7 +4,7 @@ import jwt
 import pytest
 from app.config import Settings, get_settings
 from app.database.connection import get_engine
-from app.database.models import Role, User
+from app.models import Role, User
 from helpers import PASSWORD, add_user, headers_for, sign_in
 from pydantic import ValidationError
 from sqlalchemy import select

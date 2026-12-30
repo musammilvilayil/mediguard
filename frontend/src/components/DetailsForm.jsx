@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useReading } from "../hooks/useCheck.js";
-import { FIELDS } from "../text.js";
+import { FIELDS } from "../utils/text.js";
 import { ErrorNote, Loading } from "./Feedback.jsx";
 import PhotoButtons from "./PhotoButtons.jsx";
 

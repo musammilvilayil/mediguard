@@ -21,7 +21,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import Settings
-from app.database.models import DataSource, Medicine, MedicineBatch
+from app.models import DataSource, Medicine, MedicineBatch
 from app.services.parsing import (
     DESCRIPTIONS,
     DateField,

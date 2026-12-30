@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import AnyVisitor, CurrentUser
 from app.database.connection import get_db
-from app.database.models import FlaggedReport, ReviewStatus
 from app.errors import ApiError
+from app.models import FlaggedReport, ReviewStatus
 from app.schemas.core import MyReportList, ReportBrief, ReportRequest
 from app.services.access import find_permitted
 from app.services.limits import Limits, get_limits

@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
-from app.database.models import (
+from app.errors import ApiError
+from app.models import (
     DataSource,
     Manufacturer,
     Medicine,
@@ -18,7 +19,6 @@ from app.database.models import (
     User,
     Verification,
 )
-from app.errors import ApiError
 from app.routes.admin_manufacturers import find_or_add
 from app.schemas.core import (
     BatchOut,

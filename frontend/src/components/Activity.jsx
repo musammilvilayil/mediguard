@@ -1,4 +1,4 @@
-import { formatMoment, verificationCode } from "../text.js";
+import { formatMoment, verificationCode } from "../utils/text.js";
 
 const ACTIONS = {
   check: "made verification",

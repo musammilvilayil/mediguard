@@ -84,7 +84,7 @@ The contact lens label is the hard one: it shows a batch number (OF0827) and dat
 ## Limits
 
 - 43 of the 50 photos come from two collections of Tunisian boxes, so most labels are French. Indian strips are in
-  [samples/real](../../samples/real/README.md).
+  [datasets/medicine_images/real](../../datasets/medicine_images/real/README.md).
 - The records were written for exactly these photos, and the reading rules were improved with them. Fifty right answers here
   are not a measure of how often the app is right with other photos.
 - Five more boxes were tried and left out, because the app reads them wrongly: Cincor 5 (“Jan 2027” becomes “Jen 2027”),

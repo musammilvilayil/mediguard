@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import CurrentUser
 from app.config import Settings, get_settings
 from app.database.connection import get_db
-from app.database.models import DataSource, DataSyncLog, User
 from app.errors import ApiError
+from app.models import DataSource, DataSyncLog, User
 from app.schemas.records import DatasetOut, ImportList, ImportOut
 from app.services.audit import Event, record
 from app.services.importing import DATASETS, import_rows, read_table

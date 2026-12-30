@@ -1,4 +1,4 @@
-import { RESULTS } from "../text.js";
+import { RESULTS } from "../utils/text.js";
 
 const SHAPES = {
   genuine: <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.3 14.2-4-4 1.6-1.6 2.4 2.4 5-5 1.6 1.6-6.6 6.6Z" />,

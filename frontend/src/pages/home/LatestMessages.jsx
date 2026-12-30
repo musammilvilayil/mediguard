@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Loaded } from "../../components/Feedback.jsx";
 import { useRequest } from "../../hooks/useRequest.js";
 import { getNotifications } from "../../services/api.js";
-import { NotificationList } from "../NotificationsPage.jsx";
+import { NotificationList } from "../account/NotificationsPage.jsx";
 
 export default function LatestMessages({ title, empty }) {
   const request = useRequest((signal) => getNotifications({ limit: 4 }, signal), []);

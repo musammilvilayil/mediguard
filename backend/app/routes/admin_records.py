@@ -18,9 +18,11 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth.dependencies import CurrentUser
 from app.config import get_settings
 from app.database.connection import get_db
-from app.database.models import (
+from app.errors import ApiError
+from app.models import (
     ActiveIngredient,
     AvailabilityRecord,
+    ClinicalTrial,
     CountryStatus,
     DataSource,
     Medicine,
@@ -34,7 +36,6 @@ from app.database.models import (
     QrScan,
     RareMedicine,
 )
-from app.errors import ApiError
 from app.schemas import records as shapes
 from app.services.audit import Event, record
 from app.services.catalogue import (
@@ -351,7 +352,7 @@ def _save_rare(db: Session, row: RareMedicine | None, body: shapes.RareRequest):
         row = RareMedicine(medicine=medicine)
         db.add(row)
     medicine = row.medicine
-    own = ("associated_diseases", "other_brands", "atc_code", "is_listed")
+    own = ("associated_diseases", "other_brands", "atc_code", "official_site", "is_listed")
     for name, value in body.model_dump(exclude={"manufacturer"}).items():
         if name in own or name in ("source_id", "source_url", "last_verified"):
             setattr(row, name, value)
@@ -524,6 +525,21 @@ KINDS = (
         _save_for_medicine(AvailabilityRecord),
         _show_for_medicine,
         {"outdated": _outdated(AvailabilityRecord)},
+    ),
+    Kind(
+        "clinical-trials",
+        "trial",
+        ClinicalTrial,
+        shapes.TrialRequest,
+        shapes.TrialRecord,
+        lambda: select(ClinicalTrial).join(
+            Medicine, Medicine.medicine_id == ClinicalTrial.medicine_id
+        ),
+        (Medicine.medicine_name, Medicine.generic_name, ClinicalTrial.trial_number),
+        (Medicine.medicine_name, ClinicalTrial.trial_number),
+        _save_for_medicine(ClinicalTrial),
+        _show_for_medicine,
+        {"outdated": _outdated(ClinicalTrial)},
     ),
     Kind(
         "sources",

@@ -9,12 +9,12 @@ flowchart LR
         nginx["frontend<br/>nginx: website files, passes /api on"]
         subgraph private["Private network, no way out to the internet"]
             api["backend<br/>FastAPI and the models"]
-            db[("mysql<br/>MySQL 8.4, 26 tables")]
+            db[("mysql<br/>MySQL 8.4, 27 tables")]
             photos[["uploads volume<br/>private photos"]]
             migrate["migrate<br/>runs once per start:<br/>tables, official data, sample data"]
         end
     end
-    weights[["backend/model_weights<br/>read only"]]
+    weights[["model_weights<br/>read only"]]
     google["Google Gemini, openFDA, Wikipedia<br/>only with a key and KEEP_OFFLINE=false"]
 
     browser -- "port 5173" --> nginx
@@ -26,7 +26,7 @@ flowchart LR
     api -. "optional" .-> google
 ```
 
-`START-MEDIGUARD.bat` runs the same API and website without Docker. It uses one SQLite file instead of MySQL.
+`START-MEDIGUARD.bat` runs the same API and website on the computer itself, with the MySQL of `docker-compose.yml`.
 
 ## What happens to a photo
 
@@ -137,6 +137,8 @@ erDiagram
     medicines ||--o| rare_disease_medicines : "is listed in"
     medicines ||--o{ medicine_country_status : "approval, orphan status, marketing"
     medicines ||--o{ medicine_availability_records : "distribution, stock"
+    medicines ||--o{ medicine_clinical_trials : "is studied in"
+    data_sources ||--o{ medicine_clinical_trials : "says"
 ```
 
 A check by somebody without an account has no user, only the role `CONSUMER`. The answer to that check holds a signed
@@ -152,7 +154,9 @@ separate database, `mediguard_meta`.
 | `backend/app/routes` | One file per area of the API. Each route names the roles that may use it |
 | `backend/app/services` | The steps above, one file per step, usable and testable on their own |
 | `backend/app/auth` | Passwords, tokens and role checks |
+| `backend/app/models` | The tables as Python classes |
+| `backend/app/storage`, `backend/app/notifications` | Private photos, and messages to users |
 | `backend/training` | Training scripts and the Colab notebook |
 | `datasets` | Downloading and preparing the training photos |
 | `frontend/src/pages` | One file per page of the website |
-| `scripts` | Setup, the start without Docker, sample photos, measurements and the acceptance run |
+| `scripts` | Setup, the one-click start, sample photos, measurements and the acceptance run |

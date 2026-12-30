@@ -100,7 +100,7 @@ services:
     volumes:
       - uploads:/data/uploads
       # Read-only, so newly trained weights are used after a restart, without a rebuild.
-      - ./backend/model_weights:/srv/backend/model_weights:ro
+      - ./model_weights:/srv/model_weights:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

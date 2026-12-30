@@ -13,7 +13,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.database.models import (
+from app.models import (
     ApprovalStatus,
     ExpertReviewStatus,
     ReviewStatus,

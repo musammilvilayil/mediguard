@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.database.models import ActiveIngredient, Medicine, MedicineInformation
+from app.models import ActiveIngredient, Medicine, MedicineInformation
 from app.services.formulation import SAME_INGREDIENT
 from app.services.parsing import OcrResult
 

@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
-from app.database.models import (
+from app.errors import ApiError
+from app.models import (
     ExpertReviewRequest,
     ExpertReviewStatus,
     Medicine,
@@ -17,11 +18,10 @@ from app.database.models import (
     ScanReview,
     ScanStatus,
 )
-from app.errors import ApiError
-from app.routes.codes import scan_list
+from app.routes.qr_scanner import scan_list
 from app.schemas.codes import ScanList, ScanReviewRequest, ScanRow
 from app.schemas.reviews import AssignRequest, ReviewList, ReviewOut, Workload
-from app.services import expert_reviews as reviews
+from app.services import expert_review as reviews
 from app.services.audit import Event, record
 
 router = APIRouter()

@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session, aliased
 from app.auth.dependencies import require_roles
 from app.auth.hashing import hash_password
 from app.database.connection import get_db
-from app.database.models import (
+from app.errors import ApiError
+from app.models import (
     ApprovalStatus,
     FlaggedReport,
     ReviewStatus,
@@ -17,7 +18,7 @@ from app.database.models import (
     Verification,
     VerificationDetail,
 )
-from app.errors import ApiError
+from app.notifications.messages import notify_about_approval
 from app.routes import (
     admin_imports,
     admin_manufacturers,
@@ -39,7 +40,6 @@ from app.schemas.core import (
 )
 from app.services.analytics import usage
 from app.services.audit import Event, record
-from app.services.notifications import notify_about_approval
 from app.services.statistics import admin_statistics
 
 # The role check is on the router, so a new admin route cannot be added without it.

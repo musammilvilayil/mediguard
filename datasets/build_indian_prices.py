@@ -1,4 +1,4 @@
-"""Picks the Indian products and prices for database/reference from two official price lists.
+"""Picks the Indian products and prices for datasets/ from two official price lists.
 
     python datasets/build_indian_prices.py
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 RAW = Path.home() / ".mediguard" / "datasets" / "raw" / "nppa"
-OUT = REPO / "database" / "reference"
+OUT = REPO / "datasets"
 FACTS = REPO / "datasets" / "medicine_prices" / "janaushadhi_facts.csv"
 TODAY = datetime.date.today().isoformat()
 SPREAD = 6
@@ -180,13 +180,15 @@ def main() -> None:
                     "source_code": "NPPA",
                     "source_url": NPPA_URL,
                     "effective_date": datetime.datetime.strptime(month, "%b-%Y").date().isoformat(),
+                    "last_verified": TODAY,
                 }
             )
         else:
             print("  no single ceiling price:", slug, limits)
         print(slug, len(rows), "candidates")
     for name, rows in (("indian_products", products), ("ceiling_prices", ceilings)):
-        with (OUT / f"{name}.csv").open("w", encoding="utf-8", newline="") as file:
+        folder = "medicine_prices" if name == "ceiling_prices" else "medicine_reference"
+        with (OUT / folder / f"{name}.csv").open("w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(file, rows[0].keys(), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)

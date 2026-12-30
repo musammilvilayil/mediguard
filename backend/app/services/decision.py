@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.config import Settings
-from app.database.models import VerificationStatus
+from app.models import VerificationStatus
 from app.services.classifier import ClassifierResult
 from app.services.detection import DetectionResult
 from app.services.matching import Match, MatchResult

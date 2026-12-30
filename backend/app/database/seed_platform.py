@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import REPO_DIR
-from app.database.models import (
+from app.models import (
     DataSource,
     DataSyncLog,
     Manufacturer,
@@ -27,17 +27,19 @@ from app.services.catalogue import derive_ingredients
 from app.services.importing import import_rows, replace_price
 
 logger = logging.getLogger("mediguard.seed")
-REFERENCE = REPO_DIR / "database" / "reference"
+REFERENCE = REPO_DIR / "datasets"
 DEMO = REPO_DIR / "database" / "demo"
 SAMPLE_SOURCE = "SAMPLE"
 # Dataset and file, in an order where each one finds what it needs.
 REFERENCE_FILES = (
-    ("medicines", "indian_products.csv"),
-    ("ceiling_prices", "ceiling_prices.csv"),
-    ("rare_medicines", "rare_medicines.csv"),
-    ("rare_country_status", "rare_country_status.csv"),
-    ("rare_availability", "rare_availability.csv"),
-    ("medicine_information", "medicine_information.csv"),
+    ("medicines", "medicine_reference/indian_products.csv"),
+    ("ceiling_prices", "medicine_prices/ceiling_prices.csv"),
+    ("rare_medicines", "rare_medicines/rare_medicines.csv"),
+    ("rare_country_status", "rare_medicines/rare_country_status.csv"),
+    ("rare_availability", "rare_medicines/rare_availability.csv"),
+    ("clinical_trials", "rare_medicines/clinical_trials.csv"),
+    ("official_sites", "rare_medicines/official_sites.csv"),
+    ("medicine_information", "medicine_reference/medicine_information.csv"),
 )
 
 
@@ -57,7 +59,7 @@ def seed_sources(db: Session) -> int:
             **{name: value or None for name, value in row.items() if name != "is_demo"},
             is_demo=row["is_demo"] == "1",
         )
-        for row in _rows(REFERENCE / "data_sources.csv")
+        for row in _rows(REFERENCE / "medicine_reference" / "data_sources.csv")
         if row["code"] not in known
     ]
     db.add_all(new)
@@ -68,10 +70,11 @@ def seed_sources(db: Session) -> int:
 def seed_reference_files(db: Session) -> int:
     """The files with official data. They are also loaded in production."""
     added = 0
-    for dataset, name in REFERENCE_FILES:
+    for dataset, path in REFERENCE_FILES:
+        name = path.split("/")[-1]  # as in the import log
         if _loaded(db, name):
             continue
-        rows = _rows(REFERENCE / name)
+        rows = _rows(REFERENCE / path)
         if dataset == "medicines":  # the name of its price column in the file is the same
             rows = ({**row, "last_verified": row["effective_date"]} for row in rows)
         result = import_rows(db, dataset, rows, file_name=name)

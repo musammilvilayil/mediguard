@@ -10,7 +10,7 @@ from sqlalchemy import URL, make_url
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = BACKEND_DIR.parent
-MODEL_DIR = BACKEND_DIR / "model_weights"
+MODEL_DIR = REPO_DIR / "model_weights"
 
 
 class Settings(BaseSettings):

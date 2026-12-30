@@ -18,9 +18,10 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database.models import (
+from app.models import (
     ApprovalInCountry,
     AvailabilityRecord,
+    ClinicalTrial,
     CountryStatus,
     DataSource,
     DataSyncLog,
@@ -37,6 +38,7 @@ from app.database.models import (
     RareMedicine,
     SupplyStatus,
     SyncStatus,
+    TrialStatus,
     User,
 )
 from app.services.catalogue import (
@@ -204,6 +206,23 @@ class SupplyRow(Row):
     distribution_notes: _text(500) = None
     procurement: _text(500) = None
     patient_support_url: Link = None
+
+
+class TrialRow(Row):
+    generic_name: Annotated[str, Field(min_length=1, max_length=150)]
+    trial_number: Annotated[str, Field(min_length=1, max_length=50)]
+    title: Annotated[str, Field(min_length=1, max_length=500)]
+    trial_status: Annotated[TrialStatus, BeforeValidator(_word)]
+    phase: _text(50) = None
+    conditions: _text(500) = None
+    sponsor: _text(255) = None
+    countries: _text(1000) = Field(default=None, description="India; United States")
+    registry_updated: Day = None
+
+
+class SiteRow(Row):
+    generic_name: Annotated[str, Field(min_length=1, max_length=150)]
+    official_site: Annotated[str, Field(max_length=500, pattern=r"^https?://\S+$")]
 
 
 # --- What to do with a row. Each returns True for a new record, False for a changed one. ---
@@ -498,6 +517,32 @@ def _add_supply(db: Session, row: SupplyRow, source: DataSource) -> bool:
     return new
 
 
+def _add_trial(db: Session, row: TrialRow, source: DataSource) -> bool:
+    medicine = _find_by_generic(db, row.generic_name)
+    trial = db.scalar(
+        select(ClinicalTrial).filter_by(
+            medicine_id=medicine.medicine_id, trial_number=row.trial_number
+        )
+    )
+    new = trial is None
+    if trial is None:
+        trial = ClinicalTrial(medicine_id=medicine.medicine_id)
+        db.add(trial)
+    for name in TrialRow.model_fields:
+        if name in ClinicalTrial.__table__.columns:
+            setattr(trial, name, getattr(row, name))
+    _source(trial, row, source)
+    return new
+
+
+def _add_site(db: Session, row: SiteRow, _source: DataSource) -> bool:
+    """Only the link. The source of the medicine itself stays."""
+    medicine = _find_by_generic(db, row.generic_name)
+    rare = db.scalar(select(RareMedicine).filter_by(medicine_id=medicine.medicine_id))
+    rare.official_site = row.official_site
+    return False
+
+
 @dataclass(frozen=True)
 class Dataset:
     title: str
@@ -514,6 +559,8 @@ DATASETS = {
     "rare_medicines": Dataset("Rare-disease medicines", RareRow, _add_rare),
     "rare_country_status": Dataset("Rare: status by country", CountryRow, _add_country),
     "rare_availability": Dataset("Rare: supply by country", SupplyRow, _add_supply),
+    "clinical_trials": Dataset("Rare: clinical trials", TrialRow, _add_trial),
+    "official_sites": Dataset("Rare: websites of manufacturers", SiteRow, _add_site),
 }
 
 

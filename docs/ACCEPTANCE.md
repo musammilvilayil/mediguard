@@ -22,7 +22,7 @@
 | 14 | A visitor without an account can request a review | Pass | PENDING, sent by a CONSUMER without a name. A second one was refused |
 | 15 | Reading a photo for the form saves nothing | Pass | 6 of 6 details read, quality 100 of 100. Still 7 checks and 7 photos |
 | 16 | Corrected details are marked and cannot make a box genuine | Pass | “02/2030” on the box was typed over with the recorded 02/2028: marked as changed, and the answer is UNABLE_TO_VERIFY, not genuine |
-| 17 | Every sample photo gets the promised answer | Pass | All 8 answers as in samples/README.md. Photo score: blurry 70, clear 100 |
+| 17 | Every sample photo gets the promised answer | Pass | All 8 answers as in datasets/medicine_images/README.md. Photo score: blurry 70, clear 100 |
 | 18 | A QR code that names another batch makes a package suspicious | Pass | The QR code names batch “TF40099”, but the package says “TF40018”. |
 | 19 | Without a Gemini key everything works and says so | Pass | Not configured, and checks work. The web lookup is labelled “External reference, not proof of authenticity” |
 | 20 | An admin adds staff and switches accounts off | Pass | Added, signed in, switched off (stopped at once, no new sign-in), switched on again |

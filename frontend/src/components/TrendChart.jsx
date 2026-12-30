@@ -1,6 +1,6 @@
 import { Bar, BarChart, BarStack, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { formatDay, RESULTS } from "../text.js";
+import { formatDay, RESULTS } from "../utils/text.js";
 import { ToneIcon } from "./ResultMark.jsx";
 
 // From the bottom of each bar upwards, so the suspicious part is always on top.

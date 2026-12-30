@@ -1,6 +1,6 @@
-import { comparePair } from "../comparePrint.js";
-import { closeUp } from "../photoMath.js";
-import { FIELDS, MATCHES } from "../text.js";
+import { comparePair } from "../utils/comparePrint.js";
+import { closeUp } from "../utils/photoMath.js";
+import { FIELDS, MATCHES } from "../utils/text.js";
 import { ToneIcon } from "./ResultMark.jsx";
 
 const SOURCES = { photo: "Package", qr: "QR code", ai: "Gemini", typed: "Typed in" };

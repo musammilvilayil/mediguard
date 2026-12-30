@@ -1,4 +1,4 @@
-import { count } from "../text.js";
+import { count } from "../utils/text.js";
 
 const STEPS = {
   prepare: "Open the photo",

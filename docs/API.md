@@ -51,7 +51,7 @@ a changed role takes effect at once.
 | `/api/admin/qr-scans` | Admin | Scans that need a look, and the decision on them |
 | `/api/admin/imports` | Admin | CSV and Excel files, empty templates, and earlier imports |
 | `/api/admin/manufacturers`, `/api/admin/medicines`, `/api/admin/batches` | Admin | Reference records |
-| `/api/admin/ingredients`, `medicine-information`, `prices`, `qr-codes`, `rare-medicines`, `country-status`, `availability`, `sources` | Admin | The other records. `PATCH` replaces the whole record |
+| `/api/admin/ingredients`, `medicine-information`, `prices`, `qr-codes`, `rare-medicines`, `country-status`, `availability`, `clinical-trials`, `sources` | Admin | The other records. `PATCH` replaces the whole record |
 | `GET /api/activity` | Admin | Who signed in and who changed what. Filters: `event_type`, `actor`, `date_from`, `date_to` |
 | `GET /api/health` | Anyone | Whether the API reaches its database |
 

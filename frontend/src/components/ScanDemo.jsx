@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { BOX, DEMOS } from "../demos.js";
-import { FIELDS, RESULTS, TONES } from "../text.js";
+import { BOX, DEMOS } from "../utils/demos.js";
+import { FIELDS, RESULTS, TONES } from "../utils/text.js";
 import { Pair } from "./Comparison.jsx";
 import MarkedPhoto from "./MarkedPhoto.jsx";
 import { ToneIcon } from "./ResultMark.jsx";

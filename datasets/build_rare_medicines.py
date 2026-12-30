@@ -1,4 +1,4 @@
-"""Builds the rare-disease medicine files in database/reference from official sources.
+"""Builds the rare-disease medicine files in datasets/rare_medicines from official sources.
 
     python datasets/build_rare_medicines.py
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import requests
 
 REPO = Path(__file__).resolve().parent.parent
-OUT = REPO / "database" / "reference"
+OUT = REPO / "datasets" / "rare_medicines"
 INDIA = REPO / "datasets" / "rare_medicines" / "india_findings.csv"
 CACHE = Path.home() / ".mediguard" / "datasets" / "raw" / "rare-medicines"
 AGENT = {"User-Agent": "medicine-reference-research/1.0 (generic research client)"}

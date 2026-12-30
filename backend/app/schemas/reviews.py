@@ -2,7 +2,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.database.models import ApprovalStatus, ExpertReviewStatus, VerificationStatus
+from app.models import ApprovalStatus, ExpertReviewStatus, VerificationStatus
 from app.schemas.common import FromRow, Strict
 from app.schemas.core import UtcDatetime
 

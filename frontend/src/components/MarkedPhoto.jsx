@@ -1,5 +1,5 @@
-import { outline } from "../photoMath.js";
-import { TONES } from "../text.js";
+import { outline } from "../utils/photoMath.js";
+import { TONES } from "../utils/text.js";
 import { ToneIcon } from "./ResultMark.jsx";
 
 /**

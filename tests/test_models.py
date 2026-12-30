@@ -4,8 +4,9 @@ from datetime import date
 
 import pytest
 import write_schema
+import write_seeds
 from app.database.connection import get_engine
-from app.database.models import (
+from app.models import (
     Base,
     FlaggedReport,
     Manufacturer,
@@ -63,13 +64,19 @@ def test_the_tables_are_those_of_the_specification():
         "medicine_price_records", "price_comparison_history",
         "rare_disease_medicines", "medicine_country_status", "medicine_availability_records",
         "expert_review_requests", "expert_review_responses", "expert_review_activity",
-        "data_sources", "data_sync_logs", "notifications",
+        "data_sources", "data_sync_logs", "notifications", "medicine_clinical_trials",
     }  # fmt: skip
 
 
 def test_schema_sql_is_up_to_date():
     """If this fails: python scripts/write_schema.py"""
     assert write_schema.TARGET.read_text(encoding="utf-8") == write_schema.schema()
+
+
+def test_seed_files_are_up_to_date():
+    """If this fails: python scripts/write_seeds.py"""
+    for name, sql in write_seeds.seeds().items():
+        assert (write_seeds.FOLDER / name).read_text(encoding="utf-8") == sql, name
 
 
 def test_there_is_no_pharmacist_role():

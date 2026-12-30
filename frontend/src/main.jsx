@@ -5,31 +5,31 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 
-import { AuthProvider } from "./auth/AuthContext.jsx";
-import RequireAuth from "./auth/RequireAuth.jsx";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import RequireAuth from "./components/RequireAuth.jsx";
 import { Loading } from "./components/Feedback.jsx";
 import AppLayout from "./layouts/AppLayout.jsx";
-import AboutPage from "./pages/AboutPage.jsx";
-import AccountPage from "./pages/AccountPage.jsx";
-import CheckPage from "./pages/CheckPage.jsx";
-import ChecksPage from "./pages/ChecksPage.jsx";
-import HomePage from "./pages/HomePage.jsx";
-import LoginPage from "./pages/LoginPage.jsx";
-import NotFoundPage from "./pages/NotFoundPage.jsx";
-import NotificationsPage from "./pages/NotificationsPage.jsx";
-import PricesPage from "./pages/PricesPage.jsx";
-import RegisterPage from "./pages/RegisterPage.jsx";
-import ResultPage from "./pages/ResultPage.jsx";
-import ScanPage from "./pages/ScanPage.jsx";
-import MedicinePage from "./pages/medicines/MedicinePage.jsx";
-import MedicinesPage from "./pages/medicines/MedicinesPage.jsx";
-import RareMedicinePage from "./pages/medicines/RareMedicinePage.jsx";
-import RareMedicinesPage from "./pages/medicines/RareMedicinesPage.jsx";
-import CasePage from "./pages/reviews/CasePage.jsx";
-import CasesPage from "./pages/reviews/CasesPage.jsx";
-import MyReviewPage from "./pages/reviews/MyReviewPage.jsx";
-import MyReviewsPage from "./pages/reviews/MyReviewsPage.jsx";
-import RequestReviewPage from "./pages/reviews/RequestReviewPage.jsx";
+import AboutPage from "./pages/home/AboutPage.jsx";
+import AccountPage from "./pages/account/AccountPage.jsx";
+import CheckPage from "./pages/verification/CheckPage.jsx";
+import ChecksPage from "./pages/verification/ChecksPage.jsx";
+import HomePage from "./pages/home/HomePage.jsx";
+import LoginPage from "./pages/account/LoginPage.jsx";
+import NotFoundPage from "./pages/home/NotFoundPage.jsx";
+import NotificationsPage from "./pages/account/NotificationsPage.jsx";
+import PricesPage from "./pages/price-comparison/PricesPage.jsx";
+import RegisterPage from "./pages/account/RegisterPage.jsx";
+import ResultPage from "./pages/verification/ResultPage.jsx";
+import ScanPage from "./pages/qr-scanner/ScanPage.jsx";
+import MedicinePage from "./pages/medicine-search/MedicinePage.jsx";
+import MedicinesPage from "./pages/medicine-search/MedicinesPage.jsx";
+import RareMedicinePage from "./pages/rare-medicines/RareMedicinePage.jsx";
+import RareMedicinesPage from "./pages/rare-medicines/RareMedicinesPage.jsx";
+import CasePage from "./pages/professional-dashboard/CasePage.jsx";
+import CasesPage from "./pages/professional-dashboard/CasesPage.jsx";
+import MyReviewPage from "./pages/consumer-dashboard/MyReviewPage.jsx";
+import MyReviewsPage from "./pages/consumer-dashboard/MyReviewsPage.jsx";
+import RequestReviewPage from "./pages/expert-review/RequestReviewPage.jsx";
 import "./styles/base.css";
 import "./styles/frame.css";
 import "./styles/results.css";
@@ -39,7 +39,7 @@ import "./styles/landing.css";
 import "./styles/pack.css";
 
 // Only admins need these pages, so only they load them.
-const Administration = lazy(() => import("./pages/admin/Administration.jsx"));
+const Administration = lazy(() => import("./pages/admin-dashboard/Administration.jsx"));
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

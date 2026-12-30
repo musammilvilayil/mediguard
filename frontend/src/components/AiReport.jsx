@@ -1,4 +1,4 @@
-import { formatDay, formatMoment, RESULTS, verificationCode } from "../text.js";
+import { formatDay, formatMoment, RESULTS, verificationCode } from "../utils/text.js";
 import Comparison from "./Comparison.jsx";
 import Facts from "./Facts.jsx";
 import Findings from "./Findings.jsx";

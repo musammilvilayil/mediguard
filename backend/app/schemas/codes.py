@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.database.models import ScanReview, ScanStatus
+from app.models import ScanReview, ScanStatus
 from app.schemas.common import FromRow, MedicineProfile, Strict
 from app.schemas.core import UtcDatetime
 

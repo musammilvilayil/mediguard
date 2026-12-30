@@ -12,7 +12,7 @@ WORKDIR /srv/backend
 # CPU builds: the default Linux packages add several GB of GPU libraries.
 RUN pip install --no-cache-dir torch==2.16.0 torchvision==0.29.2 \
     --index-url https://download.pytorch.org/whl/cpu
-COPY backend/requirements.txt backend/requirements-ai.txt ./
+COPY requirements.txt requirements-ai.txt ./
 # ultralytics asks for opencv-python, which needs a display. The headless build is used instead.
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-ai.txt \
     && pip install --no-cache-dir --no-deps ultralytics==8.4.249
@@ -22,6 +22,7 @@ ENV YOLO_OFFLINE=true
 
 COPY backend/ /srv/backend/
 COPY database/ /srv/database/
+COPY datasets/ /srv/datasets/
 
 # The named volume for uploads copies this folder's owner on first use.
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin mediguard \

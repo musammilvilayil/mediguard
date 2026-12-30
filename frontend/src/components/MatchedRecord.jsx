@@ -1,4 +1,4 @@
-import { formatDay } from "../text.js";
+import { formatDay } from "../utils/text.js";
 import Facts from "./Facts.jsx";
 
 /** The reference record behind the comparison, in full. */

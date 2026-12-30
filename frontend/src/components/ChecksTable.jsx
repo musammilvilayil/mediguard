@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { checkName, formatDay, formatMoment, ROLES } from "../text.js";
+import { checkName, formatDay, formatMoment, ROLES } from "../utils/text.js";
 import PhotoThumb from "./PhotoThumb.jsx";
 import ResultMark from "./ResultMark.jsx";
 

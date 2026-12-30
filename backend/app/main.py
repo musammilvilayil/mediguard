@@ -13,29 +13,36 @@ from app.routes import (
     activity,
     admin,
     auth,
-    codes,
+    consumer,
     expert_reviews,
     features,
     health,
     medicines,
     notifications,
-    prices,
+    price_comparison,
+    professionals,
+    qr_scanner,
+    rare_medicines,
     reports,
     stats,
-    verifications,
+    verification,
 )
 from app.services.limits import Limits
 from app.services.retention import clear_daily
 from app.services.verification import warm_up
 
+# Consumer and professional first: "/mine" is not the number of a review.
 _ROUTES = (
     health,
     features,
     auth,
-    verifications,
-    prices,
-    codes,
+    verification,
+    price_comparison,
+    qr_scanner,
     medicines,
+    rare_medicines,
+    consumer,
+    professionals,
     expert_reviews,
     notifications,
     reports,

@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.auth.tokens import read_check_pass, read_user_id
 from app.database.connection import get_db
-from app.database.models import Role, User, Verification
 from app.errors import ApiError
+from app.models import Role, User, Verification
 
 _bearer = HTTPBearer(auto_error=False, description="Paste the access_token from /api/auth/login")
 

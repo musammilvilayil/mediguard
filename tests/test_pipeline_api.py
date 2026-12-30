@@ -10,8 +10,8 @@ import pytest
 import sample_images as s
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import Role, Verification
 from app.database.seed import seed_reference_data
+from app.models import Role, Verification
 from app.services import classifier, detection, ocr, verification
 from app.services.classifier import ClassifierResult
 from app.services.detection import DetectionResult

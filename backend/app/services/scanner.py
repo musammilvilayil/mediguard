@@ -14,7 +14,7 @@ import zxingcpp
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.database.models import (
+from app.models import (
     Medicine,
     MedicineBatch,
     MedicineQrCode,

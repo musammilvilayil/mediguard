@@ -6,14 +6,14 @@
 # Private uploads and model files
 backend/storage/uploads/*
 !backend/storage/uploads/.gitkeep
-backend/model_weights/*
-!backend/model_weights/.gitkeep
-!backend/model_weights/*.md
+model_weights/*
+!model_weights/.gitkeep
+!model_weights/*.md
 datasets/raw/
 datasets/processed/
-datasets/own_ocr_test/*
-!datasets/own_ocr_test/README.md
-!datasets/own_ocr_test/labels.csv
+datasets/annotated_ocr/*
+!datasets/annotated_ocr/README.md
+!datasets/annotated_ocr/labels.csv
 runs/
 
 # Python

@@ -5,7 +5,7 @@ import io
 from collections.abc import Iterable
 from datetime import UTC, datetime
 
-from app.database.models import Verification, VerificationStatus
+from app.models import Verification, VerificationStatus
 from app.schemas.core import DISCLAIMER
 
 COLUMNS = ("Check", "Date (UTC)", "Result", "Medicine name", "Batch", "Made", "Expires")

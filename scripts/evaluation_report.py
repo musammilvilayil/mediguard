@@ -213,7 +213,7 @@ SECTIONS = {
 }
 MISSING = {
     "own": "**Not measured.** The correct values must first be filled in by eye. See "
-    "[own_ocr_test](../datasets/own_ocr_test/README.md).",
+    "[annotated_ocr](../datasets/annotated_ocr/README.md).",
 }
 
 

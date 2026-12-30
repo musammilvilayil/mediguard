@@ -10,8 +10,8 @@ from app.auth.hashing import hash_password, needs_rehash, verify_password
 from app.auth.tokens import create_access_token
 from app.config import get_settings
 from app.database.connection import get_db
-from app.database.models import ApprovalStatus, Role, User
 from app.errors import ApiError
+from app.models import ApprovalStatus, Role, User
 from app.schemas.core import (
     LoginRequest,
     PasswordRequest,

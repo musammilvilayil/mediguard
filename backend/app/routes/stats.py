@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_roles
 from app.database.connection import get_db
-from app.database.models import Role, User
+from app.models import Role, User
 from app.schemas.core import VerificationStats
 from app.services.statistics import verification_statistics
 

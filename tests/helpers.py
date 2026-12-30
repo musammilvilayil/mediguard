@@ -2,7 +2,7 @@
 
 from app.auth.hashing import hash_password
 from app.database.connection import get_engine
-from app.database.models import Role, User
+from app.models import Role, User
 from sqlalchemy.orm import Session
 
 PASSWORD = "a-long-test-password"

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useSubmit } from "../hooks/useSubmit.js";
 import { saveNotes } from "../services/api.js";
-import { formatMoment } from "../text.js";
+import { formatMoment } from "../utils/text.js";
 import { ErrorNote } from "./Feedback.jsx";
 import FormField from "./FormField.jsx";
 

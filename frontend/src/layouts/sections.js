@@ -56,6 +56,7 @@ export const ADMIN_SECTIONS = [
       ["/admin/rare-medicines", "Medicines and diseases"],
       ["/admin/country-status", "Status by country"],
       ["/admin/availability", "Supply by country"],
+      ["/admin/clinical-trials", "Clinical trials"],
     ],
   ],
   [

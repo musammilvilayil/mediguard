@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import CurrentUser
 from app.database.connection import get_db
-from app.database.models import Notification
+from app.models import Notification
 from app.schemas.common import Strict
 from app.schemas.reviews import NotificationList
 

@@ -1,8 +1,8 @@
-"""Runs every photo in samples/ and samples/real/ through the app and compares the answers with
-the tables in their README files.
+"""Runs every photo in datasets/medicine_images and its folder real through the app and
+compares the answers with the tables in their README files.
 
 Run from the repo root: npm run check:samples
-Only one folder: npm run check:samples -- samples/real
+Only one folder: npm run check:samples -- datasets/medicine_images/real
 It uses the real models and a temporary database, and it saves nothing.
 """
 
@@ -16,8 +16,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 os.environ.setdefault("YOLO_OFFLINE", "true")
 
 from app.config import Settings  # noqa: E402
-from app.database.models import Base  # noqa: E402
 from app.database.seed import seed_photo_tests, seed_reference_data  # noqa: E402
+from app.models import Base  # noqa: E402
 from app.services import verification  # noqa: E402
 from app.services.uploads import prepare_upload  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
@@ -32,7 +32,8 @@ def main() -> int:
     engine = create_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(engine)
     expected, wrong = {}, set()
-    for folder in (ROOT / name for name in sys.argv[1:] or ("samples", "samples/real")):
+    images = "datasets/medicine_images"
+    for folder in (ROOT / name for name in sys.argv[1:] or (images, f"{images}/real")):
         table = dict(ROW.findall((folder / "README.md").read_text(encoding="utf-8")))
         wrong |= set(table) ^ {path.name for path in folder.glob("*.jpg")}
         expected |= {folder / file: answer for file, answer in table.items()}

@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import (
+from app.database.seed import DEMO_USERS, PHOTO_TESTS_CSV, seed, seed_reference_data
+from app.models import (
     Manufacturer,
     Medicine,
     MedicineBatch,
@@ -15,7 +16,6 @@ from app.database.models import (
     Role,
     User,
 )
-from app.database.seed import DEMO_USERS, PHOTO_TESTS_CSV, seed, seed_reference_data
 from helpers import sign_in
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session

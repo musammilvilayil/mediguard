@@ -12,7 +12,7 @@ from alembic import command
 from alembic.config import Config
 from app.config import BACKEND_DIR, REPO_DIR, get_settings
 from app.database.connection import build_engine
-from app.database.models import Base
+from app.models import Base
 from dotenv import dotenv_values
 from sqlalchemy import URL, text
 from sqlalchemy.exc import DatabaseError, IntegrityError
@@ -113,6 +113,19 @@ def test_schema_sql_matches_the_migration(root, databases, alembic_config):
     for statement in filter(None, map(str.strip, body.split(";"))):
         root.exec_driver_sql(statement)
 
+    # The seed files load into these tables, in the order of the README.
+    for name in ("medicines", "qr_data", "price_data", "rare_medicines"):
+        seed = (REPO_DIR / "database" / f"seed_{name}.sql").read_text("utf-8")
+        seed = seed.replace("USE mediguard_db", f"USE {databases['by_sql']}")
+        for statement in seed.split(";\n"):
+            lines = [x for x in statement.splitlines() if not x.startswith("--")]
+            if "".join(lines).strip():
+                root.exec_driver_sql("\n".join(lines).replace("%", "%%"))
+    trials = root.exec_driver_sql(
+        f"SELECT count(*) FROM {databases['by_sql']}.medicine_clinical_trials"
+    )
+    assert trials.scalar() > 100
+
     by_sql = _structure(root, databases["by_sql"])
     by_alembic = _structure(root, databases["by_alembic"])
     foreign_keys = sum(len(table.foreign_keys) for table in Base.metadata.tables.values())
@@ -173,7 +186,7 @@ def test_old_rows_survive_the_change_on_mysql(root, databases, alembic_config):
 
 def test_old_checks_are_cleared_and_counted_on_mysql(databases, alembic_config, tmp_path):
     from app.config import Settings
-    from app.database.models import FlaggedReport, ReviewStatus, Role, User
+    from app.models import FlaggedReport, ReviewStatus, Role, User
     from app.services.retention import clear_old_checks
     from app.services.statistics import admin_statistics, verification_statistics
     from sqlalchemy.orm import Session

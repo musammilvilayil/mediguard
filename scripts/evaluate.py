@@ -7,7 +7,7 @@ Run from the repo root:
     npm run evaluate -- blur        how blurry a photo can be
     npm run evaluate -- decisions   whole checks of drawn boxes against known records
     npm run evaluate -- speed       time and memory
-    npm run evaluate -- own FOLDER  your own photos, described in datasets/own_ocr_test/labels.csv
+    npm run evaluate -- own FOLDER  your own photos, described in datasets/annotated_ocr/labels.csv
     npm run evaluate -- report      writes docs/EVALUATION.md from the saved results
 
 Each measurement is saved in docs/results and only replaces its own earlier result.
@@ -37,7 +37,7 @@ import drawn_boxes  # noqa: E402
 import numpy as np  # noqa: E402
 import sources  # noqa: E402
 from app.config import Settings  # noqa: E402
-from app.database.models import Base, Manufacturer, Medicine, MedicineBatch  # noqa: E402
+from app.models import Base, Manufacturer, Medicine, MedicineBatch  # noqa: E402
 from app.services import matching, ocr, verification  # noqa: E402
 from app.services.quality import assess_quality  # noqa: E402
 from app.services.uploads import prepare_upload  # noqa: E402
@@ -523,10 +523,10 @@ def speed(options) -> dict:
 def own(options) -> dict:
     if not options.folder:
         raise SystemExit("Say where the photos are: npm run evaluate -- own path/to/photos")
-    with (ROOT / "datasets/own_ocr_test/labels.csv").open(encoding="utf-8-sig") as file:
+    with (ROOT / "datasets/annotated_ocr/labels.csv").open(encoding="utf-8-sig") as file:
         labels = list(csv.DictReader(file))
     if not labels:
-        raise SystemExit("datasets/own_ocr_test/labels.csv is empty. Fill it in by eye first.")
+        raise SystemExit("datasets/annotated_ocr/labels.csv is empty. Fill it in by eye first.")
     hits = {field: [] for field in ("name", "batch", "mfg", "expiry")}
     missing, issues = [], []
     for row in labels:

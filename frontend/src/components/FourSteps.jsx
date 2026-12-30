@@ -1,5 +1,5 @@
-import { DEMOS } from "../demos.js";
-import { closeUp } from "../photoMath.js";
+import { DEMOS } from "../utils/demos.js";
+import { closeUp } from "../utils/photoMath.js";
 import { Pair } from "./Comparison.jsx";
 import ResultMark from "./ResultMark.jsx";
 

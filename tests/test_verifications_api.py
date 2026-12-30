@@ -4,7 +4,7 @@ import pytest
 import sample_images as s
 from app.config import get_settings
 from app.database.connection import get_engine
-from app.database.models import Role, User, Verification, VerificationDetail, VerificationStatus
+from app.models import Role, User, Verification, VerificationDetail, VerificationStatus
 from helpers import add_user, headers_for, sign_in
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError

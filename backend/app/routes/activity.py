@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_roles
 from app.database.connection import get_db
-from app.database.models import AuditEvent, Role, User
+from app.models import AuditEvent, Role, User
 from app.schemas.core import AuditEventList
 from app.services.audit import Event
 

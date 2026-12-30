@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 
-import { DETAILS, ROUNDS } from "../packs.js";
+import { DETAILS, ROUNDS } from "../utils/packs.js";
 import PackBox from "./PackBox.jsx";
 
 /** The opening of the first page: a package, its record, and one detail that differs. */

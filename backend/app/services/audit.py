@@ -8,7 +8,7 @@ from enum import StrEnum
 
 from sqlalchemy.orm import Session
 
-from app.database.models import AuditEvent, User
+from app.models import AuditEvent, User
 
 
 class Event(StrEnum):

@@ -1,4 +1,4 @@
-import { SAMPLOMOL } from "../packs.js";
+import { SAMPLOMOL } from "../utils/packs.js";
 import PackBox from "./PackBox.jsx";
 
 /** The frame of the sign-in pages: the form, and on wide screens a box of medicine. */

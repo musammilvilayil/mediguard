@@ -1,13 +1,15 @@
-// Runs MediGuard without Docker, for START-MEDIGUARD.bat: one SQLite file, the API and the website.
-// Everything it stores goes to ~/.mediguard/local, outside this folder.
-import { spawn } from "node:child_process";
+// Runs MediGuard for START-MEDIGUARD.bat: MySQL, the API and the website.
+// MySQL is the one that already answers on MYSQL_PORT, or the "mysql" service of docker-compose.yml.
+// Photos go to ~/.mediguard/local, outside this folder. MEDIGUARD_SQLITE=1 uses one SQLite file
+// there in place of MySQL, for a computer without Docker.
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { connect, createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-const LISTS = ["backend/requirements.txt", "backend/requirements-ai.txt"];
+const LISTS = ["requirements.txt", "requirements-ai.txt"];
 
 export async function startLocal({ root, venv, python, run, createEnvFile, isWindows }) {
   const data = process.env.MEDIGUARD_LOCAL ?? join(homedir(), ".mediguard", "local");
@@ -17,11 +19,17 @@ export async function startLocal({ root, venv, python, run, createEnvFile, isWin
   installPython();
   installWebsite();
 
+  const database = process.env.MEDIGUARD_SQLITE ? sqlite() : await mysql();
+  if (!database) {
+    process.exitCode = 1;
+    return;
+  }
+
   const [web, api] = [await freePort(5173), await freePort(8010)];
   const address = `http://localhost:${web}`;
   const env = {
     ...process.env,
-    DATABASE_URL: `sqlite:///${join(data, "mediguard.db").replaceAll("\\", "/")}`,
+    ...database,
     STORAGE_DIR: join(data, "photos"),
     APP_ENV: "development",
     FRONTEND_ORIGIN: address,
@@ -83,6 +91,40 @@ export async function startLocal({ root, venv, python, run, createEnvFile, isWin
     .on("error", () => {}) // the address is on the screen anyway
     .unref();
 
+  function sqlite() {
+    return { DATABASE_URL: `sqlite:///${join(data, "mediguard.db").replaceAll("\\", "/")}` };
+  }
+
+  async function mysql() {
+    const written = readFileSync(join(root, ".env"), "utf8").match(/^MYSQL_PORT=(\d+)/m)?.[1];
+    const port = process.env.MYSQL_PORT ?? written ?? "3307";
+    // An empty DATABASE_URL would be read as an address, so it is taken out.
+    delete process.env.DATABASE_URL;
+    if (await isOpen(port)) {
+      step(`Using the MySQL that runs on port ${port}`);
+    } else {
+      step("Starting MySQL");
+      const docker = spawnSync("docker", ["info"], { stdio: "ignore" });
+      if (docker.status !== 0) {
+        console.error(
+          docker.error
+            ? "MediGuard keeps its data in MySQL, which runs in Docker Desktop. Install Docker Desktop, start it, and open MediGuard again."
+            : "Docker Desktop is not running. Start it, wait until it says that it is running, and open MediGuard again.",
+        );
+        console.error("Without Docker: see \"MySQL without Docker\" in README.md.");
+        return null;
+      }
+      const env = { ...process.env, MYSQL_PORT: port };
+      run("docker", ["compose", "up", "--detach", "--wait", "mysql"], { env });
+    }
+    if (existsSync(join(data, "mediguard.db"))) {
+      console.log(
+        `Accounts and checks from before MySQL are still in ${join(data, "mediguard.db")}. They are not shown now.`,
+      );
+    }
+    return { DB_HOST: "127.0.0.1", MYSQL_PORT: port };
+  }
+
   function installPython() {
     const wanted = createHash("sha256");
     for (const list of LISTS) wanted.update(readFileSync(join(root, list)));
@@ -118,6 +160,16 @@ async function freePort(wanted) {
   }
   throw new Error(`No free port from ${wanted} on.`);
 }
+
+const isOpen = (port) =>
+  new Promise((resolve) => {
+    const socket = connect(Number(port), "127.0.0.1");
+    socket.once("connect", () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("error", () => resolve(false));
+  });
 
 const canListen = (port, host) =>
   new Promise((resolve) => {

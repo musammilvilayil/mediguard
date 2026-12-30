@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, ViewTransition } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
-import { useAuth } from "../auth/AuthContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 import Caught from "../components/Caught.jsx";
 import Disclaimer from "../components/Disclaimer.jsx";
 import { useUnread } from "../hooks/useUnread.js";
-import { ROLES } from "../text.js";
+import { ROLES } from "../utils/text.js";
 import { AdminLinks } from "./AdminLayout.jsx";
 import { OWN, sideOf, TOOLS } from "./sections.js";
 

@@ -6,7 +6,7 @@ Run from the repo root:
     npm run train -- yolo --leave-out yaohe-medicine-box
 
 Only with --install do the weights become the app's model. The app has no use for the print
-detector yet; see backend/model_weights/MODEL_CARD.md.
+detector yet; see model_weights/MODEL_CARD.md.
 """
 
 import argparse

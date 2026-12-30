@@ -10,9 +10,9 @@ os.environ.update(
 import pytest
 from app.config import Settings, get_settings
 from app.database.connection import get_engine
-from app.database.models import Base
 from app.database.seed import seed
 from app.main import create_app
+from app.models import Base
 from app.services import external, ocr, verification
 from fastapi.testclient import TestClient
 

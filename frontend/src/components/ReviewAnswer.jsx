@@ -1,4 +1,4 @@
-import { formatMoment, OBSERVATIONS } from "../text.js";
+import { formatMoment, OBSERVATIONS } from "../utils/text.js";
 
 /** The professional's own words, apart from the report of the software. */
 export default function ReviewAnswer({ response }) {

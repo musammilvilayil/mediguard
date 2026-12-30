@@ -1,4 +1,4 @@
-import { formatDay } from "../text.js";
+import { formatDay } from "../utils/text.js";
 
 /** Where a record comes from. It stands below everything that was taken from somewhere. */
 export default function SourceNote({ source, url, reference, updated, verified, label = "Source" }) {

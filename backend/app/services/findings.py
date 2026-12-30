@@ -6,13 +6,13 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.config import Settings
-from app.database.models import FindingKind
+from app.models import FindingKind
 from app.services.classifier import ClassifierResult
 from app.services.decision import FIELD_NAMES, Doubts, is_expired
 from app.services.detection import DetectionResult
 from app.services.matching import FieldMatch, Match, MatchResult
 from app.services.parsing import OcrResult
-from app.services.qr import QrResult
+from app.services.qr_decoder import QrResult
 from app.services.quality import QualityReport
 
 CONFIDENCE_MEANING = (

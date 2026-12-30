@@ -21,20 +21,20 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.database.models import User, Verification
 from app.errors import ApiError
 from app.middleware import without_text
+from app.models import User, Verification
 from app.services import classifier, detection, edits, findings, gemini, matching, ocr
 from app.services.decision import Doubts, decide, is_expired
 from app.services.detection import Box, DetectionResult
 from app.services.identify import identify, with_note
 from app.services.ingredients import printed_ingredients
 from app.services.parsing import Field, OcrResult
-from app.services.qr import QrResult, read_qr
+from app.services.qr_decoder import QrResult, read_qr
 from app.services.quality import assess_quality
 from app.services.record import Evidence, Outcome, new_verification
-from app.services.storage import delete_image, save_image
 from app.services.uploads import PreparedImage, prepare_upload
+from app.storage.photos import delete_image, save_image
 
 logger = logging.getLogger("mediguard")
 Report = Callable[[str], None]

@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.database.models import (
+from app.models import (
     AuditEvent,
     DataSyncLog,
     ExpertReviewRequest,
@@ -18,7 +18,7 @@ from app.database.models import (
     VerificationStatus,
 )
 from app.services.audit import Event
-from app.services.expert_reviews import counts
+from app.services.expert_review import counts
 
 SERIES = ("verifications", "qr_scans", "medicine_searches", "price_comparisons", "expert_reviews")
 # What changed the records, by kind of change.

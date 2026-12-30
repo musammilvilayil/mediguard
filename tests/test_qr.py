@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 from app.services.parsing import TextLine, parse_fields
-from app.services.qr import MAX_PAYLOAD, parse_payload, read_qr
+from app.services.qr_decoder import MAX_PAYLOAD, parse_payload, read_qr
 from app.services.verification import _with_qr
 
 

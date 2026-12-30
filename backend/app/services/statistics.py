@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from app.database.models import (
+from app.models import (
     ApprovalStatus,
     ExpertReviewRequest,
     ExpertReviewStatus,

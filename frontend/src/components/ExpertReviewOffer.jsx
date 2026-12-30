@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { useSubmit } from "../hooks/useSubmit.js";
 import { requestReview } from "../services/api.js";
 import { forgetPending, keepPending } from "../services/pending.js";
-import { EXPERT_REVIEWS } from "../text.js";
+import { EXPERT_REVIEWS } from "../utils/text.js";
 import { ErrorNote } from "./Feedback.jsx";
 import FormField from "./FormField.jsx";
 

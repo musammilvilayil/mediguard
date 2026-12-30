@@ -51,7 +51,7 @@ def test_other_codes_are_not_taken_for_a_batch_number(text):
     assert read("Samplomol", text).batch_number is None
 
 
-# The next four come from photos of real packages, see samples/real.
+# The next four come from photos of real packages, see datasets/medicine_images/real.
 
 
 @pytest.mark.parametrize(

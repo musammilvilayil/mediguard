@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import Settings, get_settings
 from app.database.connection import get_engine
-from app.database.models import (
+from app.models import (
     ExpertReviewRequest,
     FlaggedReport,
     PriceComparison,
@@ -24,7 +24,7 @@ from app.database.models import (
     Verification,
 )
 from app.services.audit import Event, record
-from app.services.storage import delete_image
+from app.storage.photos import delete_image
 
 logger = logging.getLogger("mediguard")
 OPEN = (ReviewStatus.PENDING, ReviewStatus.UNDER_REVIEW)

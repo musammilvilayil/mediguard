@@ -1,7 +1,7 @@
 reference_code,medicine_name,generic_name,manufacturer,dosage_form,strength,release_type,batch_number,manufacturing_date,expiry_date,photo
-SAMPLE-PHOTO-0001,Cetcip 10,Cetirizine hydrochloride,SAMPLE Cipla,Tablet,10 mg,Conventional,DF8262,2008-07-01,2011-06-30,samples/real/cetcip-strip.jpg
-SAMPLE-PHOTO-0002,Chlordiazepoxide 5,Chlordiazepoxide,SAMPLE Dr. Reddy's,Capsule,5 mg,,1067B,,2009-04-30,samples/real/chlordiazepoxide-tub.jpg
-SAMPLE-PHOTO-0003-WRONG-DATE,Oxycodon-HCl Winthrop 10,Oxycodone hydrochloride,SAMPLE Zentiva,Tablet,10 mg,,6230058,,2019-02-28,samples/real/oxycodon-blister.jpg
+SAMPLE-PHOTO-0001,Cetcip 10,Cetirizine hydrochloride,SAMPLE Cipla,Tablet,10 mg,Conventional,DF8262,2008-07-01,2011-06-30,datasets/medicine_images/real/cetcip-strip.jpg
+SAMPLE-PHOTO-0002,Chlordiazepoxide 5,Chlordiazepoxide,SAMPLE Dr. Reddy's,Capsule,5 mg,,1067B,,2009-04-30,datasets/medicine_images/real/chlordiazepoxide-tub.jpg
+SAMPLE-PHOTO-0003-WRONG-DATE,Oxycodon-HCl Winthrop 10,Oxycodone hydrochloride,SAMPLE Zentiva,Tablet,10 mg,,6230058,,2019-02-28,datasets/medicine_images/real/oxycodon-blister.jpg
 SAMPLE-PHOTO-0004,Ibuphil 400,Ibuprofen,SAMPLE Maker not shown,Tablet,400 mg,Conventional,ST358,,2027-08-31,tests/real_photos/matches-record/ibuphil-400.jpg
 SAMPLE-PHOTO-0005,Clamycine 250,Clarithromycin,SAMPLE Galpharma,Tablet,250 mg,Conventional,G253,2024-06-01,2027-06-30,tests/real_photos/matches-record/clamycine-250.jpg
 SAMPLE-PHOTO-0006,Blopress 8,Candesartan cilexetil,SAMPLE Hikma,Tablet,8 mg,,240454,2024-08-01,2027-08-31,tests/real_photos/matches-record/blopress-8.jpg
@@ -38,10 +38,10 @@ SAMPLE-PHOTO-0031,Levorec 750,Levofloxacin,SAMPLE Recordati,Tablet,750 mg,Conven
 SAMPLE-PHOTO-0032,Glimid 4,Glimepiride,SAMPLE Adwya,Tablet,4 mg,,24004,2024-10-01,2027-10-31,tests/real_photos/other-batch-in-qr/glimid-4.jpg
 SAMPLE-PHOTO-0033,Afusidic 250,Sodium fusidate,SAMPLE Opalia,Tablet,250 mg,,053,2024-09-01,2026-09-30,tests/real_photos/other-batch-in-qr/afusidic-250.jpg
 SAMPLE-PHOTO-0034,Araven 300,Irbesartan,SAMPLE Maker not shown,Tablet,300 mg,,P157,,2027-01-31,tests/real_photos/blurry/araven-300.jpg
-SAMPLE-PHOTO-0035,Iverheal 12,Ivermectin,SAMPLE Healing Pharma,Tablet,12 mg,Conventional,TI-490009,2021-07-01,2024-06-30,samples/real/iverheal-strip.jpg
-SAMPLE-PHOTO-0036,Neorelax MR,"Thiocolchicoside, aceclofenac and paracetamol",SAMPLE Meyer Organics,Tablet,4 mg / 100 mg / 325 mg,,446AG710,2017-06-01,2020-05-31,samples/real/neorelax-strip.jpg
-,Welset-650,Paracetamol,SAMPLE Ranbaxy,Tablet,650 mg,Conventional,,,,samples/real/welset-strip.jpg
-,Lopex 2,Loperamide hydrochloride,SAMPLE Orion Pharma,Capsule,2 mg,Conventional,,,,samples/real/lopex-box.jpg
+SAMPLE-PHOTO-0035,Iverheal 12,Ivermectin,SAMPLE Healing Pharma,Tablet,12 mg,Conventional,TI-490009,2021-07-01,2024-06-30,datasets/medicine_images/real/iverheal-strip.jpg
+SAMPLE-PHOTO-0036,Neorelax MR,"Thiocolchicoside, aceclofenac and paracetamol",SAMPLE Meyer Organics,Tablet,4 mg / 100 mg / 325 mg,,446AG710,2017-06-01,2020-05-31,datasets/medicine_images/real/neorelax-strip.jpg
+,Welset-650,Paracetamol,SAMPLE Ranbaxy,Tablet,650 mg,Conventional,,,,datasets/medicine_images/real/welset-strip.jpg
+,Lopex 2,Loperamide hydrochloride,SAMPLE Orion Pharma,Capsule,2 mg,Conventional,,,,datasets/medicine_images/real/lopex-box.jpg
 ,Augmentin 500,Amoxicillin and clavulanic acid,SAMPLE GlaxoSmithKline,Tablet,500 mg / 62.5 mg,,,,,tests/real_photos/no-batch-visible/augmentin-500.jpg
 ,Celebrex 200,Celecoxib,SAMPLE Pfizer,Capsule,200 mg,Conventional,,,,tests/real_photos/no-batch-visible/celebrex-200.jpg
 ,Doliprane 1000,Paracetamol,SAMPLE Sanofi,Tablet,1000 mg,Conventional,,,,tests/real_photos/no-batch-visible/doliprane-1000.jpg

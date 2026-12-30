@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
-WEIGHTS = REPO / "backend" / "model_weights"
+WEIGHTS = REPO / "model_weights"
 
 
 def data_dir() -> Path:

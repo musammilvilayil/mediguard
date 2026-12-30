@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 
 from app.config import get_settings
-from app.database.models import User
+from app.models import User
 
 ALGORITHM = "HS256"
 ISSUER = "mediguard"

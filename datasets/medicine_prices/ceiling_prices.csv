@@ -1,0 +1,15 @@
+generic_name,ingredients,dosage_form,strength,route,release_type,formulation,price,unit_name,source_code,source_url,effective_date,last_verified
+Paracetamol,Paracetamol:500 mg,Tablet,500 mg,Oral,Conventional,PARACETAMOL TABLET 500 MG,0.93,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Paracetamol,Paracetamol:650 mg,Tablet,650 mg,Oral,Conventional,PARACETAMOL TABLET 650 MG,2.05,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Ibuprofen,Ibuprofen:400 mg,Tablet,400 mg,Oral,Conventional,IBUPROFEN TABLET 400 MG,1.23,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Omeprazole,Omeprazole:20 mg,Capsule,20 mg,Oral,Gastro-resistant,OMEPRAZOLE CAPSULE 20 MG,2.94,capsule,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Metformin hydrochloride,Metformin hydrochloride:500 mg,Tablet,500 mg,Oral,Conventional,METFORMIN TABLET 500 MG,2.07,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Cetirizine hydrochloride,Cetirizine hydrochloride:10 mg,Tablet,10 mg,Oral,Conventional,CETIRIZINE TABLET 10 MG,1.92,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Amlodipine,Amlodipine:5 mg,Tablet,5 mg,Oral,Conventional,AMLODIPINE TABLET 5 MG,2.56,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Atorvastatin,Atorvastatin:10 mg,Tablet,10 mg,Oral,Conventional,ATORVASTATIN TABLET 10 MG,5.09,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Azithromycin,Azithromycin:500 mg,Tablet,500 mg,Oral,Conventional,AZITHROMYCIN TABLET 500 MG,24.14,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Levofloxacin,Levofloxacin:500 mg,Tablet,500 mg,Oral,Conventional,LEVOFLOXACIN TABLET 500 MG,9.21,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Clarithromycin,Clarithromycin:250 mg,Tablet,250 mg,Oral,Conventional,CLARITHROMYCIN TABLET 250 MG,24.64,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Clopidogrel,Clopidogrel:75 mg,Tablet,75 mg,Oral,Conventional,CLOPIDOGREL TABLET 75 MG,6.82,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Telmisartan,Telmisartan:40 mg,Tablet,40 mg,Oral,Conventional,TELMISARTAN TABLET 40 MG,6.92,tablet,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29
+Salbutamol,Salbutamol:100 mcg,Inhaler,100 mcg,Inhalation,Conventional,SALBUTAMOL INHALER 100 MCG,0.50,dose,NPPA,https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine,2026-11-01,2026-12-29

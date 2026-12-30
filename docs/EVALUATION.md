@@ -52,7 +52,7 @@ Measured on 2026-12-20 at commit `face669` with `npm run evaluate -- names`.
 
 ## Reading the project's own photos
 
-**Not measured.** The correct values must first be filled in by eye. See [own_ocr_test](../datasets/own_ocr_test/README.md).
+**Not measured.** The correct values must first be filled in by eye. See [annotated_ocr](../datasets/annotated_ocr/README.md).
 
 ## Reading all fields on drawn boxes
 

@@ -57,7 +57,8 @@ and not yet checked against the files.
 ## Medicine data
 
 The search, the price comparison and the rare disease section use a small selection from official sources, copied on 2026-12-29. The
-files are in [database/reference](../database/reference), and every row names its source, address and date.
+files are in [medicine_reference](medicine_reference), [medicine_prices](medicine_prices) and
+[rare_medicines](rare_medicines), and every row names its source, address and date.
 
 | File | Rows | Source | Reuse |
 |---|---|---|---|

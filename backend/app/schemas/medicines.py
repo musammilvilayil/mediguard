@@ -5,12 +5,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.database.models import (
+from app.models import (
     ApprovalInCountry,
     InformationBasis,
     MarketingStatus,
     OrphanStatus,
     SupplyStatus,
+    TrialStatus,
 )
 from app.schemas.common import FromRow, MedicineProfile, MedicineRef, SourceOut
 
@@ -111,6 +112,22 @@ class SupplyOut(FromRow):
     last_verified: date | None
 
 
+class TrialOut(FromRow):
+    """A trial says nothing about approval, sale or stock."""
+
+    trial_number: str
+    title: str
+    trial_status: TrialStatus
+    phase: str | None
+    conditions: str | None
+    sponsor: str | None
+    countries: str | None
+    registry_updated: date | None
+    source: SourceOut
+    source_url: str | None
+    last_verified: date | None
+
+
 class Disease(BaseModel):
     name: str
     orpha: str | None = Field(description="Its number at Orphanet")
@@ -142,6 +159,8 @@ class RareFilters(BaseModel):
 class RarePage(MedicineProfile):
     other_brands: str | None
     atc_code: str | None
+    official_site: str | None
+    trials: list[TrialOut]
     diseases: list[Disease]
     diseases_source: SourceOut
     diseases_source_url: str | None

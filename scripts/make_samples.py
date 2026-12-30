@@ -1,4 +1,5 @@
-"""Draws the sample photos, into samples/ and into frontend/public/samples for the website.
+"""Draws the sample photos into datasets/medicine_images, and for the website into
+frontend/public/samples.
 
 The "-wide" versions show the same boxes with room for words beside them, for the first page.
 
@@ -13,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "frontend" / "public" / "samples"
-FOLDER = ROOT / "samples"
+FOLDER = ROOT / "datasets" / "medicine_images"
 SIZE = (1600, 1200)
 WIDE, WIDE_SHIFT = (2400, 1100), (880, -50)
 FRONT = (1080, 560)

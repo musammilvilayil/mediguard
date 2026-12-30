@@ -1,5 +1,5 @@
-import { differences } from "../comparePrint.js";
-import { DETAILS } from "../packs.js";
+import { differences } from "../utils/comparePrint.js";
+import { DETAILS } from "../utils/packs.js";
 
 const BEFORE = { batch: "B.No. ", made: "MFG.  ", expires: "EXP.  " };
 

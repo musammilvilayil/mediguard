@@ -8,7 +8,7 @@ from functools import lru_cache
 from importlib import metadata
 
 from app.config import Settings
-from app.database.models import (
+from app.models import (
     Medicine,
     Role,
     User,
@@ -24,7 +24,7 @@ from app.services.findings import Finding
 from app.services.gemini import Opinion
 from app.services.matching import MatchResult
 from app.services.parsing import Area, OcrResult
-from app.services.qr import QrResult
+from app.services.qr_decoder import QrResult
 from app.services.quality import QualityReport
 from app.services.uploads import PreparedImage
 
